@@ -94,7 +94,7 @@ func TestWorkflowDetail_RefreshKeepsTheOpenWorkflow(t *testing.T) {
 
 	m, _ = pressKey(m, runes(refreshWorkflowsKey))
 
-	if m.mode != ModeWorkflowDetail || m.activeWorkflow != open {
+	if m.mode != ModeWorkflows || m.activeWorkflow != open {
 		t.Errorf("expected to stay in the open workflow, got %v (%s)", m.mode, m.statusMessage)
 	}
 }
@@ -170,8 +170,8 @@ func TestSearch_FiltersWorkflows(t *testing.T) {
 
 	m = pressKeys(t, m, runes("/"), runes("other"), enterKey)
 
-	if len(m.workflows) != 1 || m.workflows[0].ID != workflowLike.ID {
-		t.Errorf("expected only %s, got %d workflows", workflowLike.ID, len(m.workflows))
+	if rows := m.workflowTreeRows(); len(rows) != 1 || rows[0].workflow.ID != workflowLike.ID {
+		t.Errorf("expected only %s, got %d rows", workflowLike.ID, len(rows))
 	}
 }
 

@@ -37,6 +37,9 @@ func workflowsListTestModel() Model {
 	m := panelTestModel()
 	m.mode = ModeWorkflows
 	m.workflows = []*workflow.Workflow{m.activeWorkflow, workflowWithSteps(otherWorkflowID, manyStepsPerWorkflow)}
+	// One row per workflow: the cursor's row is the workflow at that index.
+	clear(m.workflowTreeExpanded)
+	m.workflowCursor = 0
 	return m
 }
 
@@ -63,7 +66,7 @@ func TestWorkflowsList_ScrollsToKeepCursorVisible(t *testing.T) {
 	m.workflowCursor = manyWorkflows - 1
 	height := m.calculateLayout().contentHeight
 
-	lines := m.buildWorkflowListLines(height)
+	lines := m.buildWorkflowTreeLines(m.width, height)
 
 	if len(lines) > height {
 		t.Errorf("list has %d lines, want at most %d", len(lines), height)
@@ -76,8 +79,8 @@ func TestWorkflowsList_ScrollsToKeepCursorVisible(t *testing.T) {
 func TestWorkflowsList_ShowsLastRunStatusOnlyForTheWorkflowThatRan(t *testing.T) {
 	m := workflowsListTestModel()
 
-	ran := ansi.Strip(m.workflowListLine(m.workflows[0], false))
-	notRun := ansi.Strip(m.workflowListLine(m.workflows[1], false))
+	ran := ansi.Strip(m.workflowTreeLine(workflowTreeRow{workflow: m.workflows[0]}, false, m.width))
+	notRun := ansi.Strip(m.workflowTreeLine(workflowTreeRow{workflow: m.workflows[1]}, false, m.width))
 
 	if !strings.Contains(ran, workflow.StatusIcon(workflow.StatusFailed)) {
 		t.Errorf("line = %q, want the failed run icon", ran)
@@ -93,9 +96,6 @@ func TestWorkflowPreview_TabTogglesInWorkflowsList(t *testing.T) {
 	m, _ = pressKey(m, tabKey)
 	if !m.workflowPreviewOpen {
 		t.Fatal("expected tab to open the workflow preview")
-	}
-	if m.workflowStepPanelOpen {
-		t.Error("expected the detail's step panel to stay closed")
 	}
 
 	m, _ = pressKey(m, tabKey)

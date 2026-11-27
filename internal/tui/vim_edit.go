@@ -437,8 +437,8 @@ type VimWorkflowEditCompleteMsg struct {
 
 func (m Model) openVimForWorkflow() (Model, tea.Cmd) {
 	var wf *workflow.Workflow
-	if m.mode == ModeWorkflows && m.workflowCursor < len(m.workflows) {
-		wf = m.workflows[m.workflowCursor]
+	if selected, ok := m.selectedListWorkflow(); ok && m.mode == ModeWorkflows {
+		wf = selected
 	} else if m.activeWorkflow != nil {
 		wf = m.activeWorkflow
 	}

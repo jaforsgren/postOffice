@@ -191,7 +191,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Quit application",
 			ShortHelp:   ":q",
 			Handler:     handleQuitCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeResponse, ModeInfo, ModeEnvironments, ModeVariables, ModeEdit, ModeWorkflows, ModeWorkflowRun, ModeWorkflowDetail},
+			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeResponse, ModeInfo, ModeEnvironments, ModeVariables, ModeEdit, ModeWorkflows, ModeWorkflowRun},
 		},
 		{
 			Name:        "help",
@@ -223,7 +223,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Run options for workflow/folder runs: stop on|off, iterations <n>, env <name>|active, data <file>|off, reset",
 			ShortHelp:   ":runopts",
 			Handler:     handleRunOptsCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeWorkflows, ModeWorkflowRun, ModeWorkflowDetail},
+			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeWorkflows, ModeWorkflowRun},
 		},
 		{
 			Name:        "history",
@@ -263,7 +263,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Manage and run workflows (:wf [run|new] <name>)",
 			ShortHelp:   ":wf",
 			Handler:     handleWorkflowCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeWorkflows, ModeWorkflowRun, ModeWorkflowDetail},
+			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeWorkflows, ModeWorkflowRun},
 		},
 	}
 
@@ -303,7 +303,7 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Select",
 			ShortHelp:   "enter",
 			Handler:     handleEnterKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeResponse, ModeEnvironments, ModeChanges, ModeWorkflows, ModeWorkflowDetail, ModeSavedResponses},
+			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeResponse, ModeEnvironments, ModeChanges, ModeWorkflows, ModeSavedResponses},
 		},
 		{
 			Keys:        []string{"enter"},
@@ -466,21 +466,21 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Resend request (workflows: run)",
 			ShortHelp:   runKey,
 			Handler:     handleResponseViewKey,
-			AvailableIn: []ViewMode{ModeResponse, ModeWorkflows, ModeWorkflowRun, ModeWorkflowDetail},
+			AvailableIn: []ViewMode{ModeResponse, ModeWorkflows, ModeWorkflowRun},
 		},
 		{
 			Keys:        []string{"R"},
 			Description: "Run full workflow",
 			ShortHelp:   "R",
-			Handler:     handleRunFullWorkflowKey,
-			AvailableIn: []ViewMode{ModeWorkflowDetail},
+			Handler:     withSelectedWorkflow(handleRunFullWorkflowKey),
+			AvailableIn: []ViewMode{ModeWorkflows},
 		},
 		{
 			Keys:        []string{"i"},
 			Description: "Info",
 			ShortHelp:   "i",
 			Handler:     handleInfoKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeChanges, ModeWorkflowDetail},
+			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeChanges, ModeWorkflows},
 		},
 		{
 			Keys:        []string{"J"},
@@ -501,7 +501,7 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Close/Back",
 			ShortHelp:   "esc",
 			Handler:     handleBackKey,
-			AvailableIn: []ViewMode{ModeResponse, ModeInfo, ModeJSON, ModeLog, ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeChanges, ModeWorkflows, ModeWorkflowRun, ModeWorkflowDetail, ModeSavedResponses, ModeHelp, ModeHistory, ModeHistoryDiff, ModeTiming, ModeDependencyGraph, ModeListeners, ModeListenerMessage},
+			AvailableIn: []ViewMode{ModeResponse, ModeInfo, ModeJSON, ModeLog, ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeChanges, ModeWorkflows, ModeWorkflowRun, ModeSavedResponses, ModeHelp, ModeHistory, ModeHistoryDiff, ModeTiming, ModeDependencyGraph, ModeListeners, ModeListenerMessage},
 		},
 		{
 			Keys:        []string{"q"},
@@ -515,58 +515,58 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Navigate up",
 			ShortHelp:   "j/k",
 			Handler:     handleUpKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeInfo, ModeJSON, ModeLog, ModeResponse, ModeEnvironments, ModeVariables, ModeChanges, ModeWorkflows, ModeWorkflowRun, ModeWorkflowDetail, ModeSavedResponses, ModeHistory, ModeDependencyGraph, ModeListeners},
+			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeInfo, ModeJSON, ModeLog, ModeResponse, ModeEnvironments, ModeVariables, ModeChanges, ModeWorkflows, ModeWorkflowRun, ModeSavedResponses, ModeHistory, ModeDependencyGraph, ModeListeners},
 		},
 		{
 			Keys:        []string{"down", "j"},
 			Description: "Scroll/Navigate",
 			ShortHelp:   "j/k",
 			Handler:     handleDownKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeInfo, ModeJSON, ModeLog, ModeResponse, ModeEnvironments, ModeVariables, ModeChanges, ModeWorkflows, ModeWorkflowRun, ModeWorkflowDetail, ModeSavedResponses, ModeHistory, ModeDependencyGraph, ModeListeners},
+			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeInfo, ModeJSON, ModeLog, ModeResponse, ModeEnvironments, ModeVariables, ModeChanges, ModeWorkflows, ModeWorkflowRun, ModeSavedResponses, ModeHistory, ModeDependencyGraph, ModeListeners},
 		},
 		{
 			Keys:        []string{"a"},
 			Description: "Add step",
 			ShortHelp:   "a",
-			Handler:     handleAddWorkflowStepKey,
-			AvailableIn: []ViewMode{ModeWorkflowDetail},
+			Handler:     withSelectedWorkflow(handleAddWorkflowStepKey),
+			AvailableIn: []ViewMode{ModeWorkflows},
 		},
 		{
 			Keys:        []string{"e"},
 			Description: "Edit step request",
 			ShortHelp:   "e",
-			Handler:     Model.editWorkflowStepRequest,
-			AvailableIn: []ViewMode{ModeWorkflowDetail},
+			Handler:     withSelectedWorkflow(Model.editWorkflowStepRequest),
+			AvailableIn: []ViewMode{ModeWorkflows},
 		},
 		{
 			Keys:        []string{"E"},
 			Description: "Edit step scripts",
 			ShortHelp:   "E",
-			Handler:     Model.openWorkflowStepScripts,
-			AvailableIn: []ViewMode{ModeWorkflowDetail},
+			Handler:     withSelectedWorkflow(Model.openWorkflowStepScripts),
+			AvailableIn: []ViewMode{ModeWorkflows},
 		},
 		{
 			Keys:        []string{runUpToStepKey},
 			Description: "Run workflow up to this step",
 			ShortHelp:   runUpToStepKey,
-			Handler:     handleWorkflowRunUpToKey,
-			AvailableIn: []ViewMode{ModeWorkflowDetail},
+			Handler:     withSelectedWorkflow(handleWorkflowRunUpToKey),
+			AvailableIn: []ViewMode{ModeWorkflows},
 			Repeatable:  true,
 		},
 		{
 			Keys:        []string{runFromStepKey},
 			Description: "Run workflow from this step",
 			ShortHelp:   runFromStepKey,
-			Handler:     handleWorkflowRunFromKey,
-			AvailableIn: []ViewMode{ModeWorkflowDetail},
+			Handler:     withSelectedWorkflow(handleWorkflowRunFromKey),
+			AvailableIn: []ViewMode{ModeWorkflows},
 			Repeatable:  true,
 		},
 		{
 			Keys:        []string{runStepOnlyKey},
 			Description: "Run this step only",
 			ShortHelp:   runStepOnlyKey,
-			Handler:     handleWorkflowRunStepKey,
-			AvailableIn: []ViewMode{ModeWorkflowDetail},
+			Handler:     withSelectedWorkflow(handleWorkflowRunStepKey),
+			AvailableIn: []ViewMode{ModeWorkflows},
 			Repeatable:  true,
 		},
 		{
@@ -574,14 +574,14 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Reload workflows from disk",
 			ShortHelp:   refreshWorkflowsKey,
 			Handler:     handleRefreshWorkflowsKey,
-			AvailableIn: []ViewMode{ModeWorkflows, ModeWorkflowDetail},
+			AvailableIn: []ViewMode{ModeWorkflows},
 		},
 		{
 			Keys:        []string{"ctrl+d"},
 			Description: "Delete step",
 			ShortHelp:   "ctrl+d",
-			Handler:     handleDeleteWorkflowStepKey,
-			AvailableIn: []ViewMode{ModeWorkflowDetail},
+			Handler:     withSelectedWorkflow(handleDeleteWorkflowStepKey),
+			AvailableIn: []ViewMode{ModeWorkflows},
 		},
 		{
 			Keys:        []string{"a"},
@@ -650,43 +650,22 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			AvailableIn: []ViewMode{ModeRequests},
 		},
 		{
-			Keys:        []string{stepPanelKey},
-			Description: "Toggle step panel (logs, request, response)",
-			ShortHelp:   stepPanelKey,
-			Handler:     handleToggleStepPanelKey,
-			AvailableIn: []ViewMode{ModeWorkflowDetail},
-		},
-		{
-			Keys:        []string{stepPanelDownKey},
-			Description: "Scroll step panel down",
-			ShortHelp:   stepPanelDownKey,
-			Handler:     handleStepPanelScrollDownKey,
-			AvailableIn: []ViewMode{ModeWorkflowDetail},
-		},
-		{
-			Keys:        []string{stepPanelUpKey},
-			Description: "Scroll step panel up",
-			ShortHelp:   stepPanelUpKey,
-			Handler:     handleStepPanelScrollUpKey,
-			AvailableIn: []ViewMode{ModeWorkflowDetail},
-		},
-		{
 			Keys:        []string{workflowPreviewKey},
-			Description: "Toggle workflow preview (steps, last run)",
+			Description: "Toggle side pane (step: logs, request, response; workflow: steps, last run)",
 			ShortHelp:   workflowPreviewKey,
 			Handler:     handleToggleWorkflowPreviewKey,
 			AvailableIn: []ViewMode{ModeWorkflows},
 		},
 		{
 			Keys:        []string{workflowPreviewDownKey},
-			Description: "Scroll workflow preview down",
+			Description: "Scroll side pane down",
 			ShortHelp:   workflowPreviewDownKey,
 			Handler:     handleWorkflowPreviewScrollDownKey,
 			AvailableIn: []ViewMode{ModeWorkflows},
 		},
 		{
 			Keys:        []string{workflowPreviewUpKey},
-			Description: "Scroll workflow preview up",
+			Description: "Scroll side pane up",
 			ShortHelp:   workflowPreviewUpKey,
 			Handler:     handleWorkflowPreviewScrollUpKey,
 			AvailableIn: []ViewMode{ModeWorkflows},
@@ -710,7 +689,7 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Show help",
 			ShortHelp:   "?",
 			Handler:     handleHelpKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeWorkflows, ModeWorkflowDetail, ModeResponse, ModeInfo, ModeChanges, ModeHistory, ModeDependencyGraph, ModeListeners},
+			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeWorkflows, ModeResponse, ModeInfo, ModeChanges, ModeHistory, ModeDependencyGraph, ModeListeners},
 		},
 		{
 			Keys:        []string{"q"},
@@ -724,14 +703,14 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Go to top",
 			ShortHelp:   "g/G",
 			Handler:     handleGoTopKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeWorkflows, ModeWorkflowDetail, ModeListeners},
+			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeWorkflows, ModeListeners},
 		},
 		{
 			Keys:        []string{"G"},
 			Description: "Go to bottom",
 			ShortHelp:   "g/G",
 			Handler:     handleGoBottomKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeWorkflows, ModeWorkflowDetail, ModeListeners},
+			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeWorkflows, ModeListeners},
 		},
 		{
 			Keys:        []string{"r"},
@@ -767,21 +746,7 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Abort the running step (selected, else innermost); the run carries on",
 			ShortHelp:   abortWorkflowStepKey,
 			Handler:     handleAbortWorkflowStepKey,
-			AvailableIn: []ViewMode{ModeWorkflowDetail, ModeWorkflowRun},
-		},
-		{
-			Keys:        []string{expandFolderKey},
-			Description: "Expand/collapse folder step (its sub-workflow's steps)",
-			ShortHelp:   expandFolderKey,
-			Handler:     handleToggleWorkflowStepExpandKey,
-			AvailableIn: []ViewMode{ModeWorkflowDetail},
-		},
-		{
-			Keys:        []string{expandAllFoldersKey},
-			Description: "Expand/collapse all folder steps",
-			ShortHelp:   expandAllFoldersKey,
-			Handler:     handleToggleAllWorkflowStepsExpandKey,
-			AvailableIn: []ViewMode{ModeWorkflowDetail},
+			AvailableIn: []ViewMode{ModeWorkflows, ModeWorkflowRun},
 		},
 		{
 			Keys:        []string{nextFolderKey},
@@ -802,7 +767,7 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Repeat last action",
 			ShortHelp:   repeatLastActionKey,
 			Handler:     handleRepeatLastActionKey,
-			AvailableIn: []ViewMode{ModeRequests, ModeWorkflowDetail},
+			AvailableIn: []ViewMode{ModeRequests, ModeWorkflows},
 		},
 		{
 			Keys:        []string{requestVariablesKey},
@@ -886,14 +851,14 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Open workflow file in editor",
 			ShortHelp:   "ctrl+g",
 			Handler:     handleVimEditWorkflowKey,
-			AvailableIn: []ViewMode{ModeWorkflows, ModeWorkflowDetail},
+			AvailableIn: []ViewMode{ModeWorkflows},
 		},
 		{
 			Keys:        []string{openReportKey},
 			Description: "Open run report (steps + logs) in editor",
 			ShortHelp:   openReportKey,
-			Handler:     Model.openRunInEditor,
-			AvailableIn: []ViewMode{ModeWorkflowDetail, ModeWorkflowRun},
+			Handler:     withSelectedWorkflow(Model.openRunInEditor),
+			AvailableIn: []ViewMode{ModeWorkflows, ModeWorkflowRun},
 		},
 		{
 			Keys:        []string{undoKey},
@@ -935,7 +900,7 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Next environment",
 			ShortHelp:   nextEnvironmentKey,
 			Handler:     handleNextEnvironmentKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeResponse, ModeVariables},
+			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeResponse, ModeVariables, ModeWorkflows, ModeWorkflowRun},
 		},
 		{
 			Keys:        []string{toggleTopBarKey},
@@ -959,6 +924,8 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			AvailableIn: []ViewMode{ModeEnvironments},
 		},
 	}
+	// The tree's h/left must win over the back binding they also have.
+	cr.keyBindings = append(workflowTreeBindings(), cr.keyBindings...)
 	cr.keyBindings = append(cr.keyBindings, viewSwitchBindings()...)
 }
 
@@ -1314,9 +1281,6 @@ func handleBackOutKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleEnterKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeWorkflowDetail {
-		return m.openWorkflowStep()
-	}
 	if m.mode == ModeSavedResponses {
 		if m.savedResponseCursor < len(m.savedResponses) {
 			sr := m.savedResponses[m.savedResponseCursor]
@@ -1332,10 +1296,7 @@ func handleEnterKey(m Model) (Model, tea.Cmd) {
 		return m, nil
 	}
 	if m.mode == ModeWorkflows {
-		if m.workflowCursor < len(m.workflows) {
-			return m.openWorkflowDetail(m.workflows[m.workflowCursor])
-		}
-		return m, nil
+		return handleWorkflowTreeEnterKey(m)
 	}
 	if m.mode == ModeRequests {
 		if len(m.currentItems) > 0 && m.cursor < len(m.currentItems) {
@@ -1375,20 +1336,17 @@ func handleExecuteKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleResponseViewKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeWorkflowDetail {
-		return handleRunFullWorkflowKey(m)
-	}
 	if m.mode == ModeWorkflows {
-		if m.workflowCursor < len(m.workflows) {
-			return m.startWorkflow(m.workflows[m.workflowCursor])
+		if wf, ok := m.selectedListWorkflow(); ok {
+			return m.startWorkflow(wf)
 		}
 		return m, nil
 	}
-	if m.mode == ModeResponse && m.previousMode == ModeWorkflowDetail {
+	if m.mode == ModeResponse && m.previousMode == ModeWorkflows {
 		// Resend the step whose response is shown, not the requests list's
 		// selection, which this response has nothing to do with.
-		m.mode = ModeWorkflowDetail
-		return handleWorkflowRunStepKey(m)
+		m.mode = ModeWorkflows
+		return withSelectedWorkflow(handleWorkflowRunStepKey)(m)
 	}
 	if m.mode == ModeWorkflowRun {
 		if m.workflowChan != nil {
@@ -1406,8 +1364,8 @@ func handleResponseViewKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleInfoKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeWorkflowDetail {
-		return m.showWorkflowStepInfo()
+	if m.mode == ModeWorkflows {
+		return handleWorkflowTreeInfoKey(m)
 	}
 	if item, ok := m.selectedItem(); ok && m.mode == ModeRequests && item.IsRequest() {
 		return m.openRequestPanel(item), nil
@@ -1493,7 +1451,6 @@ func handleSearchKey(m Model) (Model, tea.Cmd) {
 		m.allItems = m.items
 		m.allCurrentItems = m.currentItems
 		m.allVariables = m.variables
-		m.allWorkflows = m.workflows
 		m.statusMessage = "Enter search query (Esc to cancel, Enter to confirm)"
 		return m, m.searchInput.Focus()
 	}
@@ -1578,28 +1535,20 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 	case ModeWorkflows:
 		if m.workflowPreviewOpen {
 			m.workflowPreviewOpen = false
-			m.statusMessage = "Closed workflow preview"
+			m.statusMessage = "Closed side pane"
+			return m, nil
+		}
+		if m.workflowTreeQuery != "" {
+			m = m.clearSearch()
+			m.statusMessage = "Search cleared"
 			return m, nil
 		}
 		m.mode = m.previousMode
 		m.statusMessage = "Closed workflows view"
 		return m, nil
-	case ModeWorkflowDetail:
-		if m.workflowStepPanelOpen {
-			m.workflowStepPanelOpen = false
-			m.statusMessage = "Closed step panel"
-			return m, nil
-		}
-		m.mode = ModeWorkflows
-		m.statusMessage = "Returned to workflows list"
-		return m, nil
 	case ModeWorkflowRun:
-		if m.previousMode == ModeWorkflowDetail {
-			m.mode = ModeWorkflowDetail
-		} else {
-			m.mode = ModeWorkflows
-		}
-		m.statusMessage = "Returned to workflow"
+		m.mode = ModeWorkflows
+		m.statusMessage = "Returned to workflows"
 		return m, nil
 	case ModeHelp:
 		m.mode = m.helpReturnMode
@@ -1616,7 +1565,7 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 	if m.addingWorkflowStep {
 		m.addingWorkflowStep = false
 		m.breadcrumb = []string{}
-		m.mode = ModeWorkflowDetail
+		m.mode = ModeWorkflows
 		m.statusMessage = "Add step cancelled"
 		return m, nil
 	}
@@ -1632,19 +1581,8 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleUpKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeWorkflowDetail {
-		if m.workflowStepCursor > 0 {
-			m.workflowStepCursor--
-			m.workflowStepPanelScroll = 0
-		}
-		return m, nil
-	}
 	if m.mode == ModeWorkflows {
-		if m.workflowCursor > 0 {
-			m.workflowCursor--
-			m.workflowPreviewScroll = 0
-		}
-		return m, nil
+		return m.moveWorkflowCursor(-1), nil
 	}
 	if m.mode == ModeWorkflowRun {
 		m.workflowViewport.ScrollUp(1)
@@ -1685,19 +1623,8 @@ func handleUpKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleDownKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeWorkflowDetail {
-		if m.workflowStepCursor < len(m.workflowStepRows())-1 {
-			m.workflowStepCursor++
-			m.workflowStepPanelScroll = 0
-		}
-		return m, nil
-	}
 	if m.mode == ModeWorkflows {
-		if m.workflowCursor < len(m.workflows)-1 {
-			m.workflowCursor++
-			m.workflowPreviewScroll = 0
-		}
-		return m, nil
+		return m.moveWorkflowCursor(1), nil
 	}
 	if m.mode == ModeWorkflowRun {
 		m.workflowViewport.ScrollDown(1)
@@ -1759,26 +1686,6 @@ func handleFavoritesKey(m Model) (Model, tea.Cmd) {
 	return m.enterFavoritesView()
 }
 
-func handleToggleStepPanelKey(m Model) (Model, tea.Cmd) {
-	m.workflowStepPanelOpen = !m.workflowStepPanelOpen
-	m.workflowStepPanelScroll = 0
-	return m, nil
-}
-
-func handleStepPanelScrollDownKey(m Model) (Model, tea.Cmd) {
-	if m.workflowStepPanelOpen {
-		m.workflowStepPanelScroll = min(m.workflowStepPanelScroll+1, m.maxSidePanelScroll(m.buildStepPanelLines))
-	}
-	return m, nil
-}
-
-func handleStepPanelScrollUpKey(m Model) (Model, tea.Cmd) {
-	if m.workflowStepPanelOpen {
-		m.workflowStepPanelScroll = max(m.workflowStepPanelScroll-1, 0)
-	}
-	return m, nil
-}
-
 func handleToggleWorkflowPreviewKey(m Model) (Model, tea.Cmd) {
 	m.workflowPreviewOpen = !m.workflowPreviewOpen
 	m.workflowPreviewScroll = 0
@@ -1787,7 +1694,7 @@ func handleToggleWorkflowPreviewKey(m Model) (Model, tea.Cmd) {
 
 func handleWorkflowPreviewScrollDownKey(m Model) (Model, tea.Cmd) {
 	if m.workflowPreviewOpen {
-		m.workflowPreviewScroll = min(m.workflowPreviewScroll+1, m.maxSidePanelScroll(m.buildWorkflowPreviewLines))
+		m.workflowPreviewScroll = min(m.workflowPreviewScroll+1, m.maxSidePanelScroll(m.buildWorkflowSidePaneLines))
 	}
 	return m, nil
 }
@@ -1945,9 +1852,9 @@ func (m Model) runWorkflowByID(id string) (Model, tea.Cmd) {
 		m.statusMessage = fmt.Sprintf("Failed to discover workflows: %v", err)
 		return m, nil
 	}
-	for i, wf := range m.workflows {
+	for _, wf := range m.workflows {
 		if wf.ID == id || wf.Name == id {
-			m.workflowCursor = i
+			m.workflowCursor = m.workflowTreeRowIndex(wf)
 			if m, err = m.scopeWorkflowsTo(m.workflowOwners[wf]); err != nil {
 				m.statusMessage = err.Error()
 				return m, nil
@@ -2023,7 +1930,7 @@ func handleWorkflowRunFromKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleWorkflowRunStepKey(m Model) (Model, tea.Cmd) {
-	if row, ok := m.selectedWorkflowRow(); ok && !row.isTopLevel() {
+	if row, ok := m.selectedWorkflowRow(); ok && row.depth() > 1 {
 		return m.runWorkflowPart(m.activeWorkflow, workflow.PartialScript([]workflow.Step{{ID: row.runID}}, 0, 0), "step: "+row.runID)
 	}
 	return m.runSelectedStepRange(func(selected, last int) (int, int) { return selected, selected })
@@ -2042,14 +1949,6 @@ func (m Model) runSelectedStepRange(span func(selected, last int) (from, to int)
 	}
 	from, to := span(selected, len(m.activeWorkflow.Steps)-1)
 	return m.startWorkflowPartial(m.activeWorkflow, from, to)
-}
-
-func handleToggleWorkflowStepExpandKey(m Model) (Model, tea.Cmd) {
-	return m.toggleWorkflowStepExpand(), nil
-}
-
-func handleToggleAllWorkflowStepsExpandKey(m Model) (Model, tea.Cmd) {
-	return m.toggleAllWorkflowStepsExpand(), nil
 }
 
 func handleToggleExpandKey(m Model) (Model, tea.Cmd) {
@@ -2254,8 +2153,6 @@ const goTopKey = "g"
 
 func handleGoTopKey(m Model) (Model, tea.Cmd) {
 	switch m.mode {
-	case ModeWorkflowDetail:
-		m.workflowStepCursor = 0
 	case ModeWorkflows:
 		m.workflowCursor = 0
 	case ModeListeners:
@@ -2268,14 +2165,8 @@ func handleGoTopKey(m Model) (Model, tea.Cmd) {
 
 func handleGoBottomKey(m Model) (Model, tea.Cmd) {
 	switch m.mode {
-	case ModeWorkflowDetail:
-		if rows := m.workflowStepRows(); len(rows) > 0 {
-			m.workflowStepCursor = len(rows) - 1
-		}
 	case ModeWorkflows:
-		if len(m.workflows) > 0 {
-			m.workflowCursor = len(m.workflows) - 1
-		}
+		m.workflowCursor = max(len(m.workflowTreeRows())-1, 0)
 	case ModeListeners:
 		return m.selectOldestListenedMessage(), nil
 	default:
@@ -2311,7 +2202,7 @@ func handleAddWorkflowStepKey(m Model) (Model, tea.Cmd) {
 		return m, nil
 	}
 	m.addingWorkflowStep = true
-	m.previousMode = ModeWorkflowDetail
+	m.previousMode = ModeWorkflows
 	m.mode = ModeRequests
 	m.breadcrumb = []string{}
 	m = m.loadRequestsList()
@@ -2341,7 +2232,7 @@ func (m Model) confirmAddWorkflowStep(item postman.Item) (Model, tea.Cmd) {
 	}
 
 	m.breadcrumb = []string{}
-	m.mode = ModeWorkflowDetail
+	m.mode = ModeWorkflows
 	return m, nil
 }
 

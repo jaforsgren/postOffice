@@ -45,12 +45,12 @@ func TestWorkflowRuns_finishedRunIsShownAgainAfterRestart(t *testing.T) {
 		t.Fatalf("Load failed: %v", err)
 	}
 	m := folderWorkflowDetailModel(t).WithWorkflowRuns(reloaded)
-	m, _ = m.openWorkflowDetail(m.activeWorkflow)
+	m, _ = openInWorkflowTree(m, m.activeWorkflow)
 
 	if m.workflowState.Status != ran.workflowState.Status {
 		t.Errorf("restored run status = %q, want %q", m.workflowState.Status, ran.workflowState.Status)
 	}
-	redeem := m.runStepState(redeemStepID)
+	redeem := m.workflowRunStepState(m.activeWorkflow, redeemStepID)
 	if redeem == nil || redeem.Status != workflow.StatusSuccess || redeem.LastResponse == nil {
 		t.Fatalf("restored %s = %+v, want its successful run with the response", redeemStepID, redeem)
 	}
@@ -67,7 +67,7 @@ func TestWorkflowRuns_openingAWorkflowKeepsTheRunInProgress(t *testing.T) {
 	m.workflowState = workflow.ExecutionState{WorkflowID: m.activeWorkflow.ID, Status: workflow.StatusRunning}
 	m.workflowChan = make(chan WorkflowMsg)
 
-	m, _ = m.openWorkflowDetail(m.activeWorkflow)
+	m, _ = openInWorkflowTree(m, m.activeWorkflow)
 
 	if m.workflowState.Status != workflow.StatusRunning {
 		t.Errorf("status = %q, want the run in progress kept", m.workflowState.Status)
@@ -77,11 +77,11 @@ func TestWorkflowRuns_openingAWorkflowKeepsTheRunInProgress(t *testing.T) {
 func TestWorkflowRuns_stepRowsShowElapsedTime(t *testing.T) {
 	m := runRedeemStep(t, workflow.NewRunStore(""))
 	m.width, m.height = elapsedTestWindowWidth, elapsedTestWindowHeight
-	redeem := m.runStepState(redeemStepID)
+	redeem := m.workflowRunStepState(m.activeWorkflow, redeemStepID)
 	redeem.FinishedAt = redeem.StartedAt.Add(1500 * time.Millisecond)
 	const want = "1.5s"
 
-	if detail := m.renderWorkflowDetail(); !strings.Contains(detail, want) {
+	if detail := m.renderWorkflowsList(); !strings.Contains(detail, want) {
 		t.Errorf("workflow detail does not show %s's elapsed %s:\n%s", redeemStepID, want, detail)
 	}
 	if report := strings.Join(runReportLines(m.workflowState, plainRunStyler), "\n"); !strings.Contains(report, want) {

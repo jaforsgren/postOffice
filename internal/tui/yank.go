@@ -69,10 +69,10 @@ func (m Model) currentYankTarget() (yankTarget, error) {
 			model:      m,
 		}, nil
 	case ModeInfo:
-		if m.previousMode == ModeWorkflowDetail && m.currentInfoItem != nil && m.currentInfoItem.IsRequest() {
+		if m.previousMode == ModeWorkflows && m.currentInfoItem != nil && m.currentInfoItem.IsRequest() {
 			return m.workflowStepYankTarget(*m.currentInfoItem), nil
 		}
-		showsRequestInfo := m.previousMode == ModeRequests || m.previousMode == ModeWorkflowDetail
+		showsRequestInfo := m.previousMode == ModeRequests || m.previousMode == ModeWorkflows
 		if !showsRequestInfo || m.currentInfoItem == nil || !m.currentInfoItem.IsRequest() {
 			return yankTarget{}, errYankNoRequest
 		}

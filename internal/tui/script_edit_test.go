@@ -98,7 +98,7 @@ func TestApplyScriptsEdit_UntouchedScriptsAddNothing(t *testing.T) {
 func TestApplyScriptsEdit_SavesWorkflowStepScripts(t *testing.T) {
 	m, collectionPath, _ := requestVariablesModel(t)
 	m.activeWorkflow = &workflow.Workflow{ID: "flow", Steps: []workflow.Step{{ID: "step-1", PreScript: "before"}}}
-	m.workflowStepCursor = 0
+	m = cursorOnStepIndex(m, 0)
 	msg, err := writeScriptBuffers(VimScriptsEditCompleteMsg{
 		Buffers:  []scriptBuffer{{Label: preStepScriptLabel, Content: "before"}, {Label: postStepScriptLabel}},
 		Target:   scriptTargetWorkflowStep,

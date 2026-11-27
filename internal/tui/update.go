@@ -1198,8 +1198,9 @@ func (m Model) filterItems() Model {
 		m.items = m.allItems
 		m.currentItems = m.allCurrentItems
 		m.variables = m.allVariables
-		m.workflows = m.allWorkflows
-		m.workflowCursor = 0
+		if m.mode == ModeWorkflows {
+			m = m.searchWorkflowTree("")
+		}
 		m.filteredItems = []string{}
 		m.filteredIndices = []int{}
 		m.cursor = 0
@@ -1230,8 +1231,7 @@ func (m Model) filterItems() Model {
 		m.variables = filterVariables(m.allVariables, query)
 		m.items = variableKeys(m.variables)
 	} else if m.mode == ModeWorkflows {
-		m.workflows = filterWorkflows(m.allWorkflows, query)
-		m.workflowCursor = 0
+		m = m.searchWorkflowTree(query)
 	}
 
 	m.cursor = 0
@@ -2476,21 +2476,6 @@ func (m Model) activateWorkflow(wf *workflow.Workflow) Model {
 	return m.showLatestWorkflowRun()
 }
 
-// openWorkflowDetail sets the active workflow and enters the detail view.
-func (m Model) openWorkflowDetail(wf *workflow.Workflow) (Model, tea.Cmd) {
-	m = m.activateWorkflow(wf)
-	m.workflowStepCursor = 0
-	m.previousMode = m.mode
-	m.mode = ModeWorkflowDetail
-	steps := len(wf.Steps)
-	if steps == 0 {
-		m.statusMessage = fmt.Sprintf("%s — no steps defined  <:wf new> to scaffold", wf.Name)
-	} else {
-		m.statusMessage = fmt.Sprintf("%s — %d step(s)  j/k navigate  %s/%s/%s up to/from/step  %s/R full run  enter response  %s step panel", wf.Name, steps, runUpToStepKey, runFromStepKey, runStepOnlyKey, runKey, stepPanelKey)
-	}
-	return m, nil
-}
-
 // startWorkflowPartial runs a contiguous range of steps [fromIdx, toIdx] without the workflow's script logic.
 func (m Model) startWorkflowPartial(wf *workflow.Workflow, fromIdx, toIdx int) (Model, tea.Cmd) {
 	var rangeDesc string
@@ -2587,7 +2572,7 @@ func (m Model) editWorkflowStepRequest() (Model, tea.Cmd) {
 
 	// Set breadcrumb so saveEdit() can locate the item in the collection.
 	m.breadcrumb = m.workflowViewPath(folderPath)
-	m.previousMode = ModeWorkflowDetail
+	m.previousMode = ModeWorkflows
 	m = m.enterEditMode(*item, m.breadcrumb)
 	return m, nil
 }
@@ -2607,7 +2592,7 @@ func (m Model) showWorkflowStepInfo() (Model, tea.Cmd) {
 
 	m.currentInfoItem = item
 	m.scrollOffset = 0
-	m.previousMode = ModeWorkflowDetail
+	m.previousMode = ModeWorkflows
 	m.mode = ModeInfo
 
 	// The info sections resolve variables and dependencies at the breadcrumb,
@@ -2663,7 +2648,7 @@ func (m Model) showWorkflowStepResponse() (Model, tea.Cmd) {
 	m.lastExecutedItemID = m.workflowStepItemID(step.Request)
 	m.responsePanelItem = nil
 	m.scrollOffset = 0
-	m.previousMode = ModeWorkflowDetail
+	m.previousMode = ModeWorkflows
 	m.mode = ModeResponse
 
 	m.configureViewport(&m.responseViewport, strings.Join(m.responseViewLines(), "\n"))
@@ -2704,7 +2689,7 @@ func (m Model) deleteWorkflowStep() (Model, tea.Cmd) {
 		m.activeWorkflow.Steps[index+1:]...,
 	)
 
-	m.workflowStepCursor = min(m.workflowStepCursor, max(len(m.workflowStepRows())-1, 0))
+	m.workflowCursor = min(m.workflowCursor, max(len(m.workflowTreeRows())-1, 0))
 
 	if m, err = m.saveActiveWorkflow(); err != nil {
 		m.statusMessage = fmt.Sprintf("Deleted step %q but failed to save: %v", deletedID, err)
@@ -2754,11 +2739,11 @@ func (m Model) runWorkflowScript(wf *workflow.Workflow, script, runLabel string)
 		return m, nil
 	}
 
-	if m.mode != ModeWorkflowDetail {
+	if m.mode != ModeWorkflows {
 		m.previousMode = m.mode
-		m.mode = ModeWorkflowDetail
-		m.workflowStepCursor = 0
+		m.mode = ModeWorkflows
 	}
+	m = m.revealWorkflowInTree(wf)
 	m.statusMessage = "Running " + runLabel
 	if !m.runSettings.isDefault() {
 		m.statusMessage += " (" + m.runSettings.describe() + ")"

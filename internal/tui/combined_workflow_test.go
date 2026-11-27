@@ -124,7 +124,7 @@ func TestCombinedView_WorkflowsListEveryActiveCollection(t *testing.T) {
 	if owners["a-flow"] != combinedA || owners["b-flow"] != combinedB {
 		t.Errorf("owners = %v, want each workflow owned by its collection", owners)
 	}
-	if lines := strings.Join(m.buildWorkflowListLines(splitTestHeight), "\n"); !strings.Contains(lines, "["+combinedB+"]") {
+	if lines := strings.Join(m.buildWorkflowTreeLines(splitTestWidth, splitTestHeight), "\n"); !strings.Contains(lines, "["+combinedB+"]") {
 		t.Errorf("list should name each workflow's collection:\n%s", lines)
 	}
 }
@@ -140,7 +140,7 @@ func TestCombinedView_OpeningAListedWorkflowScopesToItsCollection(t *testing.T) 
 	}
 	m.workflowCursor = slices.Index(m.workflows, wf)
 
-	m, _ = m.openWorkflowDetail(wf)
+	m, _ = openInWorkflowTree(m, wf)
 
 	if m.activeWorkflowCollection != combinedB || m.workflowCollectionName() != combinedB {
 		t.Errorf("active collection %q, scope %q, want %s", m.activeWorkflowCollection, m.workflowCollectionName(), combinedB)

@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"postOffice/internal/http"
-	"postOffice/internal/workflow"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -19,7 +18,6 @@ var (
 func workflowKeysTestModel() Model {
 	m := panelTestModel()
 	m.activeWorkflow.Script = fullWorkflowScript
-	m.workflows = []*workflow.Workflow{m.activeWorkflow}
 	return m
 }
 
@@ -46,19 +44,19 @@ func TestCtrlR_InWorkflowsListRunsSelectedWorkflow(t *testing.T) {
 	if m.workflowChan == nil {
 		t.Fatal("expected ctrl+e to start the selected workflow")
 	}
-	if m.mode != ModeWorkflowDetail {
+	if m.mode != ModeWorkflows {
 		t.Errorf("mode = %v, want the workflow detail showing the run", m.mode)
 	}
 }
 
-func TestEnter_InWorkflowsListOpensDetailWithoutRunning(t *testing.T) {
+func TestEnter_OnAWorkflowRowFoldsItWithoutRunning(t *testing.T) {
 	m := workflowKeysTestModel()
-	m.mode = ModeWorkflows
+	m.workflowCursor = m.workflowTreeRowIndex(m.activeWorkflow)
 
 	m, _ = pressKey(m, enterKey)
 
-	if m.mode != ModeWorkflowDetail || m.workflowChan != nil {
-		t.Errorf("mode = %v running = %v, want detail opened without a run", m.mode, m.workflowChan != nil)
+	if m.isWorkflowTreeRowExpanded(workflowTreeRow{workflow: m.activeWorkflow}) || m.mode != ModeWorkflows || m.workflowChan != nil {
+		t.Errorf("mode = %v running = %v, want the workflow folded without a run", m.mode, m.workflowChan != nil)
 	}
 }
 
@@ -70,7 +68,7 @@ func TestCtrlR_InWorkflowDetailRunsFullWorkflow(t *testing.T) {
 	if m.workflowChan == nil {
 		t.Fatal("expected ctrl+e to run the workflow")
 	}
-	if m.mode != ModeWorkflowDetail {
+	if m.mode != ModeWorkflows {
 		t.Errorf("mode = %v, want to stay in workflow detail", m.mode)
 	}
 }
@@ -92,7 +90,7 @@ func TestCtrlR_InStepResponseResendsTheStep(t *testing.T) {
 
 	m, _ = pressKey(m, runKeyMsg)
 
-	if m.mode != ModeWorkflowDetail || m.workflowChan == nil {
+	if m.mode != ModeWorkflows || m.workflowChan == nil {
 		t.Errorf("mode = %v running = %v, want back in detail rerunning the step", m.mode, m.workflowChan != nil)
 	}
 }
@@ -106,14 +104,14 @@ func TestTopBarResponse_InWorkflowDetailFollowsSelectedStep(t *testing.T) {
 		t.Errorf("top bar response = %+v, want the login step's", response)
 	}
 
-	m.workflowStepCursor = 1
+	m = cursorOnStepIndex(m, 1)
 	if response, _ := m.topBarResponse(); response != nil {
 		t.Errorf("top bar response = %+v, want none for a step that sent nothing", response)
 	}
 }
 
 func TestGetModeString_NamesWorkflowModes(t *testing.T) {
-	for _, mode := range []ViewMode{ModeWorkflows, ModeWorkflowDetail, ModeWorkflowRun, ModeGRPCReflect} {
+	for _, mode := range []ViewMode{ModeWorkflows, ModeWorkflows, ModeWorkflowRun, ModeGRPCReflect} {
 		m := createTestModel()
 		m.mode = mode
 		if m.getModeString() == "" {

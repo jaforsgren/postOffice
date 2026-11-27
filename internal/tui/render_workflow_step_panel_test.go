@@ -52,15 +52,14 @@ func panelTestModel() Model {
 	m := createTestModel()
 	m.width = splitTestWidth
 	m.height = splitTestHeight
-	m.mode = ModeWorkflowDetail
-	m.activeWorkflow = &workflow.Workflow{
+	m, _ = openInWorkflowTree(m, &workflow.Workflow{
 		ID:   panelTestWorkflowID,
 		Name: "Panel",
 		Steps: []workflow.Step{
 			{ID: loginStepID, Request: "Auth/Login"},
 			{ID: listStepID, Request: "Users/List"},
 		},
-	}
+	})
 	m.workflowState = panelTestState()
 	return m
 }
@@ -142,26 +141,26 @@ func TestStepPanel_TabTogglesInWorkflowDetail(t *testing.T) {
 	m := panelTestModel()
 
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyTab})
-	if !m.workflowStepPanelOpen {
+	if !m.workflowPreviewOpen {
 		t.Fatal("expected tab to open the step panel")
 	}
 
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyTab})
-	if m.workflowStepPanelOpen {
+	if m.workflowPreviewOpen {
 		t.Fatal("expected a second tab to close the step panel")
 	}
 }
 
 func TestStepPanel_EscClosesPanelBeforeLeavingDetail(t *testing.T) {
 	m := panelTestModel()
-	m.workflowStepPanelOpen = true
+	m.workflowPreviewOpen = true
 
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyEsc})
 
-	if m.workflowStepPanelOpen {
+	if m.workflowPreviewOpen {
 		t.Error("expected esc to close the step panel")
 	}
-	if m.mode != ModeWorkflowDetail {
+	if m.mode != ModeWorkflows {
 		t.Errorf("mode = %v, want to stay in workflow detail", m.mode)
 	}
 }
@@ -183,7 +182,7 @@ func TestStepPanel_ShowsSelectedStepLogsRequestAndResponse(t *testing.T) {
 
 func TestStepPanel_FollowsCursorAndExplainsMissingResponse(t *testing.T) {
 	m := panelTestModel()
-	m.workflowStepPanelOpen = true
+	m.workflowPreviewOpen = true
 
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'j'}})
 	lines := plainPanelLines(m)
@@ -207,7 +206,7 @@ func TestStepPanel_StepNotRunYet(t *testing.T) {
 
 func TestStepPanel_ScrollStopsAtLastPage(t *testing.T) {
 	m := panelTestModel()
-	m.workflowStepPanelOpen = true
+	m.workflowPreviewOpen = true
 	for range manyLogLines {
 		m.workflowState.Logs = append(m.workflowState.Logs, workflow.LogEntry{StepID: loginStepID, Message: "line"})
 	}
@@ -217,29 +216,29 @@ func TestStepPanel_ScrollStopsAtLastPage(t *testing.T) {
 	}
 
 	for range maxScroll + 5 {
-		m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(stepPanelDownKey)})
+		m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(workflowPreviewDownKey)})
 	}
-	if m.workflowStepPanelScroll != maxScroll {
-		t.Errorf("scroll = %d, want it to stop at %d", m.workflowStepPanelScroll, maxScroll)
+	if m.workflowPreviewScroll != maxScroll {
+		t.Errorf("scroll = %d, want it to stop at %d", m.workflowPreviewScroll, maxScroll)
 	}
 
-	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(stepPanelUpKey)})
-	if m.workflowStepPanelScroll != maxScroll-1 {
-		t.Errorf("scroll after [ = %d, want %d", m.workflowStepPanelScroll, maxScroll-1)
+	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(workflowPreviewUpKey)})
+	if m.workflowPreviewScroll != maxScroll-1 {
+		t.Errorf("scroll after [ = %d, want %d", m.workflowPreviewScroll, maxScroll-1)
 	}
 
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'j'}})
-	if m.workflowStepPanelScroll != 0 {
-		t.Errorf("moving to another step should reset the scroll, got %d", m.workflowStepPanelScroll)
+	if m.workflowPreviewScroll != 0 {
+		t.Errorf("moving to another step should reset the scroll, got %d", m.workflowPreviewScroll)
 	}
 }
 
 func TestRenderWorkflowDetailWithStepPanel_FitsMainWindow(t *testing.T) {
 	m := panelTestModel()
-	m.workflowStepPanelOpen = true
+	m.workflowPreviewOpen = true
 
-	split := m.renderWorkflowDetailWithStepPanel()
-	single := m.renderWorkflowDetail()
+	split := m.renderWorkflowsListWithPreview()
+	single := m.renderWorkflowsList()
 
 	if lipgloss.Width(split) != lipgloss.Width(single) || lipgloss.Height(split) != lipgloss.Height(single) {
 		t.Errorf("split %dx%d, want %dx%d like the single pane",
@@ -250,7 +249,7 @@ func TestRenderWorkflowDetailWithStepPanel_FitsMainWindow(t *testing.T) {
 func TestShowWorkflowStepInfo_ListsTheStepRunLogs(t *testing.T) {
 	m := panelTestModel()
 	m.activeWorkflow.Steps[0].Request = formRequestName
-	m.workflowStepCursor = 0
+	m = cursorOnStepIndex(m, 0)
 
 	m, _ = m.showWorkflowStepInfo()
 
@@ -269,7 +268,7 @@ func TestShowWorkflowStepInfo_ListsTheStepRunLogs(t *testing.T) {
 func TestShowWorkflowStepInfo_ShowsTheStepRunResponse(t *testing.T) {
 	m := panelTestModel()
 	m.activeWorkflow.Steps[0].Request = formRequestName
-	m.workflowStepCursor = 0
+	m = cursorOnStepIndex(m, 0)
 	m.workflowState.StepIndex[loginStepID].LastResponse.Headers = map[string][]string{"X-Trace": {"t-1"}}
 
 	m, _ = m.showWorkflowStepInfo()
@@ -304,7 +303,7 @@ func TestHandleEnterKey_FolderStepOpensItsInfoWithTheFailure(t *testing.T) {
 	m.workflowState.Steps = []*workflow.StepState{folder}
 	m.workflowState.StepIndex = map[string]*workflow.StepState{folderStepID: folder}
 	m.workflowState.Logs = []workflow.LogEntry{{StepID: folderStepID, Message: folderErrorLog}}
-	m.workflowStepCursor = 0
+	m = cursorOnStepIndex(m, 0)
 
 	m, _ = handleEnterKey(m)
 
@@ -319,7 +318,7 @@ func TestHandleEnterKey_FolderStepOpensItsInfoWithTheFailure(t *testing.T) {
 
 func TestHandleEnterKey_RequestStepOpensItsResponse(t *testing.T) {
 	m := panelTestModel()
-	m.workflowStepCursor = 0
+	m = cursorOnStepIndex(m, 0)
 
 	m, _ = handleEnterKey(m)
 
@@ -334,7 +333,7 @@ func TestHandleEnterKey_RequestStepOpensItsResponse(t *testing.T) {
 func TestWorkflowStepInfoReport_HasTheStepRunLogsAndResponse(t *testing.T) {
 	m := panelTestModel()
 	m.activeWorkflow.Steps[0].Request = formRequestName
-	m.workflowStepCursor = 0
+	m = cursorOnStepIndex(m, 0)
 	m, _ = m.showWorkflowStepInfo()
 
 	target, err := m.currentYankTarget()

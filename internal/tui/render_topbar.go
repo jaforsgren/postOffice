@@ -255,7 +255,7 @@ func (m Model) buildLoadedNamesLine(icon, label string, names []string, isActive
 // known for the time since: the selected step's in the workflow views, else
 // the last one sent.
 func (m Model) topBarResponse() (*http.Response, *RequestExecution) {
-	if m.mode == ModeWorkflowDetail {
+	if _, onStep := m.selectedWorkflowRow(); onStep && m.mode == ModeWorkflows {
 		return m.selectedStepResponse()
 	}
 	if m.lastResponse == nil {
@@ -301,8 +301,6 @@ func (m Model) getModeString() string {
 		return "Request Variables"
 	case ModeWorkflows:
 		return "Workflows"
-	case ModeWorkflowDetail:
-		return "Workflow"
 	case ModeWorkflowRun:
 		return "Workflow Run"
 	case ModeHistory:

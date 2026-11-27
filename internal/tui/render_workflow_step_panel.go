@@ -10,67 +10,10 @@ import (
 )
 
 const (
-	stepPanelNotRunMessage     = "Not run yet — press enter to run the workflow"
+	stepPanelNotRunMessage     = "Not run yet — press " + runKey + " to run the workflow"
 	stepPanelNoLogsMessage     = "(no logs)"
 	stepPanelNoResponseMessage = "No request was sent for this step in this run"
 )
-
-// renderWorkflowDetailWithStepPanel shows the workflow's steps on the left and
-// the selected step's run output on the right.
-func (m Model) renderWorkflowDetailWithStepPanel() string {
-	layout := m.calculateRequestSplitLayout()
-
-	stepList := renderSplitPane(
-		strings.Join(m.buildWorkflowStepListLines(paneInnerHeight(layout.listHeight)), "\n"),
-		layout.listWidth, layout.listHeight, mainWindowBorderColor,
-	)
-
-	panelLines := m.buildStepPanelLines(paneInnerWidth(layout.rightWidth))
-	scroll := min(m.workflowStepPanelScroll, maxPaneScroll(len(panelLines), paneInnerHeight(layout.listHeight)))
-	panel := renderSplitPane(
-		strings.Join(panelLines[scroll:], "\n"),
-		layout.rightWidth, layout.listHeight, m.stepPanelBorderColor(),
-	)
-
-	return lipgloss.JoinHorizontal(lipgloss.Top, stepList, panel)
-}
-
-// buildWorkflowStepListLines is a compact step list (status icon and ID) that
-// fits the narrow left pane, scrolled to keep the cursor visible.
-func (m Model) buildWorkflowStepListLines(height int) []string {
-	wf := m.activeWorkflow
-	if wf == nil {
-		return []string{subtleStyle.Render("No workflow selected.")}
-	}
-
-	lines := []string{
-		lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("205")).Render(wf.Name) + m.workflowRunIndicator(wf),
-		"",
-	}
-	if len(wf.Steps) == 0 {
-		return append(lines, subtleStyle.Render("No steps defined."))
-	}
-
-	rows := m.workflowStepRows()
-	colors := m.workflowRowColors(rows)
-	startIdx, endIdx := calculateVisibleWindow(m.workflowStepCursor, len(rows), height-len(lines))
-	for i := startIdx; i < endIdx; i++ {
-		row := rows[i]
-		status := workflow.StatusPending
-		if ss := m.runStepState(row.runID); ss != nil {
-			status = ss.Status
-		}
-
-		icon := workflowStatusStyle(status).Render(workflow.StatusIcon(status))
-		label := workflowRowBars(row, colors, styledRunStyler) + m.folderStepMarker(row) + icon + " " + row.step.ID
-		if i == m.workflowStepCursor {
-			lines = append(lines, selectedItemStyle.Render("> "+label))
-		} else {
-			lines = append(lines, normalItemStyle.Render("  "+label))
-		}
-	}
-	return lines
-}
 
 // buildStepPanelLines lays out the selected step's run: header, its logs, then
 // the request sent and response received. Lines are wrapped to width so long
@@ -175,15 +118,6 @@ func (m Model) selectedStepResponse() (*http.Response, *RequestExecution) {
 		return execution.Response, execution
 	}
 	return nil, nil
-}
-
-// runStepState is the state of stepID in the active workflow's latest run, or
-// nil when that workflow has not run.
-func (m Model) runStepState(stepID string) *workflow.StepState {
-	if m.activeWorkflow == nil {
-		return nil
-	}
-	return m.workflowRunStepState(m.activeWorkflow, stepID)
 }
 
 // workflowRunStepState is the state of stepID in wf's latest run, or nil when

@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"postOffice/internal/postman"
-	"postOffice/internal/workflow"
 )
 
 // searchableModes are the lists that / searches.
@@ -20,8 +19,7 @@ func (m Model) clearSearch() Model {
 	case ModeVariables:
 		m.variables = m.allVariables
 	case ModeWorkflows:
-		m.workflows = m.allWorkflows
-		m.workflowCursor = 0
+		m = m.searchWorkflowTree("")
 	case ModeListeners:
 		m.listenerQuery = ""
 		m = m.followLatestListenedMessage()
@@ -35,7 +33,7 @@ func (m Model) searchResultCount() int {
 	case ModeVariables:
 		return len(m.variables)
 	case ModeWorkflows:
-		return len(m.workflows)
+		return m.workflowTreeMatchCount()
 	case ModeListeners:
 		return len(m.visibleListenedMessages())
 	default:
@@ -61,15 +59,4 @@ func variableKeys(variables []postman.VariableSource) []string {
 		keys[i] = variable.Key
 	}
 	return keys
-}
-
-// filterWorkflows keeps the workflows whose ID or name contains query (lower case).
-func filterWorkflows(workflows []*workflow.Workflow, query string) []*workflow.Workflow {
-	var matches []*workflow.Workflow
-	for _, wf := range workflows {
-		if strings.Contains(strings.ToLower(wf.ID), query) || strings.Contains(strings.ToLower(wf.Name), query) {
-			matches = append(matches, wf)
-		}
-	}
-	return matches
 }

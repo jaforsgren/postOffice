@@ -35,7 +35,6 @@ const (
 	ModeGRPCReflect
 	ModeWorkflows
 	ModeWorkflowRun
-	ModeWorkflowDetail
 	ModeSavedResponses
 	ModeHelp
 	ModeRequestVariables
@@ -134,11 +133,11 @@ type Model struct {
 	allItems            []string
 	allCurrentItems     []postman.Item
 	allCurrentItemPaths [][]string
-	// allVariables and allWorkflows hold the Variables and Workflows lists
-	// while a search filters them.
+	// allVariables holds the Variables list while a search filters it.
 	allVariables []postman.VariableSource
-	allWorkflows []*workflow.Workflow
-	environment  *postman.Environment
+	// workflowTreeQuery is the workflows tree search, lower case (see searchWorkflowTree).
+	workflowTreeQuery string
+	environment       *postman.Environment
 	// mergedCollectionActive/mergedEnvironmentActive mark m.collection/m.environment
 	// as the synthetic, read-only result of Parser.MergedCollection/MergedEnvironment
 	// rather than a real loaded one — used to block edits against it.
@@ -221,18 +220,19 @@ type Model struct {
 	workflows []*workflow.Workflow
 	// workflowOwners is the collection each listed workflow belongs to (see listWorkflows).
 	workflowOwners map[*workflow.Workflow]string
+	// workflowCursor indexes workflowTreeRows: workflows and the steps of expanded ones.
 	workflowCursor int
-	// workflowStepCursor indexes workflowStepRows: steps and the sub-steps of expanded folder steps.
-	workflowStepCursor int
-	activeWorkflow     *workflow.Workflow
+	// workflowTreeExpanded are the expanded rows of the workflows tree;
+	// workflowTreeFolders caches the sub-workflow steps of its folder steps.
+	workflowTreeExpanded map[workflowTreeKey]bool
+	workflowTreeFolders  map[workflowTreeKey]folderStepsLoad
+	// workflowStepFilter hides steps by their latest run's status.
+	workflowStepFilter stepStatusFilter
+	// activeWorkflow is the workflow the last step action or run was on (see withSelectedWorkflow).
+	activeWorkflow *workflow.Workflow
 	// activeWorkflowCollection is the collection activeWorkflow belongs to (see activateWorkflow).
 	activeWorkflowCollection string
-	// expandedWorkflowSteps are the run IDs of expandedWorkflowID's expanded folder steps;
-	// folderStepDefinitions caches the sub-workflow steps of those that have not run.
-	expandedWorkflowID    string
-	expandedWorkflowSteps map[string]bool
-	folderStepDefinitions map[string][]workflow.Step
-	workflowState         workflow.ExecutionState
+	workflowState            workflow.ExecutionState
 	// partialRunBase is the previous run a partial run in progress merges into; nil otherwise.
 	partialRunBase *workflow.ExecutionState
 	workflowChan   <-chan WorkflowMsg
@@ -247,12 +247,9 @@ type Model struct {
 	// abortWorkflowStep aborts one running step of the run in progress (Runner.Abort); nil when none is.
 	abortWorkflowStep func(runID string) bool
 	workflowViewport  viewport.Model
-	// workflowStepPanelOpen shows the selected step's logs, request and
-	// response beside the workflow's steps; workflowStepPanelScroll scrolls it.
-	workflowStepPanelOpen   bool
-	workflowStepPanelScroll int
-	// workflowPreviewOpen shows the selected workflow's steps and last run
-	// beside the workflows list; workflowPreviewScroll scrolls it.
+	// workflowPreviewOpen shows beside the workflows tree the selected step's
+	// logs, request and response, or on a workflow's row its steps and last
+	// run; workflowPreviewScroll scrolls it.
 	workflowPreviewOpen   bool
 	workflowPreviewScroll int
 	addingWorkflowStep    bool
@@ -390,6 +387,8 @@ func NewModel(parser *postman.Parser, requestHistory *history.Store) Model {
 		items:                   []string{},
 		currentItems:            []postman.Item{},
 		expandedFolders:         make(map[string]bool),
+		workflowTreeExpanded:    make(map[workflowTreeKey]bool),
+		workflowTreeFolders:     make(map[workflowTreeKey]folderStepsLoad),
 		breadcrumb:              []string{},
 		previousMode:            modeUnset,
 		searchInput:             searchInput,

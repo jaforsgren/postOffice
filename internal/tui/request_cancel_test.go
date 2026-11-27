@@ -132,7 +132,7 @@ func TestCancelRequest_StopsAnAMQPPublish(t *testing.T) {
 // returns the run's final message.
 func startBlockedWorkflowRun(t *testing.T, m Model) (Model, <-chan tea.Msg) {
 	t.Helper()
-	m.mode = ModeWorkflowDetail
+	m.mode = ModeWorkflows
 	m, cmd := m.launchRun(nil, func(ctx context.Context, _ *workflow.Runner, _ func(workflow.ExecutionState)) workflow.ExecutionState {
 		<-ctx.Done()
 		return workflow.ExecutionState{WorkflowName: "blocked", Status: workflow.StatusStopped, Error: workflow.ErrRunCancelled.Error()}
@@ -164,7 +164,7 @@ func TestCancelKey_StopsTheWorkflowRun(t *testing.T) {
 
 func TestCancelKey_NoWorkflowRunning(t *testing.T) {
 	m := sizedTestModel()
-	m.mode = ModeWorkflowDetail
+	m.mode = ModeWorkflows
 
 	m = pressKeys(t, m, tea.KeyMsg{Type: tea.KeyCtrlX})
 

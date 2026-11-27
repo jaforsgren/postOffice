@@ -30,10 +30,16 @@ func (m Model) workflowCollectionName() string {
 // workflowCollection is the collection workflow steps resolve against; nil
 // when none is loaded or, in the combined view, none was picked.
 func (m Model) workflowCollection() *postman.Collection {
+	return m.collectionOwning(m.workflowCollectionName())
+}
+
+// collectionOwning is the collection named owner that a workflow's steps
+// resolve against: the loaded one, or in the combined view that member.
+func (m Model) collectionOwning(owner string) *postman.Collection {
 	if !m.isViewingMergedCollection() {
 		return m.collection
 	}
-	collection, _ := m.parser.GetCollection(m.workflowCollectionName())
+	collection, _ := m.parser.GetCollection(owner)
 	return collection
 }
 
@@ -63,7 +69,8 @@ func (m Model) listWorkflows() (Model, error) {
 	}
 	m.workflows = listed
 	m.workflowOwners = owners
-	m.workflowCursor = min(m.workflowCursor, max(len(listed)-1, 0))
+	clear(m.workflowTreeFolders)
+	m.workflowCursor = min(m.workflowCursor, max(len(m.workflowTreeRows())-1, 0))
 	return m, nil
 }
 
@@ -102,7 +109,7 @@ func (m Model) scopeWorkflowsTo(collectionName string) (Model, error) {
 }
 
 func (m Model) isWorkflowMode() bool {
-	return m.mode == ModeWorkflows || m.mode == ModeWorkflowDetail || m.mode == ModeWorkflowRun
+	return m.mode == ModeWorkflows || m.mode == ModeWorkflowRun
 }
 
 // cursorCollectionName is the combined view's group folder holding the
@@ -130,8 +137,13 @@ func (m Model) workflowStepItemID(requestPath string) string {
 // workflowViewPath is where folderPath inside the workflow collection sits in
 // the current view: under its group folder in the combined view.
 func (m Model) workflowViewPath(folderPath []string) []string {
+	return m.workflowViewPathIn(m.combinedWorkflowCollection, folderPath)
+}
+
+// workflowViewPathIn is workflowViewPath for a folder of the collection owner.
+func (m Model) workflowViewPathIn(owner string, folderPath []string) []string {
 	if !m.isViewingMergedCollection() {
 		return slices.Clone(folderPath)
 	}
-	return append([]string{m.combinedWorkflowCollection}, folderPath...)
+	return append([]string{owner}, folderPath...)
 }

@@ -96,7 +96,7 @@ func createResponseModel() Model {
 	m := createTestModel()
 	m.width = 120
 	m.height = 40
-	m.previousMode = ModeWorkflowDetail
+	m.previousMode = ModeWorkflows
 	m.mode = ModeResponse
 	m.lastResponse = &http.Response{RequestMethod: "GET", Status: "200 OK", StatusCode: 200, Duration: time.Millisecond}
 	return m
@@ -121,7 +121,7 @@ func TestTimingKey_TogglesPopupFromResponseView(t *testing.T) {
 	if m.mode != ModeResponse {
 		t.Errorf("mode = %v, want ModeResponse after toggling off", m.mode)
 	}
-	if m.previousMode != ModeWorkflowDetail {
+	if m.previousMode != ModeWorkflows {
 		t.Errorf("previousMode = %v, timing popup must not change where the response view returns to", m.previousMode)
 	}
 }
@@ -190,7 +190,7 @@ func TestHelpFromResponse_PreservesResponseReturnMode(t *testing.T) {
 		t.Fatalf("mode = %v, want ModeResponse after closing help", m.mode)
 	}
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyEsc})
-	if m.mode != ModeWorkflowDetail {
-		t.Errorf("mode = %v, want ModeWorkflowDetail after closing response", m.mode)
+	if m.mode != ModeWorkflows {
+		t.Errorf("mode = %v, want ModeWorkflows after closing response", m.mode)
 	}
 }

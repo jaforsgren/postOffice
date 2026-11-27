@@ -15,7 +15,7 @@ const (
 var viewSwitchModes = []ViewMode{
 	ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeChanges,
 	ModeResponse, ModeInfo, ModeJSON, ModeLog, ModeSavedResponses, ModeHistory,
-	ModeWorkflows, ModeWorkflowDetail, ModeWorkflowRun, ModeDependencyGraph,
+	ModeWorkflows, ModeWorkflowRun, ModeDependencyGraph,
 	ModeListeners, ModeListenerMessage,
 }
 

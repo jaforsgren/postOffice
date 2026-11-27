@@ -307,8 +307,7 @@ func TestShowWorkflowStepInfo_RendersTheStepRequestDependencies(t *testing.T) {
 	m, _ := newDependencyTestModel(t, dependencyTestCollection(server.URL, nil), depGraphWithLogin)
 	m = m.navigateUp()
 	m.width, m.height = splitTestWidth, splitTestHeight
-	m.mode = ModeWorkflowDetail
-	m.activeWorkflow = &workflow.Workflow{ID: "deps-wf", Steps: []workflow.Step{{ID: "get-user", Request: "Users/Get User"}}}
+	m, _ = openInWorkflowTree(m, &workflow.Workflow{ID: "deps-wf", Steps: []workflow.Step{{ID: "get-user", Request: "Users/Get User"}}})
 
 	m, _ = m.showWorkflowStepInfo()
 

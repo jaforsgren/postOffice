@@ -16,7 +16,7 @@ const (
 )
 
 // workflowRunModes are the views ctrl+x cancels the workflow run from.
-var workflowRunModes = []ViewMode{ModeWorkflows, ModeWorkflowRun, ModeWorkflowDetail}
+var workflowRunModes = []ViewMode{ModeWorkflows, ModeWorkflowRun}
 
 // handleCancelKey stops every listener from the listeners view, the workflow
 // run in progress from the workflow views, otherwise the request being sent.
@@ -70,11 +70,11 @@ func handleAbortWorkflowStepKey(m Model) (Model, tea.Cmd) {
 	return m, nil
 }
 
-// abortableWorkflowStepID is the selected step when it is running (workflow
-// detail), else the innermost running step: sub-steps are listed after their
+// abortableWorkflowStepID is the selected step when it is running (workflows
+// tree), else the innermost running step: sub-steps are listed after their
 // folder step, so the last running one is the deepest.
 func (m Model) abortableWorkflowStepID() (string, bool) {
-	if m.mode == ModeWorkflowDetail {
+	if m.mode == ModeWorkflows {
 		if ss := m.selectedRunStepState(); ss != nil && ss.Status == workflow.StatusRunning {
 			return ss.ID, true
 		}

@@ -116,7 +116,6 @@ var helpSections = []struct {
 	{[]ViewMode{ModeChanges}, "Changes"},
 	{[]ViewMode{ModeWorkflows}, "Workflows"},
 	{[]ViewMode{ModeWorkflowRun}, "Workflow Run"},
-	{[]ViewMode{ModeWorkflowDetail}, "Workflow Detail"},
 	{[]ViewMode{ModeSavedResponses}, "Saved Responses"},
 	{[]ViewMode{ModeHistory}, "Request History"},
 	{[]ViewMode{ModeHistoryDiff}, "History Diff"},

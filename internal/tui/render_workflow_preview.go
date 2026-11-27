@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	workflowsListTitle        = "Workflows"
+	workflowsListTitle        = "WORKFLOWS"
 	noWorkflowsMessage        = "No workflows found."
 	createWorkflowHintMessage = "Create one with: :wf new <id>"
 	noStepsMessage            = "No steps defined."
@@ -21,58 +21,22 @@ var (
 	workflowHeadingStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("11"))
 )
 
-// renderWorkflowsListWithPreview shows the workflows on the left and the
-// selected workflow's steps and last run on the right.
+// renderWorkflowsListWithPreview shows the workflows tree on the left and
+// the selected row's side pane on the right.
 func (m Model) renderWorkflowsListWithPreview() string {
 	layout := m.calculateRequestSplitLayout()
 	paneHeight := paneInnerHeight(layout.listHeight)
 
 	list := renderSplitPane(
-		strings.Join(m.buildWorkflowListLines(paneHeight), "\n"),
+		strings.Join(m.buildWorkflowTreeLines(paneInnerWidth(layout.listWidth), paneHeight), "\n"),
 		layout.listWidth, layout.listHeight, mainWindowBorderColor,
 	)
 	preview := renderSplitPane(
-		scrolledContent(m.buildWorkflowPreviewLines(paneInnerWidth(layout.rightWidth)), m.workflowPreviewScroll, paneHeight),
-		layout.rightWidth, layout.listHeight, popupBorderColor,
+		scrolledContent(m.buildWorkflowSidePaneLines(paneInnerWidth(layout.rightWidth)), m.workflowPreviewScroll, paneHeight),
+		layout.rightWidth, layout.listHeight, m.stepPanelBorderColor(),
 	)
 
 	return lipgloss.JoinHorizontal(lipgloss.Top, list, preview)
-}
-
-// buildWorkflowListLines is one line per workflow, scrolled to keep the cursor
-// visible, so workflows with many steps never push the others off screen.
-func (m Model) buildWorkflowListLines(height int) []string {
-	lines := []string{styledRunStyler.title(workflowsListTitle), ""}
-	if len(m.workflows) == 0 {
-		return append(lines, subtleStyle.Render(noWorkflowsMessage), subtleStyle.Render(createWorkflowHintMessage))
-	}
-
-	startIdx, endIdx := calculateVisibleWindow(m.workflowCursor, len(m.workflows), height-len(lines))
-	for i := startIdx; i < endIdx; i++ {
-		lines = append(lines, m.workflowListLine(m.workflows[i], i == m.workflowCursor))
-	}
-	return lines
-}
-
-func (m Model) workflowListLine(wf *workflow.Workflow, selected bool) string {
-	status := m.lastRunStatus(wf)
-	icon := workflowStatusStyle(status).Render(workflow.StatusIcon(status))
-
-	prefix := "  "
-	name := wf.Name
-	if selected {
-		prefix = "> "
-		name = styledRunStyler.title(name)
-	}
-
-	line := prefix + icon + " " + name + "  " + workflowMetaStyle.Render(stepCountLabel(len(wf.Steps)))
-	if m.isViewingMergedCollection() {
-		line += "  " + workflowMetaStyle.Render("["+m.workflowOwners[wf]+"]")
-	}
-	if wf.Description != "" {
-		line += "  " + subtleStyle.Render(wf.Description)
-	}
-	return line
 }
 
 // lastRunStatus is the status of wf's latest run, or pending when it has not run.
@@ -83,11 +47,13 @@ func (m Model) lastRunStatus(wf *workflow.Workflow) string {
 	return workflow.StatusPending
 }
 
-func stepCountLabel(count int) string {
-	if count == 1 {
-		return "1 step"
+// buildWorkflowSidePaneLines is the selected step's run output, or on a
+// workflow's own row the workflow's preview.
+func (m Model) buildWorkflowSidePaneLines(width int) []string {
+	if _, onStep := m.selectedWorkflowRow(); onStep {
+		return m.buildStepPanelLines(width)
 	}
-	return fmt.Sprintf("%d steps", count)
+	return m.buildWorkflowPreviewLines(width)
 }
 
 // buildWorkflowPreviewLines lays out the selected workflow: its header (name,
@@ -156,9 +122,9 @@ func stepScriptAnnotations(step workflow.Step) string {
 	return strings.Join(annotations, " ")
 }
 
+// selectedListWorkflow is the workflow of the workflows tree row under the
+// cursor: the workflow itself or the one a selected step belongs to.
 func (m Model) selectedListWorkflow() (*workflow.Workflow, bool) {
-	if m.workflowCursor < 0 || m.workflowCursor >= len(m.workflows) {
-		return nil, false
-	}
-	return m.workflows[m.workflowCursor], true
+	row, ok := m.selectedWorkflowTreeRow()
+	return row.workflow, ok
 }

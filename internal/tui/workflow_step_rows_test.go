@@ -8,6 +8,7 @@ import (
 	"postOffice/internal/workflow"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 )
 
 var (
@@ -17,7 +18,7 @@ var (
 )
 
 // folderWorkflowDetailModel opens the generated "policies/TEST" workflow (setup, the "invite"
-// folder step, cleanup) in the workflow detail view, with the cursor on setup.
+// folder step, cleanup) in the workflows tree, with the cursor on setup.
 func folderWorkflowDetailModel(t *testing.T) Model {
 	t.Helper()
 	m := folderRunTestModel(t, writeFolderRunCollection(t))
@@ -25,13 +26,24 @@ func folderWorkflowDetailModel(t *testing.T) Model {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, _ = m.openWorkflowDetail(wf)
+	m, _ = openInWorkflowTree(m, wf)
 	return m
+}
+
+// activeStepRows are the tree rows of the active workflow's steps.
+func activeStepRows(m Model) []workflowTreeRow {
+	var rows []workflowTreeRow
+	for _, row := range m.workflowTreeRows() {
+		if row.workflow == m.activeWorkflow && !row.isWorkflow() {
+			rows = append(rows, row)
+		}
+	}
+	return rows
 }
 
 func rowRunIDs(m Model) []string {
 	var ids []string
-	for _, row := range m.workflowStepRows() {
+	for _, row := range activeStepRows(m) {
 		ids = append(ids, row.runID)
 	}
 	return ids
@@ -39,11 +51,13 @@ func rowRunIDs(m Model) []string {
 
 func cursorOnStep(t *testing.T, m Model, runID string) Model {
 	t.Helper()
-	index := slices.Index(rowRunIDs(m), runID)
+	index := slices.IndexFunc(m.workflowTreeRows(), func(row workflowTreeRow) bool {
+		return row.workflow == m.activeWorkflow && row.runID == runID
+	})
 	if index < 0 {
 		t.Fatalf("no row %q in %v", runID, rowRunIDs(m))
 	}
-	m.workflowStepCursor = index
+	m.workflowCursor = index
 	return m
 }
 
@@ -63,8 +77,8 @@ func TestWorkflowStepRows_expandingANotRunFolderStepShowsItsWorkflow(t *testing.
 	if got := rowRunIDs(m); !slices.Equal(got, []string{"setup", "invite", "invite/redeem", "cleanup"}) {
 		t.Fatalf("rows = %v, want invite's sub-step under it", got)
 	}
-	nested := m.workflowStepRows()[2]
-	if nested.isTopLevel() || nested.step.Request != "policies/TEST/invite/redeem" || !slices.Equal(nested.groups, []string{"invite"}) {
+	nested := activeStepRows(m)[2]
+	if nested.depth() != 2 || nested.step.Request != "policies/TEST/invite/redeem" {
 		t.Errorf("nested row = %+v, want the redeem request grouped under invite", nested)
 	}
 
@@ -98,6 +112,7 @@ func TestWorkflowStepRows_expandingARunFolderStepShowsItsRun(t *testing.T) {
 func TestWorkflowStepRows_expandAllReachesNestedFolderSteps(t *testing.T) {
 	m := folderWorkflowDetailModel(t)
 	m.activeWorkflow.Steps = append(m.activeWorkflow.Steps, workflow.Step{ID: "policies", Folder: "policies"})
+	m.workflowCursor = m.workflowTreeRowIndex(m.activeWorkflow)
 
 	m, _ = pressKey(m, expandAllStepsKeyMsg)
 
@@ -107,8 +122,8 @@ func TestWorkflowStepRows_expandAllReachesNestedFolderSteps(t *testing.T) {
 	}
 
 	m, _ = pressKey(m, expandAllStepsKeyMsg)
-	if got := rowRunIDs(m); len(got) != len(m.activeWorkflow.Steps) {
-		t.Errorf("rows after collapsing all = %v", got)
+	if got := rowRunIDs(m); len(got) != 0 {
+		t.Errorf("rows after folding all = %v, want the workflow folded", got)
 	}
 }
 
@@ -116,7 +131,7 @@ func TestWorkflowStepRows_cursorMovesThroughExpandedRows(t *testing.T) {
 	m := cursorOnStep(t, folderWorkflowDetailModel(t), "invite")
 	m, _ = pressKey(m, expandStepKeyMsg)
 
-	for range len(m.workflowStepRows()) + 1 {
+	for range len(m.workflowTreeRows()) + 1 {
 		m, _ = pressKey(m, downKeyMsg)
 	}
 
@@ -156,37 +171,25 @@ func TestWorkflowStepRows_runStepOnANestedStepRunsIt(t *testing.T) {
 func TestWorkflowStepRows_expandingARequestStepIsRefused(t *testing.T) {
 	m, _ := pressKey(folderWorkflowDetailModel(t), expandStepKeyMsg)
 
-	if len(m.workflowStepRows()) != len(m.activeWorkflow.Steps) || m.statusMessage != "Only folder steps can be expanded" {
-		t.Errorf("rows %v, status %q", rowRunIDs(m), m.statusMessage)
+	if len(activeStepRows(m)) != len(m.activeWorkflow.Steps) {
+		t.Errorf("rows %v, want a request step to have nothing to expand", rowRunIDs(m))
 	}
 }
 
-func TestRenderWorkflowDetail_marksFolderStepsAndShowsSubSteps(t *testing.T) {
+func TestRenderWorkflowsTree_marksFolderStepsAndShowsSubSteps(t *testing.T) {
 	m := cursorOnStep(t, folderWorkflowDetailModel(t), "invite")
 	m.height = 40
 
-	collapsed := m.renderWorkflowDetail()
+	collapsed := m.renderWorkflowsList()
 	m, _ = pressKey(m, expandStepKeyMsg)
-	expanded := m.renderWorkflowDetail()
+	expanded := m.renderWorkflowsList()
 
-	if !strings.Contains(collapsed, folderStepCollapsedMarker+"invite") {
-		t.Errorf("collapsed view should mark invite with %q", folderStepCollapsedMarker)
+	invite := workflowTreeGuideBranch + workflowTreeCollapsedMarker + workflow.StatusIcon(workflow.StatusPending) + " invite"
+	if !strings.Contains(ansi.Strip(collapsed), invite) {
+		t.Errorf("collapsed view should show %q:\n%s", invite, ansi.Strip(collapsed))
 	}
-	if !strings.Contains(expanded, folderStepExpandedMarker) || !strings.Contains(expanded, "redeem") {
-		t.Errorf("expanded view should mark invite with %q and list redeem", folderStepExpandedMarker)
-	}
-}
-
-func TestWorkflowStepRows_expansionBelongsToOneWorkflow(t *testing.T) {
-	m := cursorOnStep(t, folderWorkflowDetailModel(t), "invite")
-	m, _ = pressKey(m, expandStepKeyMsg)
-
-	other := *m.activeWorkflow
-	other.ID = "another-workflow"
-	m.activeWorkflow = &other
-
-	if got := rowRunIDs(m); slices.Contains(got, "invite/redeem") {
-		t.Errorf("rows = %v, want another workflow's expansion not to carry over", got)
+	if !strings.Contains(expanded, workflowTreeGuideBranch+workflowTreeExpandedMarker) || !strings.Contains(expanded, "redeem") {
+		t.Errorf("expanded view should mark invite with %q and list redeem", workflowTreeExpandedMarker)
 	}
 }
 
@@ -201,7 +204,7 @@ func TestWorkflowStepRows_expansionResolvesInTheWorkflowsOwnCollectionAfterResco
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, _ = m.openWorkflowDetail(wf)
+	m, _ = openInWorkflowTree(m, wf)
 	// The combined view rescopes the workflow commands to the cursor's collection, e.g. on :wf.
 	if m, err = m.scopeWorkflowsTo(combinedA); err != nil {
 		t.Fatal(err)
@@ -210,7 +213,7 @@ func TestWorkflowStepRows_expansionResolvesInTheWorkflowsOwnCollectionAfterResco
 	m = cursorOnStep(t, m, workflow.FolderWorkflowID([]string{ordersFolder}))
 	m, _ = pressKey(m, expandStepKeyMsg)
 
-	if len(m.workflowStepRows()) != len(wf.Steps)+1 || m.statusIsError {
+	if len(activeStepRows(m)) != len(wf.Steps)+1 || m.statusIsError {
 		t.Errorf("rows %v, status %q, want the folder expanded from collection B", rowRunIDs(m), m.statusMessage)
 	}
 }
@@ -230,7 +233,7 @@ func TestWorkflowStepRows_runStepKeepsThePreviousRunOfTheOtherSteps(t *testing.T
 		defer m.cancelWorkflowRun()
 	}
 
-	if cmd == nil || m.partialRunBase == nil || m.runStepState("setup") != setup {
-		t.Errorf("status %q, setup %+v, want the run started over the previous run", m.statusMessage, m.runStepState("setup"))
+	if cmd == nil || m.partialRunBase == nil || m.workflowRunStepState(m.activeWorkflow, "setup") != setup {
+		t.Errorf("status %q, setup %+v, want the run started over the previous run", m.statusMessage, m.workflowRunStepState(m.activeWorkflow, "setup"))
 	}
 }

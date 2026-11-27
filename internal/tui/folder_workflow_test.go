@@ -166,8 +166,8 @@ func TestFolderRunConfirm_SavesAndRunsGeneratedWorkflow(t *testing.T) {
 	if cmd == nil {
 		t.Fatal("confirming should start the workflow run")
 	}
-	if m.mode != ModeWorkflowDetail {
-		t.Errorf("mode = %v, want ModeWorkflowDetail (the workflow progress view)", m.mode)
+	if m.mode != ModeWorkflows {
+		t.Errorf("mode = %v, want ModeWorkflows (the workflow progress view)", m.mode)
 	}
 
 	saved, err := workflow.LoadWorkflow(workflow.WorkflowPath(path, "policies-test"))
@@ -275,12 +275,10 @@ func TestFolderWorkflowIndicator_ShownOnceSaved(t *testing.T) {
 
 	m, _ = pressKey(m, ctrlEKey)
 	m, _ = pressKey(m, confirmKeyMsg)
-	escKey := tea.KeyMsg{Type: tea.KeyEsc}
-	m, _ = pressKey(m, escKey) // workflow progress view → workflow list
 	if workflow.FindWorkflow(m.workflows, "policies-test") == nil {
-		t.Error("the workflow list should show the saved folder workflow")
+		t.Error("the workflows tree should show the saved folder workflow")
 	}
-	m, _ = pressKey(m, escKey) // workflow list → requests view
+	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyEsc}) // workflows tree → requests view
 
 	if m.mode != ModeRequests {
 		t.Fatalf("mode = %v, want ModeRequests after leaving the workflow views", m.mode)

@@ -92,8 +92,7 @@ func TestDeleteRequestKey_ConfirmDeletesTheRequest(t *testing.T) {
 
 func TestDeleteWorkflowStepKey_AsksBeforeDeleting(t *testing.T) {
 	m := createTestModel()
-	m.mode = ModeWorkflowDetail
-	m.activeWorkflow = &workflow.Workflow{ID: "wf", Steps: []workflow.Step{{ID: "login"}, {ID: "fetch"}}}
+	m, _ = openInWorkflowTree(m, &workflow.Workflow{ID: "wf", Steps: []workflow.Step{{ID: "login"}, {ID: "fetch"}}})
 
 	m = pressKeys(t, m, tea.KeyMsg{Type: tea.KeyCtrlD})
 

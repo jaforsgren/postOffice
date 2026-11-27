@@ -5,7 +5,6 @@ import (
 	"postOffice/internal/workflow"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/charmbracelet/lipgloss"
 )
@@ -15,116 +14,9 @@ func (m Model) renderWorkflowsList() string {
 		return m.renderWorkflowsListWithPreview()
 	}
 	h := m.calculateLayout().contentHeight
-	return m.padToHeight(strings.Join(m.buildWorkflowListLines(h), "\n"), h)
-}
-
-func (m Model) renderWorkflowDetail() string {
-	metrics := m.calculateLayout()
-	h := metrics.contentHeight
-
-	wf := m.activeWorkflow
-	if wf == nil {
-		return mainWindowStyle.
-			Height(h).
-			Width(m.width - 4).
-			Render(subtleStyle.Render("No workflow selected."))
-	}
-
-	headerLines := append(m.workflowHeaderLines(wf), "")
-
-	if len(wf.Steps) == 0 {
-		content := strings.Join(headerLines, "\n") + subtleStyle.Render(noStepsMessage)
-		return mainWindowStyle.
-			Height(h).
-			Width(m.width - 4).
-			Render(content)
-	}
-
-	rows := m.workflowStepRows()
-	colors := m.workflowRowColors(rows)
-	visibleLines := h - len(headerLines) - 1
-	startIdx, endIdx := calculateVisibleWindow(m.workflowStepCursor, len(rows), visibleLines)
-
-	lines := append([]string{}, headerLines...)
-
-	for i := startIdx; i < endIdx; i++ {
-		row := rows[i]
-		step := row.step
-		selected := i == m.workflowStepCursor
-
-		cursor := "  "
-		if selected {
-			cursor = "> "
-		}
-
-		// Sub-workflow steps are numbered by their folder step, so only the workflow's own steps get a number.
-		num := workflowMetaStyle.Render(fmt.Sprintf("%-4s", ""))
-		if row.isTopLevel() {
-			num = workflowMetaStyle.Render(fmt.Sprintf("%-4s", fmt.Sprintf("[%d]", row.index+1)))
-		}
-		prefix := workflowRowBars(row, colors, styledRunStyler) + m.folderStepMarker(row)
-		stepIDStr := fmt.Sprintf("%-20s", step.ID)
-		requestStr := stepTargetLabel(step)
-		if len(requestStr) > 40 {
-			requestStr = requestStr[:37] + "..."
-		}
-		requestStr = fmt.Sprintf("%-40s", requestStr)
-
-		annotationStr := ""
-		if annotations := stepScriptAnnotations(step); annotations != "" {
-			annotationStr = " " + workflowMetaStyle.Render(annotations)
-		}
-
-		// Step run state icon (from current/last workflow execution)
-		runStateStr := ""
-		if ss := m.runStepState(row.runID); ss != nil && ss.Status != workflow.StatusPending {
-			icon := workflow.StatusIcon(ss.Status)
-			runStateStr = "  " + workflowStatusStyle(ss.Status).Render(icon+" "+ss.Status)
-			if ss.Total > 1 {
-				runStateStr += workflowMetaStyle.Render(fmt.Sprintf(" (%d/%d)", ss.Progress, ss.Total))
-			}
-			runStateStr += workflowMetaStyle.Render(stepElapsedLabel(ss))
-		}
-
-		// HTTP execution info (from requestExecutions, shown when no active run state)
-		executionInfo := ""
-		if runStateStr == "" && m.collection != nil && !step.IsFolder() {
-			if exec, exists := m.requestExecutions[m.workflowStepItemID(step.Request)]; exists {
-				statusColor := "8"
-				if strings.HasPrefix(exec.Status, "2") {
-					statusColor = "10"
-				} else if strings.HasPrefix(exec.Status, "3") {
-					statusColor = "11"
-				} else if strings.HasPrefix(exec.Status, "4") {
-					statusColor = "9"
-				} else if strings.HasPrefix(exec.Status, "5") {
-					statusColor = "1"
-				}
-				statusStyle := lipgloss.NewStyle().Foreground(lipgloss.Color(statusColor))
-				timeStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("246"))
-				executionInfo = "  " + statusStyle.Render(exec.Status) + " " + timeStyle.Render(formatTimeAgo(time.Since(exec.Timestamp)))
-			}
-		}
-
-		if selected {
-			fullLine := cursor + num + " " + prefix +
-				lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("205")).Render(stepIDStr) +
-				"  " + subtleStyle.Render(requestStr) +
-				annotationStr + runStateStr + executionInfo
-			lines = append(lines, selectedItemStyle.Render(fullLine))
-		} else {
-			fullLine := cursor + num + " " + prefix + normalItemStyle.Render(stepIDStr) +
-				"  " + subtleStyle.Render(requestStr) +
-				annotationStr + runStateStr + executionInfo
-			lines = append(lines, normalItemStyle.Render(fullLine))
-		}
-	}
-
-	content := strings.Join(lines, "\n")
-	return mainWindowStyle.
-		Height(h).
-		Width(m.width - 4).
-		Render(content)
+	width := m.width - windowWidthInset
+	lines := m.buildWorkflowTreeLines(paneInnerWidth(width), paneInnerHeight(h))
+	return renderSplitPane(strings.Join(lines, "\n"), width, h, mainWindowBorderColor)
 }
 
 // workflowRunIndicator is the run status suffix for wf's title, or empty when
@@ -203,10 +95,7 @@ const (
 	subWorkflowBar    = "▌ "
 	subWorkflowIndent = "  "
 	// folderStepLabel prefixes the folder a folder step runs.
-	folderStepLabel           = "folder "
-	folderStepCollapsedMarker = "▸ "
-	folderStepExpandedMarker  = "▾ "
-	folderStepMarkerBlank     = "  "
+	folderStepLabel = "folder "
 )
 
 func (m Model) buildWorkflowRunLines() []string {
@@ -313,39 +202,6 @@ func barsFor(groups []string, stepID string, isFolder bool, colors map[string]in
 	return bars.String()
 }
 
-// workflowRowBars is groupBars for a row of the workflow detail step list.
-func workflowRowBars(row workflowStepRow, colors map[string]int, style runStyler) string {
-	return barsFor(row.groups, row.runID, row.step.IsFolder(), colors, style)
-}
-
-// workflowRowColors numbers folder steps like the run report does, so a
-// sub-workflow has the same colour in both, then any not run yet in row order.
-func (m Model) workflowRowColors(rows []workflowStepRow) map[string]int {
-	colors := map[string]int{}
-	if m.activeWorkflow != nil && m.workflowState.WorkflowID == m.activeWorkflow.ID {
-		colors = subWorkflowColorIndexes(m.workflowState)
-	}
-	for _, row := range rows {
-		if row.step.IsFolder() {
-			numberColor(colors, row.runID)
-		}
-	}
-	return colors
-}
-
-// folderStepMarker shows whether a folder step is expanded; other steps get
-// the same width of space so their labels line up.
-func (m Model) folderStepMarker(row workflowStepRow) string {
-	switch {
-	case !row.step.IsFolder():
-		return folderStepMarkerBlank
-	case m.isWorkflowStepExpanded(row.runID):
-		return folderStepExpandedMarker
-	default:
-		return folderStepCollapsedMarker
-	}
-}
-
 // runReportStepLine is one step's report line, after the bars of the
 // sub-workflows it is in. In a multi-iteration run the step is prefixed with
 // its iteration, since each iteration lists every step.
@@ -365,12 +221,16 @@ func runReportStepLine(ss *workflow.StepState, bars string, showIteration bool, 
 		detail += fmt.Sprintf("  %s  %s", ss.Request, ss.LastResponse.Status)
 	}
 	detail += stepElapsedLabel(ss)
+	status, statusText := ss.Status, ss.Status
+	if ss.NeverStarted() {
+		status, statusText = workflow.StatusPending, strings.TrimSpace(notRunLabel)
+	}
 	return fmt.Sprintf("%s%s%s %-20s %s%s",
 		runReportStepIndent,
 		bars,
-		workflow.StatusIcon(ss.Status),
+		workflow.StatusIcon(status),
 		stepID,
-		style.status(ss.Status, ss.Status),
+		style.status(status, statusText),
 		style.subtle(detail),
 	)
 }
@@ -449,12 +309,4 @@ func workflowStatusStyle(status string) lipgloss.Style {
 	default:
 		return lipgloss.NewStyle().Foreground(lipgloss.Color("7"))
 	}
-}
-
-func (m Model) padToHeight(content string, height int) string {
-	lines := strings.Split(content, "\n")
-	for len(lines) < height {
-		lines = append(lines, "")
-	}
-	return strings.Join(lines, "\n")
 }

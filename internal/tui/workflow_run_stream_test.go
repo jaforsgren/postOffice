@@ -139,10 +139,10 @@ func TestRunStepKey_onASubStepRollsItsFolderStepUpWithoutAPreviousRun(t *testing
 	}
 	m = runToCompletion(t, m, cmd)
 
-	if got := m.runStepState("invite/redeem").Status; got != workflow.StatusSuccess {
+	if got := m.workflowRunStepState(m.activeWorkflow, "invite/redeem").Status; got != workflow.StatusSuccess {
 		t.Fatalf("invite/redeem = %s, want success", got)
 	}
-	if got := m.runStepState("invite").Status; got != workflow.StatusSuccess {
+	if got := m.workflowRunStepState(m.activeWorkflow, "invite").Status; got != workflow.StatusSuccess {
 		t.Errorf("invite = %s, want rolled up from invite/redeem to success", got)
 	}
 }
