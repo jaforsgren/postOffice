@@ -140,3 +140,25 @@ func TestMergePartialRun_withoutAPreviousRunListsEveryStepOfThePartialRun(t *tes
 		t.Errorf("outer = %s, want running", got)
 	}
 }
+
+func TestMergePartialRun_takesTheStepsItsScriptsSkipped(t *testing.T) {
+	server := newRecordingServer(t)
+	previous := runWholeCollection(t, server, mergeTestItems()...)
+	skippingB := []postman.Item{
+		recordedRequest("a"),
+		folder("outer", recordedRequest("b", preRequestScript("console.warn('b skipped');", skippingScript)), recordedRequest("c")),
+	}
+	partial := runOnly(t, server, "outer", skippingB...)
+
+	merged := MergePartialRun(previous, partial)
+
+	if b := merged.StepIndex["outer/b"]; b != partial.StepIndex["outer/b"] || b.Status != StatusSkipped {
+		t.Errorf("outer/b = %+v, want the partial run's skip, not the previous run's success", b)
+	}
+	if got := logsOf(merged, "outer/b"); !slices.Equal(got, logsOf(partial, "outer/b")) || len(got) == 0 {
+		t.Errorf("outer/b logs = %v, want the partial run's skip reason %v", got, logsOf(partial, "outer/b"))
+	}
+	if merged.StepIndex["a"] != previous.StepIndex["a"] {
+		t.Errorf("a = %+v, want the previous run's result: the partial run never started it", merged.StepIndex["a"])
+	}
+}

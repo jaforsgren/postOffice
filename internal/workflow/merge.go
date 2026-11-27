@@ -15,9 +15,10 @@ type stepRun struct {
 func stepRunOf(ss *StepState) stepRun { return stepRun{stepID: ss.ID, iteration: ss.Iteration} }
 
 // ranInPart reports whether a partial run ran the step; a partial run leaves
-// the steps it does not run pending, then marks them skipped.
+// the steps it does not run pending, then marks them skipped without starting
+// them. A step its scripts skipped did start, so it ran.
 func ranInPart(ss *StepState) bool {
-	return ss.Status != StatusPending && ss.Status != StatusSkipped
+	return ss.Status != StatusPending && !ss.NeverStarted()
 }
 
 // MergePartialRun lays a partial run (one step, up to or from a step) over

@@ -157,6 +157,13 @@ func (s StepState) Elapsed(now time.Time) (elapsed time.Duration, ok bool) {
 	return elapsedBetween(s.StartedAt, s.FinishedAt, now)
 }
 
+// NeverStarted reports whether the step was marked skipped without ever
+// starting: the run ended, or its workflow script moved on, before reaching
+// it. A step a script skipped (pm.execution.skipRequest, wf.skip) started first.
+func (s StepState) NeverStarted() bool {
+	return s.Status == StatusSkipped && s.StartedAt.IsZero()
+}
+
 func elapsedBetween(started, finished, now time.Time) (time.Duration, bool) {
 	if started.IsZero() {
 		return 0, false

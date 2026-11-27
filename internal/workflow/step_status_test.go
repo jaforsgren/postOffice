@@ -273,3 +273,20 @@ func TestRun_SpinningWorkflowScriptTimesOut(t *testing.T) {
 		t.Errorf("workflow = %s (%q), want a timeout", state.Status, state.Error)
 	}
 }
+
+func TestStepState_NeverStarted(t *testing.T) {
+	cases := []struct {
+		name  string
+		state StepState
+		want  bool
+	}{
+		{"skipped before starting", StepState{Status: StatusSkipped}, true},
+		{"skipped by its scripts", StepState{Status: StatusSkipped, StartedAt: time.Now()}, false},
+		{"still pending", StepState{Status: StatusPending}, false},
+	}
+	for _, c := range cases {
+		if got := c.state.NeverStarted(); got != c.want {
+			t.Errorf("%s: NeverStarted = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
