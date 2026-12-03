@@ -423,15 +423,15 @@ func (m Model) renderStatusBar() string {
 
 	switch m.mode {
 	case ModeResponse:
-		help = runKey + ": resend | t: timing | ya/yb/yr/yy: copy | " + openReportKey + ": open in editor | q: close | j/k: scroll"
+		help = runKey + ": resend | t: timing | ya/yb/yr/yy: copy | " + keyOpenReadOnly + ": open in editor | q: close | j/k: scroll"
 	case ModeTiming:
 		help = "t/q/esc: close timing"
 	case ModeInfo:
-		help = "ya/yb/yr/yy: copy | " + openReportKey + ": open in editor | q: close | j/k: scroll"
+		help = "ya/yb/yr/yy: copy | " + keyOpenReadOnly + ": open in editor | q: close | j/k: scroll"
 	case ModeJSON, ModeLog, ModeHistoryDiff:
 		help = "q: close | j/k: scroll"
 	case ModeListenerMessage:
-		help = nextListenedMessageKey + "/" + previousListenedMessageKey + ": next/previous | " + runKey + ": resend | " + saveListenedMessageKey + ": save as request | " + copyListenedMessageKey + ": copy body | " + openReportKey + ": open | q: close | j/k: scroll"
+		help = nextListenedMessageKey + "/" + previousListenedMessageKey + ": next/previous | " + runKey + ": resend | " + saveListenedMessageKey + ": save as request | " + copyListenedMessageKey + ": copy body | " + keyOpenReadOnly + ": open | q: close | j/k: scroll"
 	case ModeListeners:
 		help = "enter: inspect | " + runKey + ": resend | /: search | " + listenerFilterKey + ": filter | " + pauseListenersKey + ": pause | " + clearListenedMessagesKey + ": clear | " + cancelRequestKey + ": stop all | esc: back | j/k: navigate"
 	case ModeSavedResponses:

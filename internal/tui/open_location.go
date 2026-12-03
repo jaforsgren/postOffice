@@ -9,8 +9,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-// openLocationKey reveals the selected collection or environment file.
-const openLocationKey = "O"
+// keyOpenLocation reveals the selected collection or environment file.
+const keyOpenLocation = "O"
 
 // openFileLocation reveals path in the platform's file manager: Finder on
 // macOS, Explorer on Windows. Other platforms fall back to opening the

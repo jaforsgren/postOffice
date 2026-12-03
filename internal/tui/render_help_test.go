@@ -140,7 +140,7 @@ func TestBuildHelpGroups_IncludesShortcutsFromNewViews(t *testing.T) {
 
 	cases := map[string]string{
 		"Requests":     "<tab>",
-		"Workflow Run": "<" + openReportKey + ">",
+		"Workflow Run": "<" + keyOpenReadOnly + ">",
 	}
 	for group, key := range cases {
 		if !slices.Contains(keysByGroup[group], key) {

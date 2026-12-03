@@ -1500,7 +1500,7 @@ func (m Model) handleEditModeKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 
-	case "ctrl+g":
+	case keyOpenEditor:
 		return m.openVimForEditState()
 
 	case requestVariablesKey:

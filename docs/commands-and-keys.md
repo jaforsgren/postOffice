@@ -2,6 +2,19 @@
 
 Press `?` (or `:h`) in any view for the keys that work there.
 
+## Opening things
+
+cmdban, postOffice and LGTMFaster use the same keys to open an item outside the TUI:
+
+| Key | Action |
+|---|---|
+| `ctrl+g` | Edit in `$EDITOR`; the change is saved back |
+| `o` | View read-only in `$EDITOR` (markdown, report) |
+| `ctrl+o` | Open in the browser |
+| `O` | Open what the item lives in: the board in the browser, the file in Finder, the repository folder |
+
+postOffice has no browser, so `ctrl+o` is jump back there, as in Vim.
+
 ## Commands
 
 Press `:` to enter command mode. `esc` leaves it, `enter` runs the command.
@@ -56,6 +69,7 @@ Paths support `~/` expansion, e.g. `:load ~/postman/api.json`. Loaded collection
 | `i` | Info (also on a collection) |
 | `tab` | Toggle split view (info pane leads with a folder's documentation, or a collection's in the combined view, and lists the collection and folder variables in scope) |
 | `ctrl+o` / `ctrl+]` | Jump back/forward (previous folder or collection, also from other lists) |
+| `ctrl+g` | Edit the selected request, folder, collection, environment or workflow in `$EDITOR` |
 | `O` | Reveal the collection/environment file (Finder/Explorer) |
 | `r` | Refresh |
 | `ctrl+n` | Next environment |

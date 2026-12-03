@@ -26,9 +26,14 @@ const (
 	yankURLKey     = "y"
 )
 
-// openReportKey opens a read-only report (request info and response, or a
-// workflow run) in the editor. ctrl+g is kept for editing files.
-const openReportKey = "o"
+// The open keys mean the same in postOffice, cmdban and LGTMFaster:
+// keyOpenEditor edits the selected file in the editor and writes it back,
+// keyOpenReadOnly opens a read-only report (request info and response, or a
+// workflow run) in the editor.
+const (
+	keyOpenEditor   = "ctrl+g"
+	keyOpenReadOnly = "o"
+)
 
 const yankPendingMessage = "yank: a request+response · b body · r curl/grpcurl · y url"
 

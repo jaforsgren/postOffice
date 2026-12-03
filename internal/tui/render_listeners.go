@@ -43,7 +43,7 @@ var (
 func (m Model) renderListenersView() string {
 	title := listenerTitleStyle.Render(fmt.Sprintf("Listeners (%d watching, %d messages)", len(m.listeners), len(m.listenedMessages)))
 	help := subtleStyle.Render(fmt.Sprintf("(enter: inspect | %s: resend | %s: save as request | /: search | %s: filter | %s: pause | %s: open | %s: clear | %s: stop all | esc: back)",
-		runKey, saveListenedMessageKey, listenerFilterKey, pauseListenersKey, openReportKey, clearListenedMessagesKey, cancelRequestKey))
+		runKey, saveListenedMessageKey, listenerFilterKey, pauseListenersKey, keyOpenReadOnly, clearListenedMessagesKey, cancelRequestKey))
 	lines := []string{title + " " + help}
 
 	listeners := m.sortedListeners()
@@ -148,7 +148,7 @@ func listenedMessageLines(listened listenedMessage) []string {
 	message := listened.message
 	lines := []string{
 		fmt.Sprintf("%s  #%d  (%s)", listened.source.target, message.SequenceNumber, listened.source.name),
-		subtleStyle.Render(fmt.Sprintf("%s/%s: next/previous | %s: resend | %s: save as request | %s: copy body | %s: open", nextListenedMessageKey, previousListenedMessageKey, runKey, saveListenedMessageKey, copyListenedMessageKey, openReportKey)),
+		subtleStyle.Render(fmt.Sprintf("%s/%s: next/previous | %s: resend | %s: save as request | %s: copy body | %s: open", nextListenedMessageKey, previousListenedMessageKey, runKey, saveListenedMessageKey, copyListenedMessageKey, keyOpenReadOnly)),
 		"",
 		"Enqueued:       " + message.EnqueuedTime.Local().Format(timestampLayout),
 	}

@@ -120,7 +120,7 @@ func TestOpenLocation_OnCapitalO(t *testing.T) {
 	m.mode = ModeEnvironments
 	m = m.loadEnvironmentsList()
 
-	m = pressKeys(t, m, runes(openLocationKey))
+	m = pressKeys(t, m, runes(keyOpenLocation))
 
 	if opened == "" {
 		t.Errorf("expected the file revealed (%s)", m.statusMessage)
