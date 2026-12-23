@@ -15,6 +15,7 @@ import (
 
 	"github.com/jaforsgren/postOffice/internal/postman"
 	"github.com/jaforsgren/postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/version"
 )
 
 const (
@@ -113,12 +114,27 @@ func TestIsTUIInvocation(t *testing.T) {
 		"run a.json": false,
 		"-m a b":     false,
 		"--help":     false,
+		"--version":  false,
 		"-h":         false,
 		"bogus":      false,
 	}
 	for line, want := range cases {
 		if got := isTUIInvocation(strings.Fields(line)); got != want {
 			t.Errorf("isTUIInvocation(%q) = %v, want %v", line, got, want)
+		}
+	}
+}
+
+func TestVersionFlag_PrintsTheBuild(t *testing.T) {
+	for _, flag := range versionFlags {
+		code, out, _ := cli(t, flag)
+		if code != exitSuccess {
+			t.Fatalf("%s: code %d, want %d", flag, code, exitSuccess)
+		}
+		for _, want := range []string{programName, version.Version, version.GitCommit, version.BuildDate} {
+			if !strings.Contains(out, want) {
+				t.Errorf("%s: output %q lacks %q", flag, out, want)
+			}
 		}
 	}
 }

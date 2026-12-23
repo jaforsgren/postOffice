@@ -6,6 +6,8 @@ import (
 	"io"
 	"slices"
 	"strings"
+
+	"github.com/jaforsgren/postOffice/internal/version"
 )
 
 const programName = "postOffice"
@@ -34,6 +36,8 @@ var (
 )
 
 var helpFlags = []string{"-h", "--help"}
+
+var versionFlags = []string{"-version", "--version"}
 
 // cliCommand is one headless subcommand.
 type cliCommand struct {
@@ -66,7 +70,7 @@ func lookupCommand(name string) (*cliCommand, bool) {
 // isTUIInvocation reports whether args start the interactive TUI: no
 // arguments, or only the TUI's own flags such as --log.
 func isTUIInvocation(args []string) bool {
-	return len(args) == 0 || strings.HasPrefix(args[0], "-") && !slices.Contains(helpFlags, args[0]) && !isCommandName(args[0]) && !isSelectionInvocation(args)
+	return len(args) == 0 || strings.HasPrefix(args[0], "-") && !slices.Contains(helpFlags, args[0]) && !slices.Contains(versionFlags, args[0]) && !isCommandName(args[0]) && !isSelectionInvocation(args)
 }
 
 func isCommandName(name string) bool {
@@ -82,6 +86,10 @@ func wantsHelp(args []string) bool {
 func runCLI(args []string, stdout, stderr io.Writer) int {
 	if slices.Contains(helpFlags, args[0]) {
 		writeUsage(stdout)
+		return exitSuccess
+	}
+	if slices.Contains(versionFlags, args[0]) {
+		fmt.Fprintln(stdout, versionLine())
 		return exitSuccess
 	}
 	if isSelectionInvocation(args) {
@@ -161,8 +169,12 @@ Shows the overall usage, or the usage of one command.
 	},
 }
 
+func versionLine() string {
+	return fmt.Sprintf("%s %s (commit %s, built %s)", programName, version.Version, version.GitCommit, version.BuildDate)
+}
+
 func writeUsage(out io.Writer) {
-	fmt.Fprintf(out, "Usage:\n  %s [--log <file>]          start the interactive TUI\n  %s <command> [arguments]   run a headless command\n  %s -c|-e|-w <name>         select what commands default to (see \"use\")\n\nCommands:\n", programName, programName, programName)
+	fmt.Fprintf(out, "Usage:\n  %s [--log <file>]          start the interactive TUI\n  %s --version               print the version and exit\n  %s <command> [arguments]   run a headless command\n  %s -c|-e|-w <name>         select what commands default to (see \"use\")\n\nCommands:\n", programName, programName, programName, programName)
 	for _, cmd := range cliCommands {
 		name := cmd.name
 		if len(cmd.aliases) > 0 {

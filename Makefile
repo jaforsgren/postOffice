@@ -2,14 +2,15 @@
 
 BINARY_NAME=postOffice
 MAIN_PACKAGE=./cmd/postoffice
+VERSION_PACKAGE=github.com/jaforsgren/postOffice/internal/version
 # go install would name the binary after its directory (postoffice); build into GOPATH/bin to keep postOffice.
 INSTALL_DIR=$(shell go env GOPATH)/bin
 VERSION?=dev
 GIT_COMMIT=$(shell git rev-parse --short HEAD 2>/dev/null || echo "none")
 BUILD_DATE=$(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
-LDFLAGS=-ldflags "-X main.Version=$(VERSION) \
-	-X main.GitCommit=$(GIT_COMMIT) \
-	-X main.BuildDate=$(BUILD_DATE)"
+LDFLAGS=-ldflags "-X $(VERSION_PACKAGE).Version=$(VERSION) \
+	-X $(VERSION_PACKAGE).GitCommit=$(GIT_COMMIT) \
+	-X $(VERSION_PACKAGE).BuildDate=$(BUILD_DATE)"
 
 EXAMPLES_DIR=examples
 MERGE_OUT_DIR=bin

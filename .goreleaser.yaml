@@ -23,9 +23,9 @@ builds:
     # as `make build`.
     ldflags:
       - -s -w
-      - -X main.Version={{ .Version }}
-      - -X main.GitCommit={{ .ShortCommit }}
-      - -X main.BuildDate={{ .Date }}
+      - -X github.com/jaforsgren/postOffice/internal/version.Version={{ .Version }}
+      - -X github.com/jaforsgren/postOffice/internal/version.GitCommit={{ .ShortCommit }}
+      - -X github.com/jaforsgren/postOffice/internal/version.BuildDate={{ .Date }}
     # Reproducible builds: file times come from the commit, not the build machine.
     mod_timestamp: "{{ .CommitTimestamp }}"
 
