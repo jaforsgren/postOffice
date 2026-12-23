@@ -35,21 +35,21 @@ const (
 )
 
 var (
-	listenerTitleStyle    = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("214"))
-	listenerOKStyle       = lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
-	listenerErrorStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("9"))
-	listenerSelectedStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("12")).Bold(true)
+	listenerTitleStyle    = lipgloss.NewStyle().Bold(true).Foreground(ColorAccent)
+	listenerOKStyle       = SuccessStyle
+	listenerErrorStyle    = lipgloss.NewStyle().Foreground(ColorError)
+	listenerSelectedStyle = InfoStyle.Bold(true)
 )
 
 func (m Model) renderListenersView() string {
 	title := listenerTitleStyle.Render(fmt.Sprintf("Listeners (%d watching, %d messages)", len(m.listeners), len(m.listenedMessages)))
-	help := subtleStyle.Render(fmt.Sprintf("(enter: inspect | %s: resend | %s: save as request | /: search | %s: filter | %s: pause | %s: open | %s: clear | %s: stop all | esc: back)",
+	help := MutedStyle.Render(fmt.Sprintf("(enter: inspect | %s: resend | %s: save as request | /: search | %s: filter | %s: pause | %s: open | %s: clear | %s: stop all | esc: back)",
 		runKey, saveListenedMessageKey, listenerFilterKey, pauseListenersKey, keyOpenReadOnly, clearListenedMessagesKey, cancelRequestKey))
 	lines := []string{title + " " + help}
 
 	listeners := m.sortedListeners()
 	if len(listeners) == 0 {
-		lines = append(lines, subtleStyle.Render(fmt.Sprintf("No listener running. Press %s on a PEEK request, or a folder of them, to watch.", toggleListenerKey)))
+		lines = append(lines, MutedStyle.Render(fmt.Sprintf("No listener running. Press %s on a PEEK request, or a folder of them, to watch.", toggleListenerKey)))
 	}
 	for _, active := range listeners {
 		lines = append(lines, listenerLine(active))
@@ -61,7 +61,7 @@ func (m Model) renderListenersView() string {
 
 	messages := m.visibleListenedMessages()
 	if len(messages) == 0 {
-		lines = append(lines, subtleStyle.Render("No messages yet."))
+		lines = append(lines, MutedStyle.Render("No messages yet."))
 	} else {
 		visibleLines := m.mainWindowRows() - len(lines)
 		startIdx, endIdx := calculateVisibleWindow(m.listenerCursor, len(messages), visibleLines)
@@ -87,12 +87,12 @@ func (m Model) renderListenersView() string {
 // of messages or its error and when it retries.
 func listenerLine(active *listener) string {
 	status := listenerOKStyle.Render(listenerOKIcon)
-	detail := subtleStyle.Render(fmt.Sprintf("%d message(s)", active.received))
+	detail := MutedStyle.Render(fmt.Sprintf("%d message(s)", active.received))
 	if active.err != nil {
 		status = listenerErrorStyle.Render(listenerErrorIcon)
 		detail = listenerErrorStyle.Render(fmt.Sprintf("%v (retrying at %s)", active.err, active.retryAt.Format(listenedTimeLayout)))
 	}
-	return fmt.Sprintf(" %s %s  %s  %s", status, requestStyle.Render(active.target), subtleStyle.Render(active.name), detail)
+	return fmt.Sprintf(" %s %s  %s  %s", status, requestStyle.Render(active.target), MutedStyle.Render(active.name), detail)
 }
 
 // listenerFilterLine says what limits the listed messages: a pause, new
@@ -124,9 +124,9 @@ func formatListenedMessage(listened listenedMessage) string {
 	return fmt.Sprintf("%s  %s  %s  %s  %s",
 		message.EnqueuedTime.Local().Format(listenedTimeLayout),
 		requestStyle.Render(listened.source.target),
-		subtleStyle.Render(fmt.Sprintf("#%d", message.SequenceNumber)),
+		MutedStyle.Render(fmt.Sprintf("#%d", message.SequenceNumber)),
 		messageLabel(listened),
-		subtleStyle.Render(message.BodyPreview()),
+		MutedStyle.Render(message.BodyPreview()),
 	)
 }
 
@@ -146,7 +146,7 @@ func listenedMessageLines(listened listenedMessage) []string {
 	message := listened.message
 	lines := []string{
 		fmt.Sprintf("%s  #%d  (%s)", listened.source.target, message.SequenceNumber, listened.source.name),
-		subtleStyle.Render(fmt.Sprintf("%s/%s: next/previous | %s: resend | %s: save as request | %s: copy body | %s: open", nextListenedMessageKey, previousListenedMessageKey, runKey, saveListenedMessageKey, copyListenedMessageKey, keyOpenReadOnly)),
+		MutedStyle.Render(fmt.Sprintf("%s/%s: next/previous | %s: resend | %s: save as request | %s: copy body | %s: open", nextListenedMessageKey, previousListenedMessageKey, runKey, saveListenedMessageKey, copyListenedMessageKey, keyOpenReadOnly)),
 		"",
 		"Enqueued:       " + message.EnqueuedTime.Local().Format(timestampLayout),
 	}
@@ -242,10 +242,10 @@ func (m Model) relatedMessagesSection() []string {
 	lines := []string{
 		"",
 		watchingStyle.Bold(true).Render("PUBLISHED"),
-		subtleStyle.Render(fmt.Sprintf("Messages listeners received while sending and up to %v after (%s shows all)", relatedMessageWindow, listenersViewKey)),
+		MutedStyle.Render(fmt.Sprintf("Messages listeners received while sending and up to %v after (%s shows all)", relatedMessageWindow, listenersViewKey)),
 	}
 	if len(related) == 0 {
-		return append(lines, subtleStyle.Render(fmt.Sprintf("None yet: watching %d queue(s) or subscription(s)", len(m.listeners))))
+		return append(lines, MutedStyle.Render(fmt.Sprintf("None yet: watching %d queue(s) or subscription(s)", len(m.listeners))))
 	}
 	for _, listened := range related {
 		lines = append(lines, "  "+formatListenedMessage(listened))

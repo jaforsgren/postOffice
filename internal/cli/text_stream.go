@@ -7,12 +7,6 @@ import (
 	"github.com/jaforsgren/postOffice/internal/workflow"
 )
 
-const (
-	passedColor  = lipgloss.Color("10")
-	failedColor  = lipgloss.Color("9")
-	skippedColor = lipgloss.Color("11")
-)
-
 // textStyles color the text report's outcomes. Colors only reach a terminal:
 // the renderer detects out's color support (and honors NO_COLOR), so files,
 // pipes and CI logs get plain text.

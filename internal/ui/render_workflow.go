@@ -17,7 +17,7 @@ func (m Model) renderWorkflowsList() string {
 	h := m.paneHeight()
 	width := m.width - windowWidthInset
 	lines := m.buildWorkflowTreeLines(paneInnerWidth(width), paneInnerHeight(h))
-	return renderSplitPane(strings.Join(lines, "\n"), width, h, mainWindowBorderColor)
+	return renderSplitPane(strings.Join(lines, "\n"), width, h, ColorWindow)
 }
 
 // workflowRunIndicator is the run status suffix for wf's title, or empty when
@@ -67,11 +67,11 @@ func identity(text string) string { return text }
 
 var (
 	styledRunStyler = runStyler{
-		title:   render(lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("205"))),
+		title:   render(lipgloss.NewStyle().Bold(true).Foreground(ColorRunTitle)),
 		heading: render(lipgloss.NewStyle().Bold(true)),
 		status:  func(status, text string) string { return workflowStatusStyle(status).Render(text) },
-		subtle:  func(text string) string { return subtleStyle.Render(text) },
-		failure: render(lipgloss.NewStyle().Foreground(lipgloss.Color("9"))),
+		subtle:  func(text string) string { return MutedStyle.Render(text) },
+		failure: render(lipgloss.NewStyle().Foreground(ColorError)),
 		groupBar: func(colorIndex int) string {
 			color := subWorkflowColors[colorIndex%len(subWorkflowColors)]
 			return lipgloss.NewStyle().Foreground(color).Render(subWorkflowBar)
@@ -298,16 +298,16 @@ func iterationLabel(state workflow.ExecutionState) string {
 func workflowStatusStyle(status string) lipgloss.Style {
 	switch status {
 	case workflow.StatusSuccess:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
+		return lipgloss.NewStyle().Foreground(ColorSuccessDim)
 	case workflow.StatusFailed:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("9"))
+		return lipgloss.NewStyle().Foreground(ColorError)
 	case workflow.StatusRunning:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
+		return lipgloss.NewStyle().Foreground(ColorWarningDim)
 	case workflow.StatusSkipped:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
+		return MutedStyle
 	case workflow.StatusStopped:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("11"))
+		return WarningStyle
 	default:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("7"))
+		return lipgloss.NewStyle().Foreground(ColorText)
 	}
 }

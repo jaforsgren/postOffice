@@ -33,14 +33,14 @@ const (
 )
 
 var (
-	topBarHeadingStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("240")).Bold(true)
-	topBarSeparatorStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("238"))
+	topBarHeadingStyle   = lipgloss.NewStyle().Foreground(ColorDim).Bold(true)
+	topBarSeparatorStyle = lipgloss.NewStyle().Foreground(ColorBorder)
 )
 
 // renderTopBar lays the context, the loaded environments and the shortcuts
 // out as headed sections divided by vertical rules.
 func (m Model) renderTopBar() string {
-	titleOrangeStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("214")).Bold(true)
+	titleOrangeStyle := AccentStyle.Bold(true)
 
 	sections := [][]string{
 		topBarSection("CONTEXT", m.buildContextInfo()),
@@ -106,9 +106,9 @@ func truncateName(name string) string {
 }
 
 func (m Model) buildContextInfo() []string {
-	titleOrangeStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("214"))
-	valueWhiteStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("15"))
-	dimStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
+	titleOrangeStyle := AccentStyle
+	valueWhiteStyle := lipgloss.NewStyle().Foreground(ColorBright)
+	dimStyle := lipgloss.NewStyle().Foreground(ColorDim)
 
 	var lines []string
 
@@ -124,10 +124,10 @@ func (m Model) buildContextInfo() []string {
 	lines = append(lines, m.buildLoadedNamesLine("📁", "Collections", m.parser.ListCollections(), m.parser.IsCollectionActive))
 
 	envName := "none"
-	envStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("9")) // red = no env
+	envStyle := lipgloss.NewStyle().Foreground(ColorError) // red = no env
 	if m.environment != nil {
 		envName = truncateName(m.environment.Name)
-		envStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("10")).Bold(true) // green = active
+		envStyle = SuccessStyle.Bold(true) // green = active
 	}
 	lines = append(lines, "🌍 "+titleOrangeStyle.Render("Env: ")+envStyle.Render(envName))
 
@@ -181,9 +181,9 @@ func (m Model) buildContextInfo() []string {
 // buildEnvironmentsSection lists every loaded environment on its own row,
 // marking the active ones, with a "+N more" row when they don't all fit.
 func (m Model) buildEnvironmentsSection() []string {
-	dimStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
-	activeStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("10")).Bold(true)
-	inactiveStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("15"))
+	dimStyle := lipgloss.NewStyle().Foreground(ColorDim)
+	activeStyle := SuccessStyle.Bold(true)
+	inactiveStyle := lipgloss.NewStyle().Foreground(ColorBright)
 
 	names := m.parser.ListEnvironments()
 	if len(names) == 0 {
@@ -213,10 +213,10 @@ func (m Model) buildEnvironmentsSection() []string {
 // one) — active names (per isActive) are highlighted, and the list is
 // truncated with a "+N" count if it doesn't fit the topbar column.
 func (m Model) buildLoadedNamesLine(icon, label string, names []string, isActive func(string) bool) string {
-	titleOrangeStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("214"))
-	dimStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
-	activeStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("10")).Bold(true)
-	inactiveStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("15"))
+	titleOrangeStyle := AccentStyle
+	dimStyle := lipgloss.NewStyle().Foreground(ColorDim)
+	activeStyle := SuccessStyle.Bold(true)
+	inactiveStyle := lipgloss.NewStyle().Foreground(ColorBright)
 
 	prefix := icon + " " + titleOrangeStyle.Render(label+": ")
 
@@ -324,8 +324,8 @@ func (m Model) getModeString() string {
 // buildShortcutsDisplay flows the view's shortcuts into as many columns of
 // topBarSectionRows as fit in width, dropping the ones that don't fit.
 func (m Model) buildShortcutsDisplay(width int) []string {
-	shortcutBlueStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("33")).Bold(true)
-	descGrayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("246"))
+	shortcutBlueStyle := lipgloss.NewStyle().Foreground(ColorShortcut).Bold(true)
+	descGrayStyle := lipgloss.NewStyle().Foreground(ColorSubtle)
 
 	var formatted []string
 	for _, shortcut := range m.contextualShortcuts() {
@@ -387,7 +387,7 @@ func (m Model) renderCommandBar() string {
 		display := ":" + m.commandInput.View()
 		inputLen := len(m.commandInput.Value())
 		if m.commandSuggestion != "" && inputLen > 0 && inputLen <= len(m.commandSuggestion) {
-			fadedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
+			fadedStyle := lipgloss.NewStyle().Foreground(ColorDim)
 			remaining := m.commandSuggestion[inputLen:]
 			display += fadedStyle.Render(remaining)
 		}
@@ -423,7 +423,7 @@ func (m Model) renderStatusBar() string {
 		msg = string([]rune(msg)[:maxMsgRunes-1]) + "…"
 	}
 	if m.statusIsError {
-		msg = errorMessageStyle.Render(msg)
+		msg = ErrorStyle.Render(msg)
 	}
 
 	return statusBarStyle.Width(m.width).Render(msg + "\n" + help)

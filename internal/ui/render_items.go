@@ -116,24 +116,13 @@ func (m Model) formatItemLine(index int, nameWidth int) string {
 			}
 
 			if exec, exists := m.requestExecutions[itemID]; exists {
-				statusColor := "8"
-				if exec.Status == statusSending {
-					statusColor = "14"
-				} else if strings.HasPrefix(exec.Status, "2") {
-					statusColor = "10"
-				} else if strings.HasPrefix(exec.Status, "3") {
-					statusColor = "11"
-				} else if strings.HasPrefix(exec.Status, "4") {
-					statusColor = "9"
-				} else if strings.HasPrefix(exec.Status, "5") {
-					statusColor = "1"
-				}
+				statusColor := executionStatusColor(exec.Status)
 
 				elapsed := time.Since(exec.Timestamp)
 				timeStr := formatTimeAgo(elapsed)
 
-				statusStyle := lipgloss.NewStyle().Foreground(lipgloss.Color(statusColor))
-				timeStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("246"))
+				statusStyle := lipgloss.NewStyle().Foreground(statusColor)
+				timeStyle := lipgloss.NewStyle().Foreground(ColorSubtle)
 				executionInfo = "  " + statusStyle.Render(exec.Status) + " " + timeStyle.Render(timeStr)
 			}
 			if active, watching := m.listeners[itemID]; watching {
@@ -145,7 +134,7 @@ func (m Model) formatItemLine(index int, nameWidth int) string {
 	locationInfo := ""
 	if m.mode == ViewCollections || m.mode == ViewEnvironments {
 		if path, exists := m.itemLocation(line); exists {
-			locationInfo = "  " + subtleStyle.Render(path)
+			locationInfo = "  " + MutedStyle.Render(path)
 		}
 	}
 
@@ -218,4 +207,21 @@ func (m Model) getItemStyle(itemText string) lipgloss.Style {
 		return requestStyle
 	}
 	return normalItemStyle
+}
+
+// executionStatusColor colours a request's last status by its HTTP class.
+func executionStatusColor(status string) lipgloss.Color {
+	switch {
+	case status == statusSending:
+		return ColorHighlight
+	case strings.HasPrefix(status, "2"):
+		return ColorSuccess
+	case strings.HasPrefix(status, "3"):
+		return ColorWarning
+	case strings.HasPrefix(status, "4"):
+		return ColorError
+	case strings.HasPrefix(status, "5"):
+		return ColorErrorDim
+	}
+	return ColorMuted
 }

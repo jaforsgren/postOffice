@@ -15,7 +15,7 @@ func TestFormatLogEntry_ColoursErrorsOnly(t *testing.T) {
 	}
 
 	failed := logger.LogEntry{Timestamp: at, Level: logger.LevelError, Message: "SAVE: a.json - disk full"}
-	if got := formatLogEntry(failed); got != errorMessageStyle.Render("2026/01/02 03:04:05 ERROR SAVE: a.json - disk full") {
+	if got := formatLogEntry(failed); got != ErrorStyle.Render("2026/01/02 03:04:05 ERROR SAVE: a.json - disk full") {
 		t.Errorf("error line = %q", got)
 	}
 }

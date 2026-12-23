@@ -71,7 +71,7 @@ func (m Model) buildVariablesTable() []string {
 		lines = append(lines, line)
 
 		if i == m.cursor {
-			sourceStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("8")).Italic(true)
+			sourceStyle := MutedStyle.Italic(true)
 			sourceLine := strings.Repeat(" ", keyColWidth) + sourceStyle.Render("Source: "+variable.Source)
 			lines = append(lines, sourceLine)
 			lines = append(lines, "")

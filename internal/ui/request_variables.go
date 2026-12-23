@@ -17,7 +17,7 @@ const (
 	unresolvedVariablesFormat = "⚠ Unresolved: %s (press %s to set them; new ones are saved as collection variables)"
 )
 
-var unresolvedVariablesStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("9"))
+var unresolvedVariablesStyle = lipgloss.NewStyle().Foreground(ColorError)
 
 // requestVariableRow is one {{variable}} a request uses, with the value and
 // source it currently resolves to.

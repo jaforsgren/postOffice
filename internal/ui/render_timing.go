@@ -60,7 +60,7 @@ func (m Model) openTiming() (Model, tea.Cmd) {
 func (m Model) renderTimingPopup() string {
 	popup := lipgloss.NewStyle().
 		BorderStyle(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color("5")).
+		BorderForeground(ColorPopup).
 		Padding(1, 2).
 		Render(strings.Join(buildTimingLines(m.lastResponse, timingBarWidthFor(m.width)), "\n"))
 
@@ -74,18 +74,18 @@ func timingBarWidthFor(terminalWidth int) int {
 }
 
 func buildTimingLines(resp *http.Response, barWidth int) []string {
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("214"))
-	phaseBarStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("12"))
-	totalBarStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
+	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(ColorAccent)
+	phaseBarStyle := InfoStyle
+	totalBarStyle := SuccessStyle
 
 	lines := []string{
 		titleStyle.Render("Request Timing"),
-		subtleStyle.Render(fmt.Sprintf("%s %s", resp.RequestMethod, resp.RequestURL)),
+		MutedStyle.Render(fmt.Sprintf("%s %s", resp.RequestMethod, resp.RequestURL)),
 		"",
 	}
 
 	if len(resp.Timing) == 0 {
-		lines = append(lines, subtleStyle.Render("No phase breakdown available for this request"))
+		lines = append(lines, MutedStyle.Render("No phase breakdown available for this request"))
 	}
 	for _, phase := range resp.Timing {
 		lines = append(lines, formatTimingRow(phase.Name, phaseValue(phase), phaseBarStyle.Render(phaseBar(phase, resp.Duration, barWidth))))
@@ -96,7 +96,7 @@ func buildTimingLines(resp *http.Response, barWidth int) []string {
 	lines = append(lines, formatTimingRow(timingTotalLabel, formatTimingDuration(resp.Duration), totalBarStyle.Render(totalBar)))
 
 	if resp.Error != nil {
-		lines = append(lines, "", subtleStyle.Render("Request failed; phases after the failure were not reached"))
+		lines = append(lines, "", MutedStyle.Render("Request failed; phases after the failure were not reached"))
 	}
 
 	return lines

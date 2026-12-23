@@ -9,11 +9,6 @@ import (
 )
 
 const (
-	helpHeadingColor = "214"
-	helpKeyColor     = "33"
-	helpDescColor    = "252"
-	helpDimColor     = "240"
-
 	helpDividerWidth     = 50
 	helpKeyIndent        = "  "
 	helpKeyDescGap       = "  "
@@ -30,10 +25,10 @@ const (
 )
 
 var (
-	helpHeadingStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color(helpHeadingColor))
-	helpKeyStyle     = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color(helpKeyColor))
-	helpDescStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color(helpDescColor))
-	helpDimStyle     = lipgloss.NewStyle().Foreground(lipgloss.Color(helpDimColor))
+	helpHeadingStyle = AccentStyle.Bold(true)
+	helpKeyStyle     = lipgloss.NewStyle().Bold(true).Foreground(ColorShortcut)
+	helpDescStyle    = lipgloss.NewStyle().Foreground(ColorHelpText)
+	helpDimStyle     = lipgloss.NewStyle().Foreground(ColorDim)
 )
 
 func (m Model) renderHelpView() string {

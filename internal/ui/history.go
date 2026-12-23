@@ -276,26 +276,24 @@ func responseDiffLines(resp *internalhttp.Response) []string {
 
 func buildHistoryDiffContent(entry history.Entry, diff []textdiff.Line) string {
 	titleStyle := lipgloss.NewStyle().Bold(true)
-	deletedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("1"))
-	insertedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
 
 	lines := []string{
 		titleStyle.Render(fmt.Sprintf("Diff: %s @ %s → current response (q: close)",
 			entry.ItemName, entry.Snapshot.SavedAt.Format(timestampLayout))),
-		deletedStyle.Render("- history entry") + "  " + insertedStyle.Render("+ current response"),
+		DiffDeleteStyle.Render("- history entry") + "  " + DiffAddStyle.Render("+ current response"),
 		"",
 	}
 
 	if !textdiff.HasChanges(diff) {
-		return strings.Join(append(lines, subtleStyle.Render("Responses are identical")), "\n")
+		return strings.Join(append(lines, MutedStyle.Render("Responses are identical")), "\n")
 	}
 
 	for _, line := range diff {
 		switch line.Op {
 		case textdiff.OpDelete:
-			lines = append(lines, deletedStyle.Render("- "+line.Text))
+			lines = append(lines, DiffDeleteStyle.Render("- "+line.Text))
 		case textdiff.OpInsert:
-			lines = append(lines, insertedStyle.Render("+ "+line.Text))
+			lines = append(lines, DiffAddStyle.Render("+ "+line.Text))
 		default:
 			lines = append(lines, "  "+line.Text)
 		}

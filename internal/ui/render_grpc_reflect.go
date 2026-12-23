@@ -10,8 +10,8 @@ import (
 func (m Model) renderGRPCReflect(availableHeight int) string {
 	var lines []string
 
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("14"))
-	dimStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
+	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(ColorHighlight)
+	dimStyle := MutedStyle
 
 	lines = append(lines, titleStyle.Render("gRPC Reflection — "+m.grpcEditEndpoint))
 	lines = append(lines, "")
@@ -47,7 +47,7 @@ func (m Model) renderServiceList() []string {
 		style := lipgloss.NewStyle()
 		if i == m.grpcSelectedService {
 			prefix = "> "
-			style = style.Bold(true).Foreground(lipgloss.Color("10"))
+			style = style.Bold(true).Foreground(ColorSuccess)
 		}
 		methodCount := len(svc.Methods)
 		label := fmt.Sprintf("%s (%d method(s))", svc.Name, methodCount)
@@ -70,7 +70,7 @@ func (m Model) renderMethodList(serviceName string) []string {
 		style := lipgloss.NewStyle()
 		if i == m.cursor {
 			prefix = "> "
-			style = style.Bold(true).Foreground(lipgloss.Color("12"))
+			style = style.Bold(true).Foreground(ColorInfo)
 		}
 		lines = append(lines, prefix+style.Render(method.Name))
 	}

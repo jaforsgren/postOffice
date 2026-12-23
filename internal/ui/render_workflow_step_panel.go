@@ -29,22 +29,22 @@ func (m Model) buildStepPanelLines(width int) []string {
 	if ss == nil {
 		return wrapLines([]string{
 			styledRunStyler.title(step.ID),
-			subtleStyle.Render(stepTargetLabel(step)),
+			MutedStyle.Render(stepTargetLabel(step)),
 			"",
-			subtleStyle.Render(stepPanelNotRunMessage),
+			MutedStyle.Render(stepPanelNotRunMessage),
 		}, width)
 	}
 
 	lines := []string{
-		styledRunStyler.title(ss.ID) + " " + styledRunStyler.status(ss.Status, "["+ss.Status+"]") + subtleStyle.Render(stepElapsedLabel(ss)),
-		subtleStyle.Render(ss.Target()),
+		styledRunStyler.title(ss.ID) + " " + styledRunStyler.status(ss.Status, "["+ss.Status+"]") + MutedStyle.Render(stepElapsedLabel(ss)),
+		MutedStyle.Render(ss.Target()),
 	}
 	if ss.Total > 1 {
-		lines = append(lines, subtleStyle.Render(fmt.Sprintf("attempt %d/%d", ss.Progress, ss.Total)))
+		lines = append(lines, MutedStyle.Render(fmt.Sprintf("attempt %d/%d", ss.Progress, ss.Total)))
 	}
 	// StepIndex holds the latest iteration's state, so the panel shows that iteration.
 	if m.workflowState.IsMultiIteration() {
-		lines = append(lines, subtleStyle.Render(fmt.Sprintf("iteration %d/%d", ss.Iteration, m.workflowState.Iterations)))
+		lines = append(lines, MutedStyle.Render(fmt.Sprintf("iteration %d/%d", ss.Iteration, m.workflowState.Iterations)))
 	}
 
 	lines = append(lines, "")
@@ -59,7 +59,7 @@ func (m Model) buildStepPanelLines(width int) []string {
 // or a placeholder when it got none.
 func stepExchangeLines(m Model, ss *workflow.StepState) []string {
 	if ss.LastResponse == nil {
-		return []string{subtleStyle.Render(stepPanelNoResponseMessage)}
+		return []string{MutedStyle.Render(stepPanelNoResponseMessage)}
 	}
 	m.lastResponse = ss.LastResponse
 	lines := m.buildRequestSection()
@@ -71,16 +71,16 @@ func (m Model) stepPanelBorderColor() lipgloss.Color {
 	if ss := m.selectedRunStepState(); ss != nil && ss.LastResponse != nil {
 		return responseBorderColor(ss.LastResponse)
 	}
-	return popupBorderColor
+	return ColorPopup
 }
 
 // stepLogLines is the LOGS section of one step run: its log messages (script
 // console output, test results, errors), or a placeholder when it has none.
 func (m Model) stepLogLines(ss *workflow.StepState) []string {
-	lines := []string{lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("11")).Render("LOGS")}
+	lines := []string{lipgloss.NewStyle().Bold(true).Foreground(ColorWarning).Render("LOGS")}
 	logs := m.stepRunLogs(ss)
 	if len(logs) == 0 {
-		return append(lines, subtleStyle.Render(stepPanelNoLogsMessage))
+		return append(lines, MutedStyle.Render(stepPanelNoLogsMessage))
 	}
 	for _, msg := range logs {
 		lines = append(lines, styleLogMessage(msg, styledRunStyler))

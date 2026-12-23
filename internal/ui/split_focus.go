@@ -23,8 +23,6 @@ const (
 	splitFocusInKey  = "right"
 	splitFocusOutKey = "left"
 
-	focusedPaneBorderColor = lipgloss.Color("11")
-
 	splitFocusStatusMessage = "Scrolling %s pane: j/k scroll, gg/G top/bottom, → response, ← back"
 )
 
@@ -119,7 +117,7 @@ func (m Model) maxSplitPaneScroll(pane splitPane) int {
 
 func (m Model) splitPaneBorderColor(pane splitPane, unfocused lipgloss.Color) lipgloss.Color {
 	if m.splitFocus == pane {
-		return focusedPaneBorderColor
+		return ColorFocus
 	}
 	return unfocused
 }

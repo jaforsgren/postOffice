@@ -35,9 +35,9 @@ type dependencyGraphRow struct {
 }
 
 func (m Model) renderDependencyGraphView() string {
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("214"))
-	helpStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
-	selectedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("12")).Bold(true)
+	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(ColorAccent)
+	helpStyle := lipgloss.NewStyle().Foreground(ColorDim)
+	selectedStyle := InfoStyle.Bold(true)
 
 	title := titleStyle.Render("Dependency Graph: " + m.dependencyGraph.target.Name)
 	help := helpStyle.Render(dependencyGraphHelp)
@@ -131,7 +131,7 @@ func planRows(scope dependencyScope, plan []dependency.PlanStep, targetPath stri
 func planStepStatus(scope dependencyScope, step dependency.PlanStep, targetPath string) string {
 	switch {
 	case step.Request == targetPath:
-		return subtleStyle.Render(planTargetStatus)
+		return MutedStyle.Render(planTargetStatus)
 	case !scope.requestExists(step.Request):
 		return dependencyStatusTag(dependencyErrorStyle, prerequisiteMissing)
 	}
@@ -160,7 +160,7 @@ func (b *dependencyTreeBuilder) addRequirements(requestPath, prefix string, onPa
 
 		text := prefix + branch + required.Request
 		if rules := required.Rules(); rules != "" {
-			text += " " + subtleStyle.Render("["+rules+"]")
+			text += " " + MutedStyle.Render("["+rules+"]")
 		}
 		text += " " + prerequisiteStatus(b.scope, b.graph, required, b.state)
 
@@ -172,7 +172,7 @@ func (b *dependencyTreeBuilder) addRequirements(requestPath, prefix string, onPa
 			text += " " + dependencyErrorStyle.Render(dependencyCycleMarker)
 			descend = false
 		case descend && b.expanded[required.Request]:
-			text += " " + subtleStyle.Render(dependencyShownAboveMarker)
+			text += " " + MutedStyle.Render(dependencyShownAboveMarker)
 			descend = false
 		}
 

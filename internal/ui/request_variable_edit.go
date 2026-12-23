@@ -300,9 +300,9 @@ func (m Model) handleRequestVariableNewChoiceKeys(msg tea.KeyMsg, row requestVar
 }
 
 func (m Model) renderRequestVariables(availableHeight int) string {
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("14"))
-	dimStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
-	undefinedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("9"))
+	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(ColorHighlight)
+	dimStyle := MutedStyle
+	undefinedStyle := lipgloss.NewStyle().Foreground(ColorError)
 
 	title := "Variables used by " + m.requestVarsItem.Name
 	if m.requestVarsScope {

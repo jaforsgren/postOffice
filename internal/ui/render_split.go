@@ -49,12 +49,12 @@ func (m Model) renderSplitListPane(layout requestSplitLayout) string {
 		content = strings.Join(lines, "\n")
 	}
 
-	return renderSplitPane(content, layout.listWidth, layout.listHeight, mainWindowBorderColor)
+	return renderSplitPane(content, layout.listWidth, layout.listHeight, ColorWindow)
 }
 
 func (m Model) renderSplitInfoPane(layout requestSplitLayout) string {
 	content := scrolledContent(m.splitInfoLines(), m.splitPaneScroll[splitPaneInfo], paneInnerHeight(layout.infoHeight))
-	return renderSplitPane(content, layout.rightWidth, layout.infoHeight, m.splitPaneBorderColor(splitPaneInfo, popupBorderColor))
+	return renderSplitPane(content, layout.rightWidth, layout.infoHeight, m.splitPaneBorderColor(splitPaneInfo, ColorPopup))
 }
 
 func (m Model) renderSplitResponsePane(layout requestSplitLayout) string {
@@ -91,12 +91,12 @@ func (m Model) scopeVariableLines(item postman.Item) []string {
 		line := "  " + variable.Key + " = " + strings.ReplaceAll(variable.Value, "\n", " ")
 		value := postman.VariableValue{Value: variable.Value, Choices: variable.Choices, ChoiceNotes: variable.ChoiceNotes}
 		if value.IsChoice() {
-			line += "  " + subtleStyle.Render(choiceSummary(value))
+			line += "  " + MutedStyle.Render(choiceSummary(value))
 			if note := variable.ChoiceNotes[variable.Value]; note != "" {
-				line += " " + subtleStyle.Render(notePrefix+note)
+				line += " " + MutedStyle.Render(notePrefix+note)
 			}
 		}
-		lines = append(lines, line+"  "+subtleStyle.Render(variable.Source))
+		lines = append(lines, line+"  "+MutedStyle.Render(variable.Source))
 	}
 	return lines
 }
@@ -104,19 +104,19 @@ func (m Model) scopeVariableLines(item postman.Item) []string {
 func (m Model) splitResponseContent() (string, lipgloss.Color) {
 	item, ok := m.selectedItem()
 	if !ok {
-		return noItemSelectedMessage, popupBorderColor
+		return noItemSelectedMessage, ColorPopup
 	}
 	if !item.IsRequest() {
-		return splitFolderResponseMessage, popupBorderColor
+		return splitFolderResponseMessage, ColorPopup
 	}
 
 	itemID := m.requestItemID(m.folderPathForCursor(), item.Name)
 	exec, exists := m.requestExecutions[itemID]
 	if !exists {
-		return splitNotExecutedMessage, popupBorderColor
+		return splitNotExecutedMessage, ColorPopup
 	}
 	if exec.Response == nil {
-		return exec.Status, popupBorderColor
+		return exec.Status, ColorPopup
 	}
 
 	responseModel := m

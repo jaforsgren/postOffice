@@ -40,7 +40,7 @@ func (m Model) responseViewLines() []string {
 		return m.buildResponseLines()
 	}
 
-	lines := []string{subtleStyle.Render(requestPanelNotSentMessage)}
+	lines := []string{MutedStyle.Render(requestPanelNotSentMessage)}
 	if m.lastResponse != nil {
 		lines = m.buildResponseLines()
 	}

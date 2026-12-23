@@ -18,8 +18,8 @@ const (
 )
 
 var (
-	workflowMetaStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
-	workflowHeadingStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("11"))
+	workflowMetaStyle    = MutedStyle
+	workflowHeadingStyle = lipgloss.NewStyle().Bold(true).Foreground(ColorWarning)
 )
 
 // renderWorkflowsListWithPreview shows the workflows tree on the left and
@@ -30,7 +30,7 @@ func (m Model) renderWorkflowsListWithPreview() string {
 
 	list := renderSplitPane(
 		strings.Join(m.buildWorkflowTreeLines(paneInnerWidth(layout.listWidth), paneHeight), "\n"),
-		layout.listWidth, layout.listHeight, mainWindowBorderColor,
+		layout.listWidth, layout.listHeight, ColorWindow,
 	)
 	preview := renderSplitPane(
 		scrolledContent(m.buildWorkflowSidePaneLines(paneInnerWidth(layout.rightWidth)), m.workflowPreviewScroll, paneHeight),
@@ -68,7 +68,7 @@ func (m Model) buildWorkflowPreviewLines(width int) []string {
 
 	lines := append(m.workflowHeaderLines(wf), "", workflowHeadingStyle.Render(workflowPreviewStepsTitle))
 	if len(wf.Steps) == 0 {
-		lines = append(lines, subtleStyle.Render(noStepsMessage))
+		lines = append(lines, MutedStyle.Render(noStepsMessage))
 	}
 	for i, step := range wf.Steps {
 		lines = append(lines, m.workflowPreviewStepLine(wf, i, step))
@@ -86,7 +86,7 @@ func (m Model) workflowPreviewStepLine(wf *workflow.Workflow, index int, step wo
 
 	line := workflowMetaStyle.Render(fmt.Sprintf("[%d]", index+1)) + " " +
 		workflowStatusStyle(status).Render(workflow.StatusIcon(status)) + " " +
-		step.ID + "  " + subtleStyle.Render(stepTargetLabel(step))
+		step.ID + "  " + MutedStyle.Render(stepTargetLabel(step))
 	if annotations := stepScriptAnnotations(step); annotations != "" {
 		line += " " + workflowMetaStyle.Render(annotations)
 	}
@@ -98,7 +98,7 @@ func (m Model) workflowPreviewStepLine(wf *workflow.Workflow, index int, step wo
 func (m Model) workflowHeaderLines(wf *workflow.Workflow) []string {
 	lines := []string{styledRunStyler.title(wf.Name) + m.workflowRunIndicator(wf)}
 	if wf.Description != "" {
-		lines = append(lines, subtleStyle.Render(wf.Description))
+		lines = append(lines, MutedStyle.Render(wf.Description))
 	}
 	meta := fmt.Sprintf("Steps: %d", len(wf.Steps))
 	if wf.Version > 0 {

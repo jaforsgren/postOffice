@@ -25,9 +25,9 @@ const (
 )
 
 var (
-	dependencyOKStyle      = lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
-	dependencyWarningStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
-	dependencyErrorStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("1"))
+	dependencyOKStyle      = lipgloss.NewStyle().Foreground(ColorSuccessDim)
+	dependencyWarningStyle = lipgloss.NewStyle().Foreground(ColorWarningDim)
+	dependencyErrorStyle   = lipgloss.NewStyle().Foreground(ColorErrorDim)
 )
 
 // buildDependenciesSection renders the info item's requires/produces as a small tree.
@@ -47,7 +47,7 @@ func (m Model) buildDependenciesSection() []string {
 
 	node := graph.Node(scope.requestPath(m.breadcrumb, m.currentInfoItem.Name))
 	if len(node.Requires) == 0 && len(node.Produces) == 0 {
-		lines = append(lines, "  "+subtleStyle.Render(noDependenciesHint))
+		lines = append(lines, "  "+MutedStyle.Render(noDependenciesHint))
 	} else {
 		lines = append(lines, "  "+m.currentInfoItem.Name)
 		edges := m.dependencyEdges(scope, graph, node)
@@ -75,7 +75,7 @@ func (m Model) dependencyEdges(scope dependencyScope, graph *dependency.Graph, n
 	for _, required := range node.Requires {
 		edge := dependencyRequiresLabel + required.Request
 		if rules := required.Rules(); rules != "" {
-			edge += " " + subtleStyle.Render("["+rules+"]")
+			edge += " " + MutedStyle.Render("["+rules+"]")
 		}
 		edges = append(edges, edge+" "+prerequisiteStatus(scope, graph, required, state))
 	}

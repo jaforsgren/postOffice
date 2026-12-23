@@ -30,8 +30,8 @@ func (m Model) renderLogsView() string {
 
 	m.logsViewport.SetContent(content)
 
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("214"))
-	helpStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
+	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(ColorAccent)
+	helpStyle := lipgloss.NewStyle().Foreground(ColorDim)
 
 	title := titleStyle.Render("Session Logs")
 	help := helpStyle.Render("(j/k to scroll, esc to close)")
@@ -44,7 +44,7 @@ func (m Model) renderLogsView() string {
 
 	return lipgloss.NewStyle().
 		BorderStyle(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color("33")).
+		BorderForeground(ColorShortcut).
 		Height(m.paneHeight()).
 		Width(m.width-4).
 		Padding(1, 2).
@@ -55,7 +55,7 @@ func (m Model) renderLogsView() string {
 func formatLogEntry(entry logger.LogEntry) string {
 	line := fmt.Sprintf("%s %-5s %s", entry.Timestamp.Format(logTimestampLayout), entry.Level, entry.Message)
 	if entry.Level == logger.LevelError {
-		return errorMessageStyle.Render(line)
+		return ErrorStyle.Render(line)
 	}
 	return line
 }

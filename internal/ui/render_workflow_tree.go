@@ -26,13 +26,12 @@ const (
 )
 
 var (
-	// workflowTreeAccentColor backs the heading and the selected row; green
+	// ColorTreeAccent backs the heading and the selected row; green
 	// and red status text stays readable on it.
-	workflowTreeAccentColor  = lipgloss.Color("24")
-	workflowTreeHeadingStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("15")).Background(workflowTreeAccentColor).Padding(0, 1)
-	workflowTreeTextStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("7"))
+	workflowTreeHeadingStyle = lipgloss.NewStyle().Bold(true).Foreground(ColorBright).Background(ColorTreeAccent).Padding(0, 1)
+	workflowTreeTextStyle    = lipgloss.NewStyle().Foreground(ColorText)
 	// workflowTreeSelectedMetaStyle keeps subtle text readable on the accent.
-	workflowTreeSelectedMetaStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("250"))
+	workflowTreeSelectedMetaStyle = lipgloss.NewStyle().Foreground(ColorSoft)
 )
 
 // rowPainter renders the parts of a list row, on the accent background when
@@ -41,7 +40,7 @@ type rowPainter struct{ selected bool }
 
 func (p rowPainter) paint(style lipgloss.Style, text string) string {
 	if p.selected {
-		style = style.Background(workflowTreeAccentColor)
+		style = style.Background(ColorTreeAccent)
 	}
 	return style.Render(text)
 }
@@ -54,7 +53,7 @@ func (p rowPainter) subtle(text string) string {
 	if p.selected {
 		return p.paint(workflowTreeSelectedMetaStyle, text)
 	}
-	return p.paint(subtleStyle, text)
+	return p.paint(MutedStyle, text)
 }
 
 func (p rowPainter) status(status, text string) string {
@@ -67,20 +66,20 @@ func (m Model) buildWorkflowTreeLines(width, height int) []string {
 	heading := workflowsListTitle + fmt.Sprintf(" (%d)", len(m.workflows)) + m.stepFilterLabel()
 	lines := []string{workflowTreeHeadingStyle.Width(width).Render(ansi.Truncate(heading, width, workflowTreeTruncationTail)), ""}
 	if len(m.workflows) == 0 {
-		return append(lines, subtleStyle.Render(noWorkflowsMessage), subtleStyle.Render(createWorkflowHintMessage))
+		return append(lines, MutedStyle.Render(noWorkflowsMessage), MutedStyle.Render(createWorkflowHintMessage))
 	}
 
 	rows := m.workflowTreeRows()
 	visible := max(height-workflowTreeHeaderRows-workflowTreeScrollIndicatorRows, 1)
 	startIdx, endIdx := calculateVisibleWindow(m.workflowCursor, len(rows), visible)
 	if startIdx > 0 {
-		lines = append(lines, subtleStyle.Render(fmt.Sprintf("  ▲ %d more", startIdx)))
+		lines = append(lines, MutedStyle.Render(fmt.Sprintf("  ▲ %d more", startIdx)))
 	}
 	for i := startIdx; i < endIdx; i++ {
 		lines = append(lines, m.workflowTreeLine(rows[i], i == m.workflowCursor, width))
 	}
 	if below := len(rows) - endIdx; below > 0 {
-		lines = append(lines, subtleStyle.Render(fmt.Sprintf("  ▼ %d more", below)))
+		lines = append(lines, MutedStyle.Render(fmt.Sprintf("  ▼ %d more", below)))
 	}
 	return lines
 }

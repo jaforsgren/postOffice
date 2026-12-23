@@ -16,7 +16,7 @@ func (m Model) renderEditPopup(availableHeight int) string {
 
 	return lipgloss.NewStyle().
 		BorderStyle(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color("11")).
+		BorderForeground(ColorWarning).
 		Height(availableHeight).
 		Width(m.width-4).
 		Padding(1, 2).
@@ -27,14 +27,14 @@ func (m Model) buildEditLines() []string {
 	var lines []string
 
 	title := m.buildEditTitle()
-	lines = append(lines, lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("11")).Render(title))
+	lines = append(lines, lipgloss.NewStyle().Bold(true).Foreground(ColorWarning).Render(title))
 	lines = append(lines, "")
 
 	if m.requestTypeSelectionMode {
 		lines = append(lines, m.buildRequestTypeSelectionList()...)
 		shortcuts := "<Enter> Select  <j/k> Navigate  <Esc> Cancel"
 		lines = append(lines, "")
-		lines = append(lines, lipgloss.NewStyle().Foreground(lipgloss.Color("8")).Render(shortcuts))
+		lines = append(lines, MutedStyle.Render(shortcuts))
 		return lines
 	}
 
@@ -49,7 +49,7 @@ func (m Model) buildEditLines() []string {
 
 	lines = append(lines, "")
 	shortcuts := m.buildEditShortcuts()
-	lines = append(lines, lipgloss.NewStyle().Foreground(lipgloss.Color("8")).Render(shortcuts))
+	lines = append(lines, MutedStyle.Render(shortcuts))
 
 	return lines
 }
@@ -116,9 +116,9 @@ func (m Model) buildGRPCEditFields() []string {
 		{"Inject defaults", onOffLabel(m.editRequest.InjectDefaults)},
 	}
 
-	dimStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
-	tlsEnabledStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
-	tlsDisabledStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("9"))
+	dimStyle := MutedStyle
+	tlsEnabledStyle := SuccessStyle
+	tlsDisabledStyle := lipgloss.NewStyle().Foreground(ColorError)
 
 	for i, field := range fields {
 		prefix := "  "
@@ -127,8 +127,8 @@ func (m Model) buildGRPCEditFields() []string {
 
 		if i == m.editFieldCursor {
 			prefix = "> "
-			labelStyle = labelStyle.Bold(true).Foreground(lipgloss.Color("10"))
-			valueStyle = valueStyle.Foreground(lipgloss.Color("12"))
+			labelStyle = labelStyle.Bold(true).Foreground(ColorSuccess)
+			valueStyle = valueStyle.Foreground(ColorInfo)
 		}
 
 		lines = append(lines, prefix+labelStyle.Render(field.label+":"))
@@ -192,7 +192,7 @@ func (m Model) buildEditFields() []string {
 	var lines []string
 
 	fields := m.buildRequestFieldDefs()
-	dimStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
+	dimStyle := MutedStyle
 
 	for i, f := range fields {
 		isSelected := i == m.editFieldCursor
@@ -202,15 +202,15 @@ func (m Model) buildEditFields() []string {
 
 		if isSelected {
 			prefix = "> "
-			labelStyle = labelStyle.Bold(true).Foreground(lipgloss.Color("10"))
-			valueStyle = valueStyle.Foreground(lipgloss.Color("12"))
+			labelStyle = labelStyle.Bold(true).Foreground(ColorSuccess)
+			valueStyle = valueStyle.Foreground(ColorInfo)
 		}
 
 		if f.isParam {
 			if isSelected {
-				labelStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("13"))
+				labelStyle = lipgloss.NewStyle().Bold(true).Foreground(ColorSpecial)
 			} else {
-				labelStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("13"))
+				labelStyle = lipgloss.NewStyle().Foreground(ColorSpecial)
 			}
 		}
 
@@ -322,8 +322,8 @@ const (
 // selected suggestion stays visible while Tab cycles through them.
 func (m Model) buildFieldCompletionDisplay() []string {
 	completion := m.fieldCompletion
-	dim := lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
-	selectedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("14")).Bold(true)
+	dim := MutedStyle
+	selectedStyle := lipgloss.NewStyle().Foreground(ColorHighlight).Bold(true)
 
 	header := completionVariablesHeader
 	if completion.kind == completionFieldValues {
@@ -358,7 +358,7 @@ func (m Model) buildRequestTypeSelectionList() []string {
 
 		if i == m.cursor {
 			prefix = "> "
-			style = style.Bold(true).Foreground(lipgloss.Color("10"))
+			style = style.Bold(true).Foreground(ColorSuccess)
 		}
 
 		lines = append(lines, prefix+style.Render(option))

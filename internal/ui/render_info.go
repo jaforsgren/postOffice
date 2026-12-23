@@ -68,12 +68,12 @@ func (m Model) buildEnvironmentVariablesTable() []string {
 
 		line := prefix + key + "  " + valueStyle.Render(value)
 		if choices := (postman.VariableValue{Value: variable.Value, Choices: variable.Choices, ChoiceNotes: variable.ChoiceNotes}); choices.IsChoice() {
-			line += "  " + subtleStyle.Render(choiceSummary(choices)+" "+strings.Join(notedChoices(choices), ", "))
+			line += "  " + MutedStyle.Render(choiceSummary(choices)+" "+strings.Join(notedChoices(choices), ", "))
 		}
 		lines = append(lines, line)
 
 		if i == m.envVarCursor && !variable.Enabled {
-			disabledStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("8")).Italic(true)
+			disabledStyle := MutedStyle.Italic(true)
 			lines = append(lines, strings.Repeat(" ", keyColWidth)+disabledStyle.Render("(disabled)"))
 		}
 
@@ -232,7 +232,7 @@ func (m Model) buildGRPCInfoSection(req *postman.Request) []string {
 	lines = append(lines, "  "+endpoint)
 	resolvedEndpoint := postman.ResolveVariables(endpoint, variables)
 	if endpoint != resolvedEndpoint {
-		resolvedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
+		resolvedStyle := SuccessStyle
 		lines = append(lines, "  → "+resolvedStyle.Render(resolvedEndpoint))
 	}
 	lines = append(lines, "")
@@ -256,7 +256,7 @@ func (m Model) buildGRPCInfoSection(req *postman.Request) []string {
 			resolvedValue := postman.ResolveVariables(originalValue, variables)
 			lines = append(lines, fmt.Sprintf("  %s: %s", header.Key, originalValue))
 			if originalValue != resolvedValue {
-				resolvedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
+				resolvedStyle := SuccessStyle
 				lines = append(lines, "    → "+resolvedStyle.Render(resolvedValue))
 			}
 		}
@@ -272,7 +272,7 @@ func (m Model) buildGRPCInfoSection(req *postman.Request) []string {
 			lines = append(lines, folderStyle.Render("  Template:"))
 			lines = append(lines, m.formatBodyLines(originalBody, 5)...)
 			lines = append(lines, "")
-			resolvedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
+			resolvedStyle := SuccessStyle
 			lines = append(lines, resolvedStyle.Render("  Resolved:"))
 			lines = append(lines, m.formatBodyLines(resolvedBody, 5)...)
 		} else {
@@ -355,7 +355,7 @@ func (m Model) buildURLSection(req *postman.Request, variables []postman.Variabl
 	resolvedURL = postman.ResolveVariables(resolvedURL, variables)
 
 	if url != resolvedURL {
-		resolvedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
+		resolvedStyle := SuccessStyle
 		lines = append(lines, "  → "+resolvedStyle.Render(resolvedURL))
 	}
 	lines = append(lines, "")
@@ -364,8 +364,8 @@ func (m Model) buildURLSection(req *postman.Request, variables []postman.Variabl
 	paramNames := postman.ExtractPathParams(req.URL)
 	if len(paramNames) > 0 {
 		lines = append(lines, requestStyle.Render("Path Parameters:"))
-		dimStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
-		resolvedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
+		dimStyle := MutedStyle
+		resolvedStyle := SuccessStyle
 		for _, name := range paramNames {
 			val := storedParams[name]
 			if val == "" {
@@ -402,7 +402,7 @@ func buildResolvedHeaderLines(title string, headers []postman.Header, variables 
 
 			lines = append(lines, fmt.Sprintf("  %s: %s", header.Key, originalValue))
 			if originalValue != resolvedValue {
-				resolvedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
+				resolvedStyle := SuccessStyle
 				lines = append(lines, "    → "+resolvedStyle.Render(resolvedValue))
 			}
 		}
@@ -428,7 +428,7 @@ func (m Model) buildBodySection(req *postman.Request, variables []postman.Variab
 			lines = append(lines, m.formatBodyLines(originalBody, 5)...)
 
 			lines = append(lines, "")
-			resolvedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
+			resolvedStyle := SuccessStyle
 			lines = append(lines, resolvedStyle.Render("  Resolved:"))
 			lines = append(lines, m.formatBodyLines(resolvedBody, 5)...)
 		} else {
@@ -447,12 +447,12 @@ func (m Model) buildBodySection(req *postman.Request, variables []postman.Variab
 // headers export and the whole script, each with its resolved form.
 func (m Model) buildBashInfoSection(req *postman.Request) []string {
 	variables := m.variablesAt(m.breadcrumb)
-	resolvedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
+	resolvedStyle := SuccessStyle
 
 	lines := []string{requestStyle.Render("Working Directory:")}
 	workingDir := strings.TrimPrefix(req.URL.Raw, postman.SchemeBash)
 	if workingDir == "" {
-		lines = append(lines, "  "+subtleStyle.Render(bashDefaultWorkingDirLabel))
+		lines = append(lines, "  "+MutedStyle.Render(bashDefaultWorkingDirLabel))
 	} else {
 		lines = append(lines, "  "+workingDir)
 		if resolved := postman.ResolveVariables(workingDir, variables); resolved != workingDir {
@@ -465,7 +465,7 @@ func (m Model) buildBashInfoSection(req *postman.Request) []string {
 
 	lines = append(lines, requestStyle.Render("Script:"))
 	if req.Body == nil || req.Body.Raw == "" {
-		return append(lines, "  "+subtleStyle.Render(bashEmptyScriptLabel), "")
+		return append(lines, "  "+MutedStyle.Render(bashEmptyScriptLabel), "")
 	}
 	script := req.Body.Raw
 	resolvedScript := postman.ResolveVariables(script, variables)
@@ -514,7 +514,7 @@ func (m Model) buildScriptsSection() []string {
 			scriptCode := strings.Join(event.Script.Exec, "\n")
 			scriptLines := strings.Split(scriptCode, "\n")
 			for i, line := range scriptLines {
-				lineNum := lipgloss.NewStyle().Foreground(lipgloss.Color("8")).Render(fmt.Sprintf("%3d", i+1))
+				lineNum := MutedStyle.Render(fmt.Sprintf("%3d", i+1))
 				lines = append(lines, fmt.Sprintf("  %s │ %s", lineNum, line))
 			}
 			lines = append(lines, "")
@@ -527,7 +527,7 @@ func (m Model) buildScriptsSection() []string {
 			scriptCode := strings.Join(event.Script.Exec, "\n")
 			scriptLines := strings.Split(scriptCode, "\n")
 			for i, line := range scriptLines {
-				lineNum := lipgloss.NewStyle().Foreground(lipgloss.Color("8")).Render(fmt.Sprintf("%3d", i+1))
+				lineNum := MutedStyle.Render(fmt.Sprintf("%3d", i+1))
 				lines = append(lines, fmt.Sprintf("  %s │ %s", lineNum, line))
 			}
 			lines = append(lines, "")

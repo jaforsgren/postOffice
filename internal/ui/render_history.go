@@ -20,9 +20,9 @@ const (
 )
 
 func (m Model) renderHistoryView() string {
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("214"))
-	helpStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
-	selectedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("12")).Bold(true)
+	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(ColorAccent)
+	helpStyle := lipgloss.NewStyle().Foreground(ColorDim)
+	selectedStyle := InfoStyle.Bold(true)
 
 	entries := m.visibleHistoryEntries()
 	scope := m.requestHistoryScope
@@ -54,9 +54,9 @@ func (m Model) renderHistoryView() string {
 }
 
 func formatHistoryEntry(entry history.Entry) string {
-	dimStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
-	okStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
-	errStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("1"))
+	dimStyle := lipgloss.NewStyle().Foreground(ColorDim)
+	okStyle := SuccessStyle
+	errStyle := lipgloss.NewStyle().Foreground(ColorErrorDim)
 
 	snapshot := entry.Snapshot
 	status := okStyle.Render(snapshot.Status)

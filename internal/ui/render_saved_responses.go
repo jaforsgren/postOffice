@@ -8,11 +8,11 @@ import (
 )
 
 func (m Model) renderSavedResponsesView() string {
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("214"))
-	helpStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
-	selectedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("12")).Bold(true)
-	okStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
-	errStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("1"))
+	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(ColorAccent)
+	helpStyle := lipgloss.NewStyle().Foreground(ColorDim)
+	selectedStyle := InfoStyle.Bold(true)
+	okStyle := SuccessStyle
+	errStyle := lipgloss.NewStyle().Foreground(ColorErrorDim)
 
 	title := titleStyle.Render(fmt.Sprintf("Saved Responses: %s", m.savedResponseItemID))
 	help := helpStyle.Render("(enter: view | d: delete | esc: back)")

@@ -14,9 +14,9 @@ import (
 
 func responseBorderColor(response *http.Response) lipgloss.Color {
 	if response != nil && (response.StatusCode < 200 || response.StatusCode >= 300) {
-		return errorBorderColor
+		return ColorErrorBorder
 	}
-	return popupBorderColor
+	return ColorPopup
 }
 
 func (m Model) renderResponseView() string {
@@ -46,7 +46,7 @@ func (m Model) buildResponseLines() []string {
 func (m Model) buildRequestSection() []string {
 	var lines []string
 
-	lines = append(lines, lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("12")).Render("REQUEST"))
+	lines = append(lines, lipgloss.NewStyle().Bold(true).Foreground(ColorInfo).Render("REQUEST"))
 	lines = append(lines, requestStyle.Render(fmt.Sprintf("%s %s", m.lastResponse.RequestMethod, m.lastResponse.RequestURL)))
 
 	if len(m.lastResponse.RequestHeaders) > 0 {
@@ -71,7 +71,7 @@ func (m Model) buildRequestSection() []string {
 func (m Model) buildResponseSection() []string {
 	var lines []string
 
-	lines = append(lines, lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("10")).Render("RESPONSE"))
+	lines = append(lines, lipgloss.NewStyle().Bold(true).Foreground(ColorSuccess).Render("RESPONSE"))
 
 	if m.lastResponse.Error != nil {
 		lines = append(lines, requestStyle.Render("Error:"))
@@ -79,7 +79,7 @@ func (m Model) buildResponseSection() []string {
 	} else {
 		statusStyle := requestStyle
 		if m.lastResponse.StatusCode < 200 || m.lastResponse.StatusCode >= 300 {
-			statusStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("1"))
+			statusStyle = lipgloss.NewStyle().Foreground(ColorErrorDim)
 		}
 		lines = append(lines, statusStyle.Render(fmt.Sprintf("Status: %s", m.lastResponse.Status)))
 		lines = append(lines, folderStyle.Render(fmt.Sprintf("Duration: %v", m.lastResponse.Duration)))
@@ -107,7 +107,7 @@ func (m Model) buildResponseSection() []string {
 func (m Model) buildTestResultsSection() []string {
 	var lines []string
 
-	lines = append(lines, lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("14")).Render("TEST RESULTS"))
+	lines = append(lines, lipgloss.NewStyle().Bold(true).Foreground(ColorHighlight).Render("TEST RESULTS"))
 	lines = append(lines, "")
 
 	passedCount := 0
@@ -120,24 +120,24 @@ func (m Model) buildTestResultsSection() []string {
 		}
 	}
 
-	summaryStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
+	summaryStyle := SuccessStyle
 	if failedCount > 0 {
-		summaryStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("1"))
+		summaryStyle = lipgloss.NewStyle().Foreground(ColorErrorDim)
 	}
 	lines = append(lines, summaryStyle.Render(fmt.Sprintf("Tests: %d passed, %d failed, %d total", passedCount, failedCount, len(m.lastTestResult.Tests))))
 	lines = append(lines, "")
 
 	for _, test := range m.lastTestResult.Tests {
 		icon := "✓"
-		testStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
+		testStyle := SuccessStyle
 		if !test.Passed {
 			icon = "✗"
-			testStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("1"))
+			testStyle = lipgloss.NewStyle().Foreground(ColorErrorDim)
 		}
 
 		lines = append(lines, testStyle.Render(fmt.Sprintf("  %s %s", icon, test.Name)))
 		if test.Error != "" {
-			errorStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
+			errorStyle := MutedStyle
 			errorLines := strings.Split(test.Error, "\n")
 			for _, errLine := range errorLines {
 				lines = append(lines, errorStyle.Render("      "+errLine))
@@ -147,7 +147,7 @@ func (m Model) buildTestResultsSection() []string {
 
 	if len(m.lastTestResult.Errors) > 0 {
 		lines = append(lines, "")
-		errorStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("1"))
+		errorStyle := lipgloss.NewStyle().Foreground(ColorErrorDim)
 		lines = append(lines, errorStyle.Render("Script Errors:"))
 		for _, err := range m.lastTestResult.Errors {
 			lines = append(lines, errorStyle.Render("  • "+err))
@@ -156,8 +156,8 @@ func (m Model) buildTestResultsSection() []string {
 
 	if len(m.lastTestResult.ConsoleLogs) > 0 {
 		lines = append(lines, "")
-		logLabelStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("8")).Bold(true)
-		logStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
+		logLabelStyle := MutedStyle.Bold(true)
+		logStyle := MutedStyle
 		lines = append(lines, logLabelStyle.Render("Console:"))
 		for _, log := range m.lastTestResult.ConsoleLogs {
 			lines = append(lines, logStyle.Render("  "+log))
