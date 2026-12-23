@@ -69,7 +69,7 @@ func (p *Parser) loadSavedResponseStore() (map[string][]SavedResponse, error) {
 		return nil, err
 	}
 	path := filepath.Join(homeDir, savedResponsesFileName)
-	logger.LogFileOpen(path)
+	logger.Log("read %s", path)
 	data, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -94,6 +94,6 @@ func (p *Parser) writeSavedResponseStore(store map[string][]SavedResponse) error
 	if err != nil {
 		return err
 	}
-	logger.LogFileWrite(path)
+	logger.Log("wrote %s", path)
 	return os.WriteFile(path, data, 0644)
 }

@@ -77,17 +77,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		if msg.Response.Skipped {
 			m.statusMessage = fmt.Sprintf("Skipped by pre-request script: %s (see console log)", msg.ItemName)
-			logger.Log(fmt.Sprintf("[REQUEST] SKIPPED %s", msg.ItemName))
+			logger.Log("[REQUEST] SKIPPED %s", msg.ItemName)
 		} else if msg.Response.Error != nil {
 			m.statusMessage = fmt.Sprintf("Request failed: %s - %v", msg.ItemName, msg.Response.Error)
-			logger.Log(fmt.Sprintf("[REQUEST] ERROR %s - %v", msg.ItemName, msg.Response.Error))
+			logger.LogError("REQUEST", msg.ItemName, msg.Response.Error)
 		} else {
 			statusSuffix := ""
 			if msg.IsModified {
 				statusSuffix = " [unsaved changes]"
 			}
 			m.statusMessage = fmt.Sprintf("Response: %s - %s (%v)%s", msg.ItemName, msg.Response.Status, msg.Response.Duration, statusSuffix)
-			logger.Log(fmt.Sprintf("[REQUEST] %s %s (%v)", msg.Response.Status, msg.ItemName, msg.Response.Duration))
+			logger.Log("[REQUEST] %s %s (%v)", msg.Response.Status, msg.ItemName, msg.Response.Duration)
 		}
 
 		m = m.recordHistory(msg)

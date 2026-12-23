@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/jaforsgren/postOffice/internal/logger"
@@ -11,6 +12,8 @@ import (
 // logsHeaderLines is the title line plus the blank line above the log viewport.
 const logsHeaderLines = 2
 
+const logTimestampLayout = "2006/01/02 15:04:05"
+
 func (m Model) renderLogsView() string {
 	logs := logger.GetLogs()
 
@@ -18,7 +21,11 @@ func (m Model) renderLogsView() string {
 	if len(logs) == 0 {
 		content = "No logs available for this session."
 	} else {
-		content = strings.Join(logs, "\n")
+		lines := make([]string, len(logs))
+		for i, entry := range logs {
+			lines[i] = formatLogEntry(entry)
+		}
+		content = strings.Join(lines, "\n")
 	}
 
 	m.logsViewport.SetContent(content)
@@ -42,4 +49,13 @@ func (m Model) renderLogsView() string {
 		Width(m.width-4).
 		Padding(1, 2).
 		Render(fullContent)
+}
+
+// formatLogEntry renders one :logs line, coloured by its level.
+func formatLogEntry(entry logger.LogEntry) string {
+	line := fmt.Sprintf("%s %-5s %s", entry.Timestamp.Format(logTimestampLayout), entry.Level, entry.Message)
+	if entry.Level == logger.LevelError {
+		return errorMessageStyle.Render(line)
+	}
+	return line
 }

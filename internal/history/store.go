@@ -48,7 +48,7 @@ func (s *Store) Load() error {
 		return nil
 	}
 
-	logger.LogFileOpen(s.path)
+	logger.Log("read %s", s.path)
 	data, err := os.ReadFile(s.path)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -130,7 +130,7 @@ func (s *Store) save() error {
 		return fmt.Errorf("encode request history: %w", err)
 	}
 
-	logger.LogFileWrite(s.path)
+	logger.Log("wrote %s", s.path)
 	if err := os.WriteFile(s.path, data, fileMode); err != nil {
 		logger.LogError("SaveHistory", s.path, err)
 		return fmt.Errorf("write request history %s: %w", s.path, err)

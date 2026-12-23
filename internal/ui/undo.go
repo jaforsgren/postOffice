@@ -179,6 +179,6 @@ func writeFileKeepingMode(path string, data []byte) error {
 	if info, err := os.Stat(path); err == nil {
 		mode = info.Mode().Perm()
 	}
-	logger.LogFileWrite(path)
+	logger.Log("wrote %s", path)
 	return os.WriteFile(path, data, mode)
 }

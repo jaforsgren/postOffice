@@ -1,413 +1,114 @@
 package logger
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
-	"time"
 )
 
-func resetLogger() {
-	instance = nil
-	once = sync.Once{}
-}
-
-func createTempLogFile(t *testing.T) string {
-	tmpDir := t.TempDir()
-	return filepath.Join(tmpDir, "test.log")
-}
-
-func TestInit_Success(t *testing.T) {
-	resetLogger()
-	logPath := createTempLogFile(t)
-
-	err := Init(logPath)
-	if err != nil {
-		t.Fatalf("Expected no error, got %v", err)
+func TestLog_KeepsEntriesInOrderWithLevels(t *testing.T) {
+	if err := Init(""); err != nil {
+		t.Fatal(err)
 	}
+	Log("loaded %d PRs", 3)
+	LogError("SAVE", "/tmp/config.json", errors.New("disk full"))
 
-	if instance == nil {
-		t.Fatal("Expected instance to be initialized")
+	logs := GetLogs()
+	if len(logs) != 2 {
+		t.Fatalf("got %d entries, want 2", len(logs))
 	}
-	if instance.file == nil {
-		t.Error("Expected file to be set")
+	if logs[0].Level != LevelInfo || logs[0].Message != "loaded 3 PRs" {
+		t.Errorf("first entry = %+v", logs[0])
 	}
-	if instance.logger == nil {
-		t.Error("Expected logger to be set")
-	}
-
-	Close()
-}
-
-func TestInit_InvalidPath(t *testing.T) {
-	resetLogger()
-	invalidPath := "/invalid/path/that/does/not/exist/test.log"
-
-	err := Init(invalidPath)
-	if err == nil {
-		t.Error("Expected error for invalid path")
-	}
-
-	Close()
-}
-
-func TestInit_SingletonBehavior(t *testing.T) {
-	resetLogger()
-	logPath1 := createTempLogFile(t)
-
-	err := Init(logPath1)
-	if err != nil {
-		t.Fatalf("First init failed: %v", err)
-	}
-
-	firstInstance := instance
-
-	tmpDir := t.TempDir()
-	logPath2 := filepath.Join(tmpDir, "second.log")
-	err = Init(logPath2)
-	if err != nil {
-		t.Error("Second init should not error")
-	}
-
-	if instance != firstInstance {
-		t.Error("Expected singleton pattern to preserve first instance")
-	}
-
-	Close()
-}
-
-func TestClose_WithInstance(t *testing.T) {
-	resetLogger()
-	logPath := createTempLogFile(t)
-
-	err := Init(logPath)
-	if err != nil {
-		t.Fatalf("Init failed: %v", err)
-	}
-
-	err = Close()
-	if err != nil {
-		t.Errorf("Close failed: %v", err)
+	if logs[1].Level != LevelError || logs[1].Message != "SAVE: /tmp/config.json - disk full" {
+		t.Errorf("second entry = %+v", logs[1])
 	}
 }
 
-func TestClose_WithoutInstance(t *testing.T) {
-	resetLogger()
+func TestLog_DropsTheOldestBeyondCapacity(t *testing.T) {
+	if err := Init(""); err != nil {
+		t.Fatal(err)
+	}
+	extra := 5
+	for i := range ringCapacity + extra {
+		Log("entry %d", i)
+	}
 
-	err := Close()
-	if err != nil {
-		t.Errorf("Close without instance should not error, got %v", err)
+	logs := GetLogs()
+	if len(logs) != ringCapacity {
+		t.Fatalf("got %d entries, want %d", len(logs), ringCapacity)
+	}
+	if want := fmt.Sprintf("entry %d", extra); logs[0].Message != want {
+		t.Errorf("oldest = %q, want %q", logs[0].Message, want)
+	}
+	if want := fmt.Sprintf("entry %d", ringCapacity+extra-1); logs[len(logs)-1].Message != want {
+		t.Errorf("newest = %q, want %q", logs[len(logs)-1].Message, want)
 	}
 }
 
-func TestLogFileOpen(t *testing.T) {
-	resetLogger()
-	logPath := createTempLogFile(t)
+func TestInit_WritesEntriesToTheFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "debug.log")
+	if err := Init(path); err != nil {
+		t.Fatal(err)
+	}
+	Log("hello")
+	LogError("LOAD", "x", errors.New("boom"))
 
-	err := Init(logPath)
+	data, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatalf("Init failed: %v", err)
+		t.Fatal(err)
 	}
-
-	testPath := "/test/path/file.json"
-	LogFileOpen(testPath)
-
-	Close()
-
-	content, err := os.ReadFile(logPath)
+	for _, want := range []string{"INFO hello", "ERROR LOAD: x - boom"} {
+		if !strings.Contains(string(data), want) {
+			t.Errorf("log file lacks %q:\n%s", want, data)
+		}
+	}
+	info, err := os.Stat(path)
 	if err != nil {
-		t.Fatalf("Failed to read log file: %v", err)
+		t.Fatal(err)
 	}
-
-	logContent := string(content)
-	if !strings.Contains(logContent, "[FILE_OPEN]") {
-		t.Error("Expected [FILE_OPEN] tag in log")
-	}
-	if !strings.Contains(logContent, testPath) {
-		t.Errorf("Expected path %s in log", testPath)
+	if info.Mode().Perm() != logFileMode {
+		t.Errorf("mode = %v, want %v", info.Mode().Perm(), os.FileMode(logFileMode))
 	}
 }
 
-func TestLogFileOpen_NoInstance(t *testing.T) {
-	resetLogger()
-
-	LogFileOpen("/test/path")
-}
-
-func TestLogFileWrite(t *testing.T) {
-	resetLogger()
-	logPath := createTempLogFile(t)
-
-	err := Init(logPath)
-	if err != nil {
-		t.Fatalf("Init failed: %v", err)
-	}
-
-	testPath := "/test/path/output.json"
-	LogFileWrite(testPath)
-
-	Close()
-
-	content, err := os.ReadFile(logPath)
-	if err != nil {
-		t.Fatalf("Failed to read log file: %v", err)
-	}
-
-	logContent := string(content)
-	if !strings.Contains(logContent, "[FILE_WRITE]") {
-		t.Error("Expected [FILE_WRITE] tag in log")
-	}
-	if !strings.Contains(logContent, testPath) {
-		t.Errorf("Expected path %s in log", testPath)
+func TestInit_FailsOnAnUnwritablePath(t *testing.T) {
+	if err := Init(filepath.Join(t.TempDir(), "missing", "debug.log")); err == nil {
+		t.Fatal("expected an error")
 	}
 }
 
-func TestLogFileWrite_NoInstance(t *testing.T) {
-	resetLogger()
-
-	LogFileWrite("/test/path")
-}
-
-func TestLogError(t *testing.T) {
-	resetLogger()
-	logPath := createTempLogFile(t)
-
-	err := Init(logPath)
-	if err != nil {
-		t.Fatalf("Init failed: %v", err)
+func TestEnsureInit_KeepsARunningLog(t *testing.T) {
+	if err := Init(""); err != nil {
+		t.Fatal(err)
 	}
-
-	testOperation := "TestOperation"
-	testPath := "/test/path/file.json"
-	testError := os.ErrNotExist
-
-	LogError(testOperation, testPath, testError)
-
-	Close()
-
-	content, err := os.ReadFile(logPath)
-	if err != nil {
-		t.Fatalf("Failed to read log file: %v", err)
-	}
-
-	logContent := string(content)
-	if !strings.Contains(logContent, "[ERROR]") {
-		t.Error("Expected [ERROR] tag in log")
-	}
-	if !strings.Contains(logContent, testOperation) {
-		t.Errorf("Expected operation %s in log", testOperation)
-	}
-	if !strings.Contains(logContent, testPath) {
-		t.Errorf("Expected path %s in log", testPath)
+	Log("kept")
+	EnsureInit()
+	if logs := GetLogs(); len(logs) != 1 {
+		t.Fatalf("got %d entries, want 1", len(logs))
 	}
 }
 
-func TestLogError_NoInstance(t *testing.T) {
-	resetLogger()
-
-	LogError("operation", "/path", os.ErrNotExist)
-}
-
-func TestConcurrentLogging(t *testing.T) {
-	resetLogger()
-	logPath := createTempLogFile(t)
-
-	err := Init(logPath)
-	if err != nil {
-		t.Fatalf("Init failed: %v", err)
+func TestLog_IsSafeForConcurrentUse(t *testing.T) {
+	if err := Init(""); err != nil {
+		t.Fatal(err)
 	}
-
+	const writers = 8
 	var wg sync.WaitGroup
-	numGoroutines := 10
-	logsPerGoroutine := 10
-
-	for i := 0; i < numGoroutines; i++ {
+	for i := range writers {
 		wg.Add(1)
-		go func(id int) {
+		go func() {
 			defer wg.Done()
-			for j := 0; j < logsPerGoroutine; j++ {
-				LogFileOpen("/test/path/concurrent")
-				LogFileWrite("/test/path/concurrent")
-				LogError("concurrent", "/test/path", os.ErrNotExist)
-				time.Sleep(time.Millisecond)
-			}
-		}(i)
+			Log("writer %d", i)
+			_ = GetLogs()
+		}()
 	}
-
 	wg.Wait()
-	Close()
-
-	content, err := os.ReadFile(logPath)
-	if err != nil {
-		t.Fatalf("Failed to read log file: %v", err)
-	}
-
-	logContent := string(content)
-	openCount := strings.Count(logContent, "[FILE_OPEN]")
-	writeCount := strings.Count(logContent, "[FILE_WRITE]")
-	errorCount := strings.Count(logContent, "[ERROR]")
-
-	expectedCount := numGoroutines * logsPerGoroutine
-
-	if openCount != expectedCount {
-		t.Errorf("Expected %d FILE_OPEN logs, got %d", expectedCount, openCount)
-	}
-	if writeCount != expectedCount {
-		t.Errorf("Expected %d FILE_WRITE logs, got %d", expectedCount, writeCount)
-	}
-	if errorCount != expectedCount {
-		t.Errorf("Expected %d ERROR logs, got %d", expectedCount, errorCount)
-	}
-}
-
-func TestMultipleOperations(t *testing.T) {
-	resetLogger()
-	logPath := createTempLogFile(t)
-
-	err := Init(logPath)
-	if err != nil {
-		t.Fatalf("Init failed: %v", err)
-	}
-
-	LogFileOpen("/path1")
-	LogFileWrite("/path2")
-	LogError("op1", "/path3", os.ErrPermission)
-	LogFileOpen("/path4")
-	LogFileWrite("/path5")
-
-	Close()
-
-	content, err := os.ReadFile(logPath)
-	if err != nil {
-		t.Fatalf("Failed to read log file: %v", err)
-	}
-
-	logContent := string(content)
-
-	if strings.Count(logContent, "[FILE_OPEN]") != 2 {
-		t.Error("Expected 2 FILE_OPEN entries")
-	}
-	if strings.Count(logContent, "[FILE_WRITE]") != 2 {
-		t.Error("Expected 2 FILE_WRITE entries")
-	}
-	if strings.Count(logContent, "[ERROR]") != 1 {
-		t.Error("Expected 1 ERROR entry")
-	}
-
-	if !strings.Contains(logContent, "/path1") {
-		t.Error("Expected /path1 in log")
-	}
-	if !strings.Contains(logContent, "/path5") {
-		t.Error("Expected /path5 in log")
-	}
-}
-
-func TestLogFileAppend(t *testing.T) {
-	resetLogger()
-	logPath := createTempLogFile(t)
-
-	err := Init(logPath)
-	if err != nil {
-		t.Fatalf("First init failed: %v", err)
-	}
-
-	LogFileOpen("/first")
-	Close()
-
-	resetLogger()
-
-	err = Init(logPath)
-	if err != nil {
-		t.Fatalf("Second init failed: %v", err)
-	}
-
-	LogFileOpen("/second")
-	Close()
-
-	content, err := os.ReadFile(logPath)
-	if err != nil {
-		t.Fatalf("Failed to read log file: %v", err)
-	}
-
-	logContent := string(content)
-
-	if !strings.Contains(logContent, "/first") {
-		t.Error("Expected /first from first session")
-	}
-	if !strings.Contains(logContent, "/second") {
-		t.Error("Expected /second from second session")
-	}
-	if strings.Count(logContent, "[FILE_OPEN]") != 2 {
-		t.Error("Expected both log entries to be preserved")
-	}
-}
-
-func TestInit_CreateNewFile(t *testing.T) {
-	resetLogger()
-	tmpDir := t.TempDir()
-	logPath := filepath.Join(tmpDir, "newfile.log")
-
-	if _, err := os.Stat(logPath); err == nil {
-		t.Fatal("File should not exist before Init")
-	}
-
-	err := Init(logPath)
-	if err != nil {
-		t.Fatalf("Init failed: %v", err)
-	}
-
-	if _, err := os.Stat(logPath); os.IsNotExist(err) {
-		t.Error("File should exist after Init")
-	}
-
-	Close()
-}
-
-func TestLogger_ThreadSafety(t *testing.T) {
-	resetLogger()
-	logPath := createTempLogFile(t)
-
-	err := Init(logPath)
-	if err != nil {
-		t.Fatalf("Init failed: %v", err)
-	}
-
-	var wg sync.WaitGroup
-	operations := 100
-
-	for i := 0; i < operations; i++ {
-		wg.Add(3)
-
-		go func(n int) {
-			defer wg.Done()
-			LogFileOpen("/path/open")
-		}(i)
-
-		go func(n int) {
-			defer wg.Done()
-			LogFileWrite("/path/write")
-		}(i)
-
-		go func(n int) {
-			defer wg.Done()
-			LogError("error", "/path/error", os.ErrNotExist)
-		}(i)
-	}
-
-	wg.Wait()
-	Close()
-
-	content, err := os.ReadFile(logPath)
-	if err != nil {
-		t.Fatalf("Failed to read log file: %v", err)
-	}
-
-	logContent := string(content)
-	totalLogs := strings.Count(logContent, "\n")
-
-	if totalLogs < operations*3 {
-		t.Errorf("Expected at least %d log lines, got %d", operations*3, totalLogs)
+	if logs := GetLogs(); len(logs) != writers {
+		t.Fatalf("got %d entries, want %d", len(logs), writers)
 	}
 }

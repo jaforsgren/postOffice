@@ -100,7 +100,7 @@ func AddRequest(path, requestPath string) error {
 		return fmt.Errorf("failed to marshal dependencies: %w", err)
 	}
 
-	logger.LogFileWrite(path)
+	logger.Log("wrote %s", path)
 	if err := os.WriteFile(path, out.Bytes(), filePermissions); err != nil {
 		logger.LogError("SaveDependencies", path, err)
 		return fmt.Errorf("failed to write dependencies file: %w", err)
@@ -109,7 +109,7 @@ func AddRequest(path, requestPath string) error {
 }
 
 func readFile(path string) ([]byte, error) {
-	logger.LogFileOpen(path)
+	logger.Log("read %s", path)
 	data, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {

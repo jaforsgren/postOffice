@@ -125,7 +125,7 @@ func (p *Parser) LoadState() error {
 
 	configPath := filepath.Join(homeDir, configFileName)
 
-	logger.LogFileOpen(configPath)
+	logger.Log("read %s", configPath)
 	data, err := os.ReadFile(configPath)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -215,7 +215,7 @@ func (p *Parser) LoadSession() (*Session, error) {
 
 	sessionPath := filepath.Join(homeDir, sessionFileName)
 
-	logger.LogFileOpen(sessionPath)
+	logger.Log("read %s", sessionPath)
 	data, err := os.ReadFile(sessionPath)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -265,7 +265,7 @@ func LoadFavorites() ([]string, error) {
 
 	favoritesPath := filepath.Join(homeDir, favoritesFileName)
 
-	logger.LogFileOpen(favoritesPath)
+	logger.Log("read %s", favoritesPath)
 	data, err := os.ReadFile(favoritesPath)
 	if err != nil {
 		if os.IsNotExist(err) {

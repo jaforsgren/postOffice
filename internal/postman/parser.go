@@ -42,7 +42,7 @@ func (p *Parser) LoadCollection(path string) (*Collection, error) {
 		return nil, fmt.Errorf("failed to expand path: %w", err)
 	}
 
-	logger.LogFileOpen(expandedPath)
+	logger.Log("read %s", expandedPath)
 	data, err := os.ReadFile(expandedPath)
 	if err != nil {
 		logger.LogError("LoadCollection", expandedPath, err)
@@ -139,7 +139,7 @@ func (p *Parser) LoadEnvironment(path string) (*Environment, error) {
 		return nil, fmt.Errorf("failed to expand path: %w", err)
 	}
 
-	logger.LogFileOpen(expandedPath)
+	logger.Log("read %s", expandedPath)
 	data, err := os.ReadFile(expandedPath)
 	if err != nil {
 		logger.LogError("LoadEnvironment", expandedPath, err)
@@ -455,8 +455,8 @@ func saveToFile(data any, path string, logLabel string) error {
 		return fmt.Errorf("failed to close temp file: %w", err)
 	}
 
-	logger.LogFileWrite(tempPath)
-	logger.LogFileWrite(path)
+	logger.Log("wrote %s", tempPath)
+	logger.Log("wrote %s", path)
 	if err := os.Rename(tempPath, path); err != nil {
 		os.Remove(tempPath)
 		logger.LogError(logLabel, path, err)

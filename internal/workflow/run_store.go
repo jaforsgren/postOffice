@@ -86,7 +86,7 @@ func (s *RunStore) read() (map[RunKey]ExecutionState, error) {
 		return runs, nil
 	}
 
-	logger.LogFileOpen(s.path)
+	logger.Log("read %s", s.path)
 	data, err := os.ReadFile(s.path)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -119,7 +119,7 @@ func (s *RunStore) write(runs map[RunKey]ExecutionState) error {
 		return fmt.Errorf("encode workflow runs: %w", err)
 	}
 
-	logger.LogFileWrite(s.path)
+	logger.Log("wrote %s", s.path)
 	if err := os.WriteFile(s.path, data, runStoreFileMode); err != nil {
 		logger.LogError("SaveWorkflowRuns", s.path, err)
 		return fmt.Errorf("write workflow runs %s: %w", s.path, err)

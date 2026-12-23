@@ -38,7 +38,6 @@ func runTUI(args []string, stderr io.Writer) error {
 	if err := logger.Init(*logPath); err != nil {
 		return fmt.Errorf("failed to initialize logger: %w", err)
 	}
-	defer logger.Close()
 
 	parser := postman.NewParser()
 	if err := parser.LoadState(); err != nil {
