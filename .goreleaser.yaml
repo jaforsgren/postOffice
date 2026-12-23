@@ -6,7 +6,7 @@ project_name: postoffice
 
 builds:
   - id: postoffice
-    main: .
+    main: ./cmd/postoffice
     binary: postOffice
     env:
       - CGO_ENABLED=0

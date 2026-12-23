@@ -34,7 +34,7 @@ make install    # install to $GOPATH/bin
 Or build directly with Go:
 
 ```bash
-go build -o postOffice
+go build -o postOffice ./cmd/postoffice
 ```
 
 Run with `postOffice`, or use `postOffice --log /tmp/postoffice.log` to write logs to a file.

@@ -1,6 +1,9 @@
 .PHONY: build clean test lint fmt install release-check snapshot help merge-collections-force merge-collections-keep merge-env-force merge-env-keep
 
 BINARY_NAME=postOffice
+MAIN_PACKAGE=./cmd/postoffice
+# go install would name the binary after its directory (postoffice); build into GOPATH/bin to keep postOffice.
+INSTALL_DIR=$(shell go env GOPATH)/bin
 VERSION?=dev
 GIT_COMMIT=$(shell git rev-parse --short HEAD 2>/dev/null || echo "none")
 BUILD_DATE=$(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
@@ -12,7 +15,7 @@ EXAMPLES_DIR=examples
 MERGE_OUT_DIR=bin
 
 build: ## Build the binary
-	go build $(LDFLAGS) -o $(BINARY_NAME)
+	go build $(LDFLAGS) -o $(BINARY_NAME) $(MAIN_PACKAGE)
 
 clean: ## Remove build artifacts
 	rm -f $(BINARY_NAME)
@@ -28,7 +31,7 @@ fmt: ## Format code
 	go fmt ./...
 
 install: ## Install the binary
-	go install $(LDFLAGS)
+	go build $(LDFLAGS) -o $(INSTALL_DIR)/$(BINARY_NAME) $(MAIN_PACKAGE)
 
 release-check: ## Validate .goreleaser.yaml (needs goreleaser)
 	goreleaser check
