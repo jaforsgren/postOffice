@@ -4,9 +4,9 @@ import (
 	"sort"
 	"strings"
 
-	"postOffice/internal/logger"
-	"postOffice/internal/postman"
-	"postOffice/internal/suggest"
+	"github.com/jaforsgren/postOffice/internal/logger"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/suggest"
 )
 
 const (

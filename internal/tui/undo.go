@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"postOffice/internal/logger"
+	"github.com/jaforsgren/postOffice/internal/logger"
 )
 
 const (

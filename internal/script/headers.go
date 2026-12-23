@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/dop251/goja"
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 // headersFromMap flattens an http.Header-style map into a stable, key-sorted

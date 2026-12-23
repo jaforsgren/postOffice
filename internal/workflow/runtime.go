@@ -12,10 +12,10 @@ import (
 	"time"
 
 	"github.com/dop251/goja"
-	"postOffice/internal/engine"
-	"postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/engine"
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 const (

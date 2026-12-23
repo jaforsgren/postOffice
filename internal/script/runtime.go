@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/dop251/goja"
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 // DefaultScriptTimeout bounds each synchronous JS segment: a script body or

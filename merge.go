@@ -6,8 +6,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"postOffice/internal/postman"
 	"strings"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 var mergeCommand = &cliCommand{

@@ -4,9 +4,10 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"postOffice/internal/postman"
 	"testing"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 func TestIntegration_VariableGetWithPersistence(t *testing.T) {

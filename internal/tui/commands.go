@@ -5,12 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/workflow"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 
 	"github.com/atotto/clipboard"
 	tea "github.com/charmbracelet/bubbletea"

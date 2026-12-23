@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

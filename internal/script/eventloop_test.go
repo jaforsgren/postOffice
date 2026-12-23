@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 func TestSetTimeout_RunsCallbacksInDueOrderAfterTheScript(t *testing.T) {

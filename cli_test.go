@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"postOffice/internal/postman"
-	"postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 const (

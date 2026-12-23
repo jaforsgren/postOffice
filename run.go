@@ -10,11 +10,11 @@ import (
 	"strconv"
 	"syscall"
 
-	"postOffice/internal/engine"
-	internalhttp "postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/shell"
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/engine"
+	internalhttp "github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/shell"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 
 	"github.com/charmbracelet/x/term"
 )

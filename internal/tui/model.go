@@ -2,15 +2,16 @@ package tui
 
 import (
 	"context"
-	"postOffice/internal/engine"
-	"postOffice/internal/grpc"
-	"postOffice/internal/history"
-	"postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/script"
-	"postOffice/internal/suggest"
-	"postOffice/internal/workflow"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/engine"
+	"github.com/jaforsgren/postOffice/internal/grpc"
+	"github.com/jaforsgren/postOffice/internal/history"
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/suggest"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 
 	"github.com/charmbracelet/bubbles/textarea"
 	"github.com/charmbracelet/bubbles/textinput"

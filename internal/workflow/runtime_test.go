@@ -3,7 +3,7 @@ package workflow
 import (
 	"testing"
 
-	"postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 func TestTransformScript_stripsExportDefault(t *testing.T) {

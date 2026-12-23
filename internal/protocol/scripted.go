@@ -2,10 +2,11 @@ package protocol
 
 import (
 	"context"
-	"postOffice/internal/history"
-	"postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/script"
+
+	"github.com/jaforsgren/postOffice/internal/history"
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 // scriptedProtocol adapts an executor that runs scripts itself (HTTP, gRPC).

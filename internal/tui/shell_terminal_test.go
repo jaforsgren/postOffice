@@ -4,12 +4,13 @@ import (
 	"context"
 	"errors"
 	"os/exec"
-	"postOffice/internal/history"
-	"postOffice/internal/postman"
-	"postOffice/internal/workflow"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/history"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

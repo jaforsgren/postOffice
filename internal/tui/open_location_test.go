@@ -4,11 +4,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"postOffice/internal/history"
 	"strings"
 	"testing"
 
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/history"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 func writeTempCollectionFile(t *testing.T, name string) string {

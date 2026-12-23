@@ -4,11 +4,12 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
-	"postOffice/internal/postman"
-	"postOffice/internal/timing"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/timing"
 )
 
 func newTimingServer(handler http.HandlerFunc, useTLS bool) *httptest.Server {

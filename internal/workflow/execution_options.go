@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 const defaultIterationCount = 1

@@ -1,11 +1,12 @@
 package tui
 
 import (
-	"postOffice/internal/history"
-	internalhttp "postOffice/internal/http"
-	"postOffice/internal/postman"
 	"strings"
 	"testing"
+
+	"github.com/jaforsgren/postOffice/internal/history"
+	internalhttp "github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 // unreachableAMQPURL points at a port nothing listens on, so the publish fails fast.

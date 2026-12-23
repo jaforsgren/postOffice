@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"postOffice/internal/engine"
-	internalhttp "postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/engine"
+	internalhttp "github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 const (

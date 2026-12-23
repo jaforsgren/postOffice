@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"postOffice/internal/postman"
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 )
 
 // Postman's export suffixes, dropped from a file name to get the name it can

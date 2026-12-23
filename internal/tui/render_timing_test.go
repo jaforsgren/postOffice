@@ -2,11 +2,12 @@ package tui
 
 import (
 	"errors"
-	"postOffice/internal/http"
-	"postOffice/internal/timing"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/timing"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

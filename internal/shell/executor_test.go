@@ -6,10 +6,11 @@ import (
 	nethttp "net/http"
 	"os"
 	"path/filepath"
-	"postOffice/internal/postman"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 const promptScript = `read -r -p "Continue? [y/n] " answer

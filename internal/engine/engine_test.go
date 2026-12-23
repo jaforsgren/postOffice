@@ -3,12 +3,13 @@ package engine
 import (
 	"context"
 	"errors"
-	"postOffice/internal/history"
-	"postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/protocol"
-	"postOffice/internal/script"
 	"testing"
+
+	"github.com/jaforsgren/postOffice/internal/history"
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/protocol"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 const (

@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"postOffice/internal/logger"
 	"slices"
 	"strings"
+
+	"github.com/jaforsgren/postOffice/internal/logger"
 
 	"gopkg.in/yaml.v3"
 )

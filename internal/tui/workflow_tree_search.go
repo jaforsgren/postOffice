@@ -3,7 +3,7 @@ package tui
 import (
 	"strings"
 
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 )
 
 // matchesWorkflowTreeQuery reports whether row itself matches the search: a

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 const (

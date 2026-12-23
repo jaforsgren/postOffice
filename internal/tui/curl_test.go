@@ -1,10 +1,11 @@
 package tui
 
 import (
-	"postOffice/internal/history"
-	"postOffice/internal/postman"
 	"strings"
 	"testing"
+
+	"github.com/jaforsgren/postOffice/internal/history"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 func TestParseCurlToItem_SimpleGet(t *testing.T) {

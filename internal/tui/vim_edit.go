@@ -12,9 +12,9 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"postOffice/internal/dependency"
-	"postOffice/internal/postman"
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/dependency"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 )
 
 // editorBin returns the editor to use: $VISUAL → $EDITOR → nvim → vim.

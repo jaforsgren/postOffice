@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 )
 
 func ctrlC() tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyCtrlC} }

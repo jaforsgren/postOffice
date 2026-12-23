@@ -3,12 +3,13 @@ package workflow
 import (
 	"context"
 	"encoding/json"
-	"postOffice/internal/engine"
-	"postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/script"
 	"strings"
 	"testing"
+
+	"github.com/jaforsgren/postOffice/internal/engine"
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 func runnerFor(collection *postman.Collection) *Runner {

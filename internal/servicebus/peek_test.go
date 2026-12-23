@@ -6,10 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"postOffice/internal/postman"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
 
 	"github.com/Azure/azure-sdk-for-go/sdk/messaging/azservicebus"
 )

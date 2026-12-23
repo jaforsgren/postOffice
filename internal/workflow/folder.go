@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode"
 
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 // MaxFolderRunRequests stops a folder run whose pm.execution.setNextRequest

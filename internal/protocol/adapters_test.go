@@ -3,11 +3,12 @@ package protocol
 import (
 	"context"
 	"errors"
-	"postOffice/internal/history"
-	"postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/script"
 	"testing"
+
+	"github.com/jaforsgren/postOffice/internal/history"
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 const (

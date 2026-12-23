@@ -10,10 +10,10 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"postOffice/internal/dependency"
-	internalhttp "postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/dependency"
+	internalhttp "github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 const (

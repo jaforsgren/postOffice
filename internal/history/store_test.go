@@ -4,10 +4,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"postOffice/internal/postman"
 	"reflect"
 	"testing"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 func newEntry(name string) Entry {

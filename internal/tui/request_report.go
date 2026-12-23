@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"postOffice/internal/http"
-	"postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 // requestReportFilePattern gives the temp file a .md extension so the editor

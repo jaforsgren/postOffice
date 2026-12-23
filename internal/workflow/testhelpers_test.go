@@ -1,6 +1,6 @@
 package workflow
 
-import "postOffice/internal/postman"
+import "github.com/jaforsgren/postOffice/internal/postman"
 
 func buildTestCollection() *postman.Collection {
 	return &postman.Collection{

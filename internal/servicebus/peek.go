@@ -6,12 +6,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"postOffice/internal/http"
-	"postOffice/internal/postman"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
 
 	"github.com/Azure/azure-sdk-for-go/sdk/messaging/azservicebus"
 )

@@ -4,7 +4,8 @@ import (
 	"context"
 	"os"
 	"os/exec"
-	"postOffice/internal/shell"
+
+	"github.com/jaforsgren/postOffice/internal/shell"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

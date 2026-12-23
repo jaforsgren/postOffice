@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"slices"
 
-	"postOffice/internal/logger"
-	"postOffice/internal/postman"
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/logger"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

@@ -4,13 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"postOffice/internal/history"
-	internalhttp "postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/textdiff"
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/history"
+	internalhttp "github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/textdiff"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"

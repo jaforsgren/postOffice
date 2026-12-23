@@ -3,9 +3,10 @@ package http
 import (
 	"crypto/tls"
 	"net/http/httptrace"
-	"postOffice/internal/timing"
 	"sync"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/timing"
 )
 
 const (

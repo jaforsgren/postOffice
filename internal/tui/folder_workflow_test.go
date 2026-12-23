@@ -4,12 +4,13 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"postOffice/internal/history"
 	"strings"
 	"testing"
 
-	"postOffice/internal/postman"
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/history"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"

@@ -10,8 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"postOffice/internal/postman"
-	"postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 func prerequest(lines ...string) postman.Event {

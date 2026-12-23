@@ -1,9 +1,10 @@
 package tui
 
 import (
-	"postOffice/internal/history"
 	"strings"
 	"testing"
+
+	"github.com/jaforsgren/postOffice/internal/history"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

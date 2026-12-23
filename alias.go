@@ -3,9 +3,10 @@ package main
 import (
 	"fmt"
 	"io"
-	"postOffice/internal/alias"
 	"sort"
 	"strings"
+
+	"github.com/jaforsgren/postOffice/internal/alias"
 )
 
 var aliasCommand = &cliCommand{

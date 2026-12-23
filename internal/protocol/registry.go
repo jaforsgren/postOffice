@@ -2,13 +2,14 @@ package protocol
 
 import (
 	"fmt"
-	"postOffice/internal/amqp"
-	"postOffice/internal/grpc"
-	"postOffice/internal/history"
-	"postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/servicebus"
-	"postOffice/internal/shell"
+
+	"github.com/jaforsgren/postOffice/internal/amqp"
+	"github.com/jaforsgren/postOffice/internal/grpc"
+	"github.com/jaforsgren/postOffice/internal/history"
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/servicebus"
+	"github.com/jaforsgren/postOffice/internal/shell"
 )
 
 // Registry picks the Protocol that sends a request.

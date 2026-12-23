@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"postOffice/internal/dependency"
-	"postOffice/internal/history"
-	internalhttp "postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/dependency"
+	"github.com/jaforsgren/postOffice/internal/history"
+	internalhttp "github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"

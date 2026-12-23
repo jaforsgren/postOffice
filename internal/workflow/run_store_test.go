@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	internalhttp "postOffice/internal/http"
-	"postOffice/internal/script"
+	internalhttp "github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 func finishedRunState() ExecutionState {

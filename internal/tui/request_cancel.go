@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

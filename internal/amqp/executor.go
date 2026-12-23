@@ -4,11 +4,12 @@ import (
 	"context"
 	"fmt"
 	"net"
-	"postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/timing"
 	"strings"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/timing"
 
 	amqp "github.com/rabbitmq/amqp091-go"
 )

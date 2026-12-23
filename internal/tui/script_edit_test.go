@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"postOffice/internal/postman"
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 )
 
 // requestScriptsMsg is what the editor sends back for item's scripts, with

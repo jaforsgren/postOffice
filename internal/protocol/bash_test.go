@@ -2,10 +2,11 @@ package protocol
 
 import (
 	"context"
-	"postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/script"
 	"testing"
+
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 func TestBuiltinRegistry_BashRunsPreRequestAndTestScripts(t *testing.T) {

@@ -1,8 +1,9 @@
 package tui
 
 import (
-	"postOffice/internal/logger"
 	"strings"
+
+	"github.com/jaforsgren/postOffice/internal/logger"
 
 	"github.com/charmbracelet/lipgloss"
 )

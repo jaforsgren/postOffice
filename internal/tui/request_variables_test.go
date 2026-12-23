@@ -4,12 +4,13 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"postOffice/internal/history"
 	"strings"
 	"testing"
 
+	"github.com/jaforsgren/postOffice/internal/history"
+
 	tea "github.com/charmbracelet/bubbletea"
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 const variablesRequestName = "Get Claim"

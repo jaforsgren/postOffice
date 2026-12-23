@@ -3,9 +3,10 @@ package amqp
 import (
 	"context"
 	"net"
-	"postOffice/internal/postman"
 	"testing"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 func phaseNames(t *testing.T, req *postman.Request) []string {

@@ -8,11 +8,12 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptrace"
-	"postOffice/internal/postman"
-	"postOffice/internal/script"
-	"postOffice/internal/timing"
 	"strings"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/timing"
 )
 
 const (

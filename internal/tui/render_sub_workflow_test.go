@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 )
 
 func subWorkflowRunState() workflow.ExecutionState {

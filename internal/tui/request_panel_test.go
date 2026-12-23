@@ -6,7 +6,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
-	"postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/http"
 )
 
 func panelContent(m Model) string {

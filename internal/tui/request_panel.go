@@ -3,7 +3,7 @@ package tui
 import (
 	"strings"
 
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 const (

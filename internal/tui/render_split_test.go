@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"postOffice/internal/http"
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"

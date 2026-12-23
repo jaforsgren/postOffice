@@ -1,8 +1,9 @@
 package script
 
 import (
-	"postOffice/internal/postman"
 	"testing"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 func TestDecodeBase64(t *testing.T) {

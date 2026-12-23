@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 const pngFileContent = "\x89PNG fake"

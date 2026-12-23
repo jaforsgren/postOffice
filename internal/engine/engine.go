@@ -6,12 +6,13 @@ package engine
 import (
 	"context"
 	"errors"
-	"postOffice/internal/history"
-	"postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/protocol"
-	"postOffice/internal/script"
-	"postOffice/internal/shell"
+
+	"github.com/jaforsgren/postOffice/internal/history"
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/protocol"
+	"github.com/jaforsgren/postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/shell"
 )
 
 // Engine sends requests through the protocol a registry picks for them.

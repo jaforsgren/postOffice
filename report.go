@@ -7,7 +7,7 @@ import (
 	"io"
 	"strings"
 
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 )
 
 // outputFormat selects how a run is reported.

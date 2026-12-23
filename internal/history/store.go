@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"postOffice/internal/logger"
 	"slices"
+
+	"github.com/jaforsgren/postOffice/internal/logger"
 )
 
 const (

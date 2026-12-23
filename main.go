@@ -4,11 +4,12 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"postOffice/internal/history"
-	"postOffice/internal/logger"
-	"postOffice/internal/postman"
-	"postOffice/internal/tui"
-	"postOffice/internal/workflow"
+
+	"github.com/jaforsgren/postOffice/internal/history"
+	"github.com/jaforsgren/postOffice/internal/logger"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/tui"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

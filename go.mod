@@ -1,4 +1,4 @@
-module postOffice
+module github.com/jaforsgren/postOffice
 
 go 1.25.1
 

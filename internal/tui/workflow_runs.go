@@ -2,9 +2,10 @@ package tui
 
 import (
 	"fmt"
-	"postOffice/internal/workflow"
 	"strings"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/workflow"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

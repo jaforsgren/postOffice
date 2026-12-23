@@ -5,8 +5,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"postOffice/internal/postman"
 	"testing"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 func TestAliasAdd_UnknownCommand(t *testing.T) {

@@ -2,8 +2,9 @@ package tui
 
 import (
 	"fmt"
-	"postOffice/internal/workflow"
 	"strings"
+
+	"github.com/jaforsgren/postOffice/internal/workflow"
 )
 
 // stepTally counts how a workflow's or folder step's own steps fared in its

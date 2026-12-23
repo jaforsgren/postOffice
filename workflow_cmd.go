@@ -9,8 +9,8 @@ import (
 	"slices"
 	"strings"
 
-	"postOffice/internal/postman"
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 )
 
 const (

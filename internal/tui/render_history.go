@@ -2,8 +2,9 @@ package tui
 
 import (
 	"fmt"
-	"postOffice/internal/history"
 	"strings"
+
+	"github.com/jaforsgren/postOffice/internal/history"
 
 	"github.com/charmbracelet/lipgloss"
 )

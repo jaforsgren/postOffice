@@ -1,8 +1,9 @@
 package history
 
 import (
-	"postOffice/internal/postman"
 	"sort"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 // ResponseSize returns the response body size in bytes.

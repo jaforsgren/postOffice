@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
-	"postOffice/internal/dependency"
+	"github.com/jaforsgren/postOffice/internal/dependency"
 )
 
 const (

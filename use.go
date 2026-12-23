@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 var (

@@ -1,8 +1,9 @@
 package tui
 
 import (
-	"postOffice/internal/postman"
 	"strings"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
 
 	"github.com/charmbracelet/lipgloss"
 )

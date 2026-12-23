@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 func logsOf(state ExecutionState, stepID string) []string {

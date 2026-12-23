@@ -3,12 +3,13 @@ package tui
 import (
 	"context"
 	"fmt"
-	"postOffice/internal/engine"
-	"postOffice/internal/postman"
-	"postOffice/internal/script"
-	"postOffice/internal/servicebus"
 	"slices"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/engine"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/servicebus"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

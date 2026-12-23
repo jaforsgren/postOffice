@@ -12,9 +12,9 @@ import (
 	"syscall"
 	"time"
 
-	"postOffice/internal/postman"
-	"postOffice/internal/servicebus"
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/servicebus"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 )
 
 const watchTimeLayout = "15:04:05"

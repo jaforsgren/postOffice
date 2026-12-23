@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 	"github.com/muesli/termenv"
-	"postOffice/internal/workflow"
 )
 
 func streamState(statuses ...string) workflow.ExecutionState {

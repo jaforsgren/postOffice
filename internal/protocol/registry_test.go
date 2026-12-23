@@ -2,10 +2,11 @@ package protocol
 
 import (
 	"errors"
-	"postOffice/internal/history"
-	"postOffice/internal/http"
-	"postOffice/internal/postman"
 	"testing"
+
+	"github.com/jaforsgren/postOffice/internal/history"
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 func requestItem(method, rawURL string) *postman.Item {

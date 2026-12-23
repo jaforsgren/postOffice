@@ -9,12 +9,13 @@ import (
 	nethttp "net/http"
 	"os"
 	"os/exec"
-	"postOffice/internal/http"
-	"postOffice/internal/postman"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 const (

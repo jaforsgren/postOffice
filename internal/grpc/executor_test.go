@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"postOffice/internal/postman"
-	"postOffice/internal/timing"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/timing"
 )
 
 const testCallTimeout = 5 * time.Second

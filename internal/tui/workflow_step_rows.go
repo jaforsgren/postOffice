@@ -4,7 +4,7 @@ import (
 	"errors"
 	"slices"
 
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 )
 
 var errNoWorkflowStepSelected = errors.New("no step selected")

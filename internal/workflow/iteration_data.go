@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 const (

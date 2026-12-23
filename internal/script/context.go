@@ -3,7 +3,7 @@ package script
 import (
 	"slices"
 
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 // Phase names the Postman event a script listens to.

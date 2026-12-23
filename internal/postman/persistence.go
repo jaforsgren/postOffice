@@ -4,7 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"postOffice/internal/logger"
+
+	"github.com/jaforsgren/postOffice/internal/logger"
 )
 
 const configFileName = ".postoffice_collections.json"

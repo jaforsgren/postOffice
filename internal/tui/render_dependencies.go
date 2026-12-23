@@ -1,8 +1,9 @@
 package tui
 
 import (
-	"postOffice/internal/dependency"
 	"strings"
+
+	"github.com/jaforsgren/postOffice/internal/dependency"
 
 	"github.com/charmbracelet/lipgloss"
 )

@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"postOffice/internal/engine"
-	internalhttp "postOffice/internal/http"
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/engine"
+	internalhttp "github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 func folder(name string, items ...postman.Item) postman.Item {

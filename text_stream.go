@@ -4,7 +4,7 @@ import (
 	"io"
 
 	"github.com/charmbracelet/lipgloss"
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 )
 
 const (

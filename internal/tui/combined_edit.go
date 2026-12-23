@@ -3,7 +3,7 @@ package tui
 import (
 	"slices"
 
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 const combinedRootEditMessage = "Open a collection first: the combined view's top level holds one folder per collection"

@@ -4,9 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"postOffice/internal/http"
 	"slices"
 	"strings"
+
+	"github.com/jaforsgren/postOffice/internal/http"
 
 	"github.com/charmbracelet/lipgloss"
 )

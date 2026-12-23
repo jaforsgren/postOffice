@@ -1,9 +1,10 @@
 package script
 
 import (
-	"postOffice/internal/postman"
 	"testing"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 func TestNewRuntime(t *testing.T) {

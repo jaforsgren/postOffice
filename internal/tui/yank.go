@@ -12,8 +12,8 @@ import (
 	"github.com/atotto/clipboard"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
-	"postOffice/internal/http"
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 // yankPrefixKey starts a vim-style two-key yank: the next key picks what is copied.

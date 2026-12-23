@@ -4,8 +4,8 @@ import (
 	"errors"
 	"slices"
 
-	"postOffice/internal/postman"
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 )
 
 var errCombinedWorkflowScope = errors.New("move the cursor onto a collection first: in the combined view workflows belong to one collection")

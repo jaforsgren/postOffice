@@ -2,10 +2,11 @@ package tui
 
 import (
 	"fmt"
-	"postOffice/internal/http"
-	"postOffice/internal/postman"
 	"strings"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"

@@ -2,9 +2,10 @@ package tui
 
 import (
 	"fmt"
-	"postOffice/internal/http"
-	"postOffice/internal/workflow"
 	"strings"
+
+	"github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 
 	"github.com/charmbracelet/lipgloss"
 )

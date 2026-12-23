@@ -7,8 +7,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"postOffice/internal/logger"
 	"strings"
+
+	"github.com/jaforsgren/postOffice/internal/logger"
 
 	"gopkg.in/yaml.v3"
 )

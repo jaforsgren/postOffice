@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"postOffice/internal/postman"
-	"postOffice/internal/servicebus"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/servicebus"
 )
 
 const (

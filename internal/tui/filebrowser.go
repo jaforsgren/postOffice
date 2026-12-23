@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"postOffice/internal/postman"
 	"sort"
 	"strings"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
 
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"

@@ -3,7 +3,7 @@ package tui
 import (
 	"testing"
 
-	"postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/http"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"time"
 
+	httpexec "github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/script"
 	"google.golang.org/grpc/status"
-	httpexec "postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/script"
 )
 
 const (

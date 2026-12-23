@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 const fallbackFileContentType = "application/octet-stream"

@@ -3,7 +3,7 @@ package script
 import (
 	"testing"
 
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 func TestPmInfo_IterationDefaultsToASinglePass(t *testing.T) {

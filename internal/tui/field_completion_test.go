@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"postOffice/internal/history"
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/history"
+	"github.com/jaforsgren/postOffice/internal/postman"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"

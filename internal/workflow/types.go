@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	internalhttp "postOffice/internal/http"
-	"postOffice/internal/script"
+	internalhttp "github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 // Workflow is a single YAML file describing execution steps and inline JavaScript.

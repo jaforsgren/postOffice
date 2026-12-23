@@ -6,7 +6,7 @@ import (
 	"sort"
 
 	"github.com/dop251/goja"
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 const (

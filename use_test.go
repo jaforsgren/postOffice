@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 func selectedFixture(t *testing.T) fixture {

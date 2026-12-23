@@ -4,15 +4,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"postOffice/internal/postman"
-	"postOffice/internal/servicebus"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/servicebus"
+
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
-	internalhttp "postOffice/internal/http"
+	internalhttp "github.com/jaforsgren/postOffice/internal/http"
 )
 
 const (

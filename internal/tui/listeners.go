@@ -4,11 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"postOffice/internal/postman"
-	"postOffice/internal/servicebus"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/servicebus"
 
 	"github.com/atotto/clipboard"
 	tea "github.com/charmbracelet/bubbletea"

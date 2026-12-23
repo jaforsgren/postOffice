@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"postOffice/internal/workflow"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 )
 
 const (

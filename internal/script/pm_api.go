@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/dop251/goja"
+	"github.com/jaforsgren/postOffice/internal/postman"
 	"github.com/tidwall/gjson"
-	"postOffice/internal/postman"
 )
 
 const (

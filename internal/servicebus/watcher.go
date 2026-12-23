@@ -3,8 +3,9 @@ package servicebus
 import (
 	"context"
 	"fmt"
-	"postOffice/internal/postman"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
 
 	"github.com/Azure/azure-sdk-for-go/sdk/messaging/azservicebus"
 )

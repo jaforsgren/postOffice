@@ -1,6 +1,6 @@
 package history
 
-import "postOffice/internal/postman"
+import "github.com/jaforsgren/postOffice/internal/postman"
 
 // Protocol identifies which executor a history entry must be replayed with.
 type Protocol string

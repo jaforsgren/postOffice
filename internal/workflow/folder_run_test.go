@@ -9,10 +9,10 @@ import (
 	"sync"
 	"testing"
 
-	"postOffice/internal/engine"
-	internalhttp "postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/engine"
+	internalhttp "github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 // recordingServer answers 200 to everything and records the request paths, in order.

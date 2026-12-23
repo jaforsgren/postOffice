@@ -6,10 +6,11 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"postOffice/internal/logger"
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/jaforsgren/postOffice/internal/logger"
 )
 
 type Parser struct {

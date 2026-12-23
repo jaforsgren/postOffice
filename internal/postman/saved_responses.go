@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"postOffice/internal/logger"
 	"time"
+
+	"github.com/jaforsgren/postOffice/internal/logger"
 )
 
 const savedResponsesFileName = ".postoffice_saved_responses.json"

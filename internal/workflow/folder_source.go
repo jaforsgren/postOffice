@@ -3,7 +3,7 @@ package workflow
 import (
 	"errors"
 
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 // ErrNoCollection is returned when a run needs the collection but has none.

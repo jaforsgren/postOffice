@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"postOffice/internal/logger"
 
-	internalhttp "postOffice/internal/http"
-	"postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/logger"
+
+	internalhttp "github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/script"
 )
 
 const (

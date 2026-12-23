@@ -1,11 +1,12 @@
 package tui
 
 import (
-	"postOffice/internal/history"
 	"slices"
 	"testing"
 
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/history"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 // simulateRelaunch mimics what main.go does on startup: a fresh Parser loads

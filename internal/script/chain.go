@@ -1,7 +1,7 @@
 package script
 
 import (
-	"postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
 // RequestPath is the "folder/sub/request" path that identifies a request

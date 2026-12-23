@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"postOffice/internal/history"
-	internalhttp "postOffice/internal/http"
-	"postOffice/internal/postman"
-	"postOffice/internal/protocol"
-	"postOffice/internal/textdiff"
+	"github.com/jaforsgren/postOffice/internal/history"
+	internalhttp "github.com/jaforsgren/postOffice/internal/http"
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/protocol"
+	"github.com/jaforsgren/postOffice/internal/textdiff"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
