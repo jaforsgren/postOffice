@@ -16,23 +16,11 @@ import (
 	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
-// yankPrefixKey starts a vim-style two-key yank: the next key picks what is copied.
-const yankPrefixKey = "y"
-
 const (
 	yankAllKey     = "a"
 	yankBodyKey    = "b"
 	yankRequestKey = "r"
 	yankURLKey     = "y"
-)
-
-// The open keys mean the same in postOffice, cmdban and LGTMFaster:
-// keyOpenEditor edits the selected file in the editor and writes it back,
-// keyOpenReadOnly opens a read-only report (request info and response, or a
-// workflow run) in the editor.
-const (
-	keyOpenEditor   = "ctrl+g"
-	keyOpenReadOnly = "o"
 )
 
 const yankPendingMessage = "yank: a request+response · b body · r curl/grpcurl · y url"
@@ -193,24 +181,15 @@ func (t yankTarget) yankText(key string) (string, string, error) {
 		}
 		return t.exchangeReport(), "request and response", nil
 	}
-	return "", "", fmt.Errorf("unknown yank %q (%s)", yankPrefixKey+key, yankPendingMessage)
+	return "", "", fmt.Errorf("unknown yank %q (%s)", keyYank+key, yankPendingMessage)
 }
 
+// handleYankPrefixKey starts a vim-style two-key yank: the next key picks what is copied, esc
+// cancels.
 func handleYankPrefixKey(m Model) (Model, tea.Cmd) {
-	m.pendingYank = true
+	m.pendingPrefix = keyYank
 	m.statusMessage = yankPendingMessage
 	return m, nil
-}
-
-// handleYankKey completes a yank started by yankPrefixKey; esc cancels it.
-func (m Model) handleYankKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	m.pendingYank = false
-	key := msg.String()
-	if key == "esc" {
-		m.statusMessage = ""
-		return m, nil
-	}
-	return m.yank(key), nil
 }
 
 func (m Model) yank(key string) Model {

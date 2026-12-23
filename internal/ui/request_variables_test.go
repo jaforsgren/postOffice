@@ -17,15 +17,20 @@ const variablesRequestName = "Get Claim"
 
 func writeJSONFile(t *testing.T, name string, value any) string {
 	t.Helper()
+	path := filepath.Join(t.TempDir(), name)
+	writeJSONFileAt(t, path, value)
+	return path
+}
+
+func writeJSONFileAt(t *testing.T, path string, value any) {
+	t.Helper()
 	data, err := json.Marshal(value)
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(t.TempDir(), name)
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	return path
 }
 
 // requestVariablesModel has a request using {{persona_id}} from the

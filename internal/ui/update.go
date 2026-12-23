@@ -95,7 +95,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.Replayed && m.mode == ViewHistory {
 			m.previousMode = ViewHistory
 			m.mode = ViewResponse
-			m.scrollOffset = 0
 		}
 
 		if m.mode == ViewResponse {
@@ -198,6 +197,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m = m.applyVimBulkEdit(msg)
 		return m, nil
 
+	case configEditFinishedMsg:
+		return m.applyConfigEdit(msg), nil
+
 	case VimCollectionEditCompleteMsg:
 		m = m.applyVimCollectionEdit(msg)
 		return m, nil
@@ -216,14 +218,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m Model) handleKeyMsg(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
-	if msg.String() == quitKey {
+	if msg.String() == keyInterrupt {
 		return handleQuitKey(m)
 	}
 	if m.isInInputMode() {
 		return m.handleInputModeKey(msg)
 	}
-	if m.pendingYank {
-		return m.handleYankKey(msg)
+	if m.pendingPrefix != "" {
+		return m.handlePrefixKey(msg)
 	}
 	if m.mode == ViewRequests && m.splitViewActive && m.splitFocus != splitPaneNone {
 		focused, cmd, handled := m.handleSplitFocusKeys(msg)
@@ -242,7 +244,7 @@ func (m Model) handleKeyMsg(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.handleEditModeKeys(msg)
 	}
 
-	if m.mode == ViewResponse || m.mode == ViewInfo || m.mode == ViewJSON || m.mode == ViewHelp || m.mode == ViewHistoryDiff || m.mode == ViewListenerMessage {
+	if m.mode == ViewResponse || m.mode == ViewInfo || m.mode == ViewJSON || m.mode == ViewLog || m.mode == ViewHelp || m.mode == ViewHistoryDiff || m.mode == ViewListenerMessage {
 		key := msg.String()
 		if key == "esc" || key == "h" || key == "backspace" || key == "q" {
 			return m.handleNormalMode(msg)
@@ -297,9 +299,6 @@ const runKey = "ctrl+e"
 
 // reflectKey (re)loads a gRPC server's services through reflection.
 const reflectKey = "ctrl+f"
-
-// quitKey quits from every view, including text inputs and prompts.
-const quitKey = "ctrl+c"
 
 const saveResponseKey = "s"
 
@@ -846,7 +845,6 @@ func (m Model) handleSelection() Model {
 			if merged != nil {
 				m.environment = merged
 				m.mergedEnvironmentActive = true
-				m.scrollOffset = 0
 				m.envVarCursor = 0
 				m.previousMode = m.mode
 				m.mode = ViewInfo
@@ -862,7 +860,6 @@ func (m Model) handleSelection() Model {
 			if exists {
 				m.environment = environment
 				m.mergedEnvironmentActive = false
-				m.scrollOffset = 0
 				m.envVarCursor = 0
 				m.previousMode = m.mode
 				m.mode = ViewInfo
@@ -1326,7 +1323,6 @@ func (m Model) enterEditMode(item postman.Item, folderPath []string) Model {
 	m.editItemPath = append([]string{}, folderPath...)
 	m.previousMode = m.mode
 	m.mode = ViewEdit
-	m.scrollOffset = 0
 
 	// Load stored path params for this item, or initialize empty
 	itemID := m.requestItemID(folderPath, item.Name)
@@ -1761,7 +1757,6 @@ func (m Model) enterNewItemEditMode(requestType string) Model {
 	m.editIsNewItem = true
 	m.previousMode = ViewRequests
 	m.mode = ViewEdit
-	m.scrollOffset = 0
 	m.pathParams = make(map[string]string)
 	m = m.startFieldCompletion()
 
@@ -2070,7 +2065,6 @@ func (m Model) showChangeDiff(itemID string) Model {
 
 	m.previousMode = ViewChanges
 	m.mode = ViewInfo
-	m.scrollOffset = 0
 	m.currentInfoItem = &postman.Item{
 		Name:    "Diff: " + requestName,
 		Request: modifiedReq,
@@ -2601,7 +2595,6 @@ func (m Model) showWorkflowStepInfo() (Model, tea.Cmd) {
 	}
 
 	m.currentInfoItem = item
-	m.scrollOffset = 0
 	m.previousMode = ViewWorkflows
 	m.mode = ViewInfo
 
@@ -2657,7 +2650,6 @@ func (m Model) showWorkflowStepResponse() (Model, tea.Cmd) {
 	}
 	m.lastExecutedItemID = m.workflowStepItemID(step.Request)
 	m.responsePanelItem = nil
-	m.scrollOffset = 0
 	m.previousMode = ViewWorkflows
 	m.mode = ViewResponse
 

@@ -183,4 +183,3 @@ func prettyBodyLines(body string) []string {
 	}
 	return strings.Split(body, "\n")
 }
-

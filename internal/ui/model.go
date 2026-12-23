@@ -125,7 +125,6 @@ type Model struct {
 	lastTestResult    *script.TestResult
 	currentInfoItem   *postman.Item
 	jsonContent       string
-	scrollOffset      int
 	searchMode        bool
 	searchInput       textinput.Model
 	searchActive      bool
@@ -169,7 +168,8 @@ type Model struct {
 	fieldValueIndex *suggest.Index
 
 	editIsNewItem bool
-	pendingYank   bool
+	// pendingPrefix is the first key of a two-key sequence (keyYank, keyTop), or empty.
+	pendingPrefix string
 	// responsePanelItem is the request the Response view was opened on with
 	// i, whose definition it shows above the exchange; nil otherwise.
 	responsePanelItem *postman.Item

@@ -104,7 +104,7 @@ func listenerLine(active *listener) string {
 func (m Model) listenerFilterLine() string {
 	var parts []string
 	if m.listenedMessagesAbove > 0 {
-		parts = append(parts, watchingStyle.Render(fmt.Sprintf(newAboveIndicator, m.listenedMessagesAbove, goTopKey)))
+		parts = append(parts, watchingStyle.Render(fmt.Sprintf(newAboveIndicator, m.listenedMessagesAbove, keyTop)))
 	}
 	if m.listenersPaused {
 		parts = append(parts, watchingStyle.Render(fmt.Sprintf(pausedIndicator, len(m.heldListenedMessages), pauseListenersKey)))

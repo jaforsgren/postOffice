@@ -2,12 +2,10 @@ package ui
 
 import tea "github.com/charmbracelet/bubbletea"
 
-const toggleTopBarKey = "T"
-
 func handleToggleTopBarKey(m Model) (Model, tea.Cmd) {
 	m.topBarHidden = !m.topBarHidden
 	if m.topBarHidden {
-		m.statusMessage = "Top bar hidden (" + toggleTopBarKey + " to show)"
+		m.statusMessage = "Top bar hidden (" + keyToggleTopBar + " to show)"
 	} else {
 		m.statusMessage = "Top bar shown"
 	}

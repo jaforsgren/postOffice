@@ -70,7 +70,7 @@ func TestLayout_OverflowingViewsFillTheTerminalExactly(t *testing.T) {
 			t.Errorf("%s with top bar: view is %d lines, want %d", name, got, m.height)
 		}
 
-		m, _ = pressKey(m, runes(toggleTopBarKey))
+		m, _ = pressKey(m, runes(keyToggleTopBar))
 		if got := lipgloss.Height(m.View()); got != m.height {
 			t.Errorf("%s without top bar: view is %d lines, want %d", name, got, m.height)
 		}

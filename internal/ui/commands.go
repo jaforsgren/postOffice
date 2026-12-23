@@ -199,7 +199,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Quit application",
 			ShortHelp:   ":q",
 			Handler:     handleQuitCommand,
-			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewResponse, ViewInfo, ViewEnvironments, ViewVariables, ViewEdit, ViewWorkflows, ViewWorkflowRun},
+			AvailableIn: commandModeStates,
 		},
 		{
 			Name:        "help",
@@ -207,7 +207,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Show help",
 			ShortHelp:   ":h",
 			Handler:     handleHelpCommand,
-			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewResponse, ViewInfo, ViewEnvironments, ViewVariables, ViewEdit},
+			AvailableIn: commandModeStates,
 		},
 		{
 			Name:        "debug",
@@ -223,7 +223,15 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Show session logs",
 			ShortHelp:   ":logs",
 			Handler:     handleLogsCommand,
-			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewResponse, ViewInfo, ViewJSON},
+			AvailableIn: commandModeStates,
+		},
+		{
+			Name:        "config",
+			Aliases:     []string{"conf"},
+			Description: "Edit the main config (loaded collections and environments) in the editor; reloads on exit",
+			ShortHelp:   ":config",
+			Handler:     handleConfigCommand,
+			AvailableIn: commandModeStates,
 		},
 		{
 			Name:        "runopts",
@@ -286,64 +294,64 @@ func (cr *CommandRegistry) registerCommands() {
 func (cr *CommandRegistry) registerKeyBindings() {
 	cr.keyBindings = []*KeyBinding{
 		{
-			Keys:        []string{"q"},
+			Keys:        []string{keyQuit},
 			Description: "quit",
-			ShortHelp:   "q",
+			ShortHelp:   keyQuit,
 			Handler:     handleQuitKey,
 			AvailableIn: []ViewState{ViewCollections},
 			Navigation:  true,
 		},
 		{
-			Keys:        []string{"q"},
+			Keys:        []string{keyQuit},
 			Description: "back",
-			ShortHelp:   "q",
+			ShortHelp:   keyQuit,
 			Handler:     handleBackOutKey,
 			AvailableIn: []ViewState{ViewRequests, ViewEnvironments, ViewVariables},
 			Navigation:  true,
 		},
 		{
-			Keys:        []string{"ctrl+v"},
+			Keys:        []string{keyPasteCurl},
 			Description: "Paste curl as request",
-			ShortHelp:   "ctrl+v",
+			ShortHelp:   keyPasteCurl,
 			Handler:     handlePasteCurlKey,
 			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
-			Keys:        []string{"enter"},
+			Keys:        []string{keyEnter},
 			Description: "select",
-			ShortHelp:   "enter",
+			ShortHelp:   keyEnter,
 			Handler:     handleEnterKey,
 			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewResponse, ViewEnvironments, ViewChanges, ViewWorkflows, ViewSavedResponses},
 			Navigation:  true,
 		},
 		{
-			Keys:        []string{" "},
+			Keys:        []string{keySpace},
 			Description: "toggle active (merge several, enter shows them combined)",
-			ShortHelp:   "space",
+			ShortHelp:   spaceShortHelp,
 			Handler:     handleToggleActiveCollectionKey,
 			AvailableIn: []ViewState{ViewCollections},
 			Navigation:  true,
 		},
 		{
-			Keys:        []string{" "},
+			Keys:        []string{keySpace},
 			Description: "toggle active (merge several, enter shows them combined)",
-			ShortHelp:   "space",
+			ShortHelp:   spaceShortHelp,
 			Handler:     handleToggleActiveEnvironmentKey,
 			AvailableIn: []ViewState{ViewEnvironments},
 			Navigation:  true,
 		},
 		{
-			Keys:        []string{"enter"},
+			Keys:        []string{keyEnter},
 			Description: "replay",
-			ShortHelp:   "enter",
+			ShortHelp:   keyEnter,
 			Handler:     Model.replayHistoryEntry,
 			AvailableIn: []ViewState{ViewHistory},
 			Navigation:  true,
 		},
 		{
-			Keys:        []string{"enter"},
+			Keys:        []string{keyEnter},
 			Description: "inspect",
-			ShortHelp:   "enter",
+			ShortHelp:   keyEnter,
 			Handler:     Model.showListenedMessage,
 			AvailableIn: []ViewState{ViewListeners},
 			Navigation:  true,
@@ -474,7 +482,7 @@ func (cr *CommandRegistry) registerKeyBindings() {
 		{
 			Keys:        dependencyGraphRunKeys,
 			Description: "Run selected request after its stale prerequisites",
-			ShortHelp:   "enter",
+			ShortHelp:   keyEnter,
 			Handler:     Model.runDependencyGraphRequest,
 			AvailableIn: []ViewState{ViewDependencyGraph},
 		},
@@ -500,84 +508,84 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			AvailableIn: []ViewState{ViewResponse, ViewWorkflows, ViewWorkflowRun},
 		},
 		{
-			Keys:        []string{"R"},
+			Keys:        []string{keyRunWorkflow},
 			Description: "Run full workflow",
-			ShortHelp:   "R",
+			ShortHelp:   keyRunWorkflow,
 			Handler:     withSelectedWorkflow(handleRunFullWorkflowKey),
 			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
-			Keys:        []string{"i"},
+			Keys:        []string{keyInfo},
 			Description: "Info",
-			ShortHelp:   "i",
+			ShortHelp:   keyInfo,
 			Handler:     handleInfoKey,
 			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewChanges, ViewWorkflows},
 		},
 		{
-			Keys:        []string{"J"},
+			Keys:        []string{keyJSON},
 			Description: "View JSON",
-			ShortHelp:   "J",
+			ShortHelp:   keyJSON,
 			Handler:     handleJSONKey,
 			AvailableIn: []ViewState{ViewRequests, ViewEnvironments},
 		},
 		{
-			Keys:        []string{"/"},
+			Keys:        []string{keyFilter},
 			Description: "search",
-			ShortHelp:   "/",
+			ShortHelp:   keyFilter,
 			Handler:     handleSearchKey,
 			AvailableIn: searchableModes,
 			Navigation:  true,
 		},
 		{
-			Keys:        []string{"esc", "left", "backspace", "h"},
+			Keys:        []string{keyEsc, keyLeft, keyBackspace, keyBack},
 			Description: "back",
-			ShortHelp:   "esc",
+			ShortHelp:   keyEsc,
 			Handler:     handleBackKey,
 			AvailableIn: []ViewState{ViewResponse, ViewInfo, ViewJSON, ViewLog, ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewChanges, ViewWorkflows, ViewWorkflowRun, ViewSavedResponses, ViewHelp, ViewHistory, ViewHistoryDiff, ViewTiming, ViewDependencyGraph, ViewListeners, ViewListenerMessage},
 			Navigation:  true,
 		},
 		{
-			Keys:        []string{"q"},
+			Keys:        []string{keyQuit},
 			Description: "close",
-			ShortHelp:   "q",
+			ShortHelp:   keyQuit,
 			Handler:     handleBackKey,
 			AvailableIn: []ViewState{ViewHelp},
 			Navigation:  true,
 		},
 		{
-			Keys:        []string{"up", "k"},
+			Keys:        []string{keyUp, keyUpVim},
 			Description: "navigate",
-			ShortHelp:   "j/k",
+			ShortHelp:   keyDownVim + "/" + keyUpVim,
 			Handler:     handleUpKey,
-			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewInfo, ViewJSON, ViewLog, ViewResponse, ViewEnvironments, ViewVariables, ViewChanges, ViewWorkflows, ViewWorkflowRun, ViewSavedResponses, ViewHistory, ViewDependencyGraph, ViewListeners},
+			AvailableIn: motionStates,
 			Navigation:  true,
 		},
 		{
-			Keys:        []string{"down", "j"},
+			Keys:        []string{keyDown, keyDownVim},
 			Description: "navigate",
-			ShortHelp:   "j/k",
+			ShortHelp:   keyDownVim + "/" + keyUpVim,
 			Handler:     handleDownKey,
-			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewInfo, ViewJSON, ViewLog, ViewResponse, ViewEnvironments, ViewVariables, ViewChanges, ViewWorkflows, ViewWorkflowRun, ViewSavedResponses, ViewHistory, ViewDependencyGraph, ViewListeners},
+			AvailableIn: motionStates,
 			Navigation:  true,
 		},
 		{
-			Keys:        []string{"a"},
+			Keys:        []string{keyAdd},
 			Description: "Add step",
-			ShortHelp:   "a",
+			ShortHelp:   keyAdd,
 			Handler:     withSelectedWorkflow(handleAddWorkflowStepKey),
 			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
-			Keys:        []string{"e"},
+			Keys:        []string{keyEdit},
 			Description: "Edit step request",
-			ShortHelp:   "e",
+			ShortHelp:   keyEdit,
 			Handler:     withSelectedWorkflow(Model.editWorkflowStepRequest),
 			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
-			Keys:        []string{"E"},
+			Keys:        []string{keyEditScripts},
 			Description: "Edit step scripts",
-			ShortHelp:   "E",
+			ShortHelp:   keyEditScripts,
 			Handler:     withSelectedWorkflow(Model.openWorkflowStepScripts),
 			AvailableIn: []ViewState{ViewWorkflows},
 		},
@@ -613,68 +621,68 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
-			Keys:        []string{"ctrl+d"},
+			Keys:        []string{keyDelete},
 			Description: "Delete step",
-			ShortHelp:   "ctrl+d",
+			ShortHelp:   keyDelete,
 			Handler:     withSelectedWorkflow(handleDeleteWorkflowStepKey),
 			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
-			Keys:        []string{"a"},
+			Keys:        []string{keyAdd},
 			Description: "Add new request",
-			ShortHelp:   "a",
+			ShortHelp:   keyAdd,
 			Handler:     handleAddNewRequestKey,
 			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
-			Keys:        []string{"e"},
+			Keys:        []string{keyEdit},
 			Description: "Edit request",
-			ShortHelp:   "e",
+			ShortHelp:   keyEdit,
 			Handler:     handleEditRequestKey,
 			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
-			Keys:        []string{"d"},
+			Keys:        []string{keyDelete},
 			Description: "Delete request",
-			ShortHelp:   "d",
+			ShortHelp:   keyDelete,
 			Handler:     handleDeleteRequestKey,
 			AvailableIn: []ViewState{ViewRequests},
 			Repeatable:  true,
 		},
 		{
-			Keys:        []string{"D"},
+			Keys:        []string{keyDuplicate},
 			Description: "Duplicate request",
-			ShortHelp:   "D",
+			ShortHelp:   keyDuplicate,
 			Handler:     handleDuplicateKey,
 			AvailableIn: []ViewState{ViewRequests},
 			Repeatable:  true,
 		},
 		{
-			Keys:        []string{"E"},
+			Keys:        []string{keyEditScripts},
 			Description: "Edit scripts",
-			ShortHelp:   "E",
+			ShortHelp:   keyEditScripts,
 			Handler:     handleEditScriptKey,
 			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
-			Keys:        []string{"f"},
+			Keys:        []string{keyFavorite},
 			Description: "Toggle favorite",
-			ShortHelp:   "f",
+			ShortHelp:   keyFavorite,
 			Handler:     Model.toggleFavoriteAtCursor,
 			AvailableIn: []ViewState{ViewRequests},
 			Repeatable:  true,
 		},
 		{
-			Keys:        []string{"F"},
+			Keys:        []string{keyFavoritesOnly},
 			Description: "Favorites",
-			ShortHelp:   "F",
+			ShortHelp:   keyFavoritesOnly,
 			Handler:     handleFavoritesKey,
 			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
-			Keys:        []string{toggleSplitViewKey},
+			Keys:        []string{keyToggleSidePane},
 			Description: "Toggle split view",
-			ShortHelp:   toggleSplitViewKey,
+			ShortHelp:   keyToggleSidePane,
 			Handler:     handleToggleSplitViewKey,
 			AvailableIn: []ViewState{ViewRequests},
 		},
@@ -711,62 +719,96 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Available:   Model.isWorkflowPreviewOpen,
 		},
 		{
-			Keys:        []string{"d"},
+			Keys:        []string{keyDelete},
 			Description: "Discard selected",
-			ShortHelp:   "d",
+			ShortHelp:   keyDelete,
 			Handler:     handleDiscardSelectedKey,
 			AvailableIn: []ViewState{ViewChanges},
 		},
 		{
-			Keys:        []string{"ctrl+d"},
+			Keys:        []string{keyDiscardAll},
 			Description: "Discard all",
-			ShortHelp:   "ctrl+d",
+			ShortHelp:   keyDiscardAll,
 			Handler:     handleDiscardAllKey,
 			AvailableIn: []ViewState{ViewChanges},
 		},
 		{
-			Keys:        []string{"?"},
+			Keys:        []string{keyHelp},
 			Description: "help",
-			ShortHelp:   "?",
+			ShortHelp:   keyHelp,
 			Handler:     handleHelpKey,
-			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewWorkflows, ViewResponse, ViewInfo, ViewChanges, ViewHistory, ViewDependencyGraph, ViewListeners},
+			AvailableIn: helpKeyStates,
 			Navigation:  true,
 		},
 		{
-			Keys:        []string{"q"},
+			Keys:        []string{keyQuit},
 			Description: "close",
-			ShortHelp:   "q",
+			ShortHelp:   keyQuit,
 			Handler:     handleBackKey,
 			AvailableIn: []ViewState{ViewResponse, ViewInfo, ViewJSON, ViewLog, ViewSavedResponses, ViewHistory, ViewHistoryDiff, ViewTiming, ViewDependencyGraph, ViewListeners, ViewListenerMessage},
 			Navigation:  true,
 		},
 		{
-			Keys:        []string{goTopKey},
+			Keys:        []string{keyTop},
 			Description: "top/bottom",
-			ShortHelp:   "g/G",
-			Handler:     handleGoTopKey,
-			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewWorkflows, ViewListeners},
+			ShortHelp:   topShortHelp,
+			Handler:     handleTopPrefixKey,
+			AvailableIn: motionStates,
 			Navigation:  true,
 		},
 		{
-			Keys:        []string{"G"},
+			Keys:        []string{keyBottom},
 			Description: "top/bottom",
-			ShortHelp:   "g/G",
+			ShortHelp:   topShortHelp,
 			Handler:     handleGoBottomKey,
-			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewWorkflows, ViewListeners},
+			AvailableIn: motionStates,
 			Navigation:  true,
 		},
 		{
-			Keys:        []string{"r"},
+			Keys:        []string{keyNextMatch},
+			Description: "next/previous match",
+			ShortHelp:   matchShortHelp,
+			Handler:     handleNextMatchKey,
+			AvailableIn: []ViewState{ViewWorkflows},
+			Navigation:  true,
+			Available:   Model.hasWorkflowTreeQuery,
+		},
+		{
+			Keys:        []string{keyPrevMatch},
+			Description: "next/previous match",
+			ShortHelp:   matchShortHelp,
+			Handler:     handlePrevMatchKey,
+			AvailableIn: []ViewState{ViewWorkflows},
+			Navigation:  true,
+			Available:   Model.hasWorkflowTreeQuery,
+		},
+		{
+			Keys:        []string{keyHalfPageUp},
+			Description: "half page",
+			ShortHelp:   halfPageShortHelp,
+			Handler:     handleHalfPageUpKey,
+			AvailableIn: motionStates,
+			Navigation:  true,
+		},
+		{
+			Keys:        []string{keyHalfPageDown},
+			Description: "half page",
+			ShortHelp:   halfPageShortHelp,
+			Handler:     handleHalfPageDownKey,
+			AvailableIn: motionStates,
+			Navigation:  true,
+		},
+		{
+			Keys:        []string{keyRefresh},
 			Description: "Refresh",
-			ShortHelp:   "r",
+			ShortHelp:   keyRefresh,
 			Handler:     handleRefreshKey,
 			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments},
 		},
 		{
-			Keys:        []string{"H"},
+			Keys:        []string{keySavedResponse},
 			Description: "Saved response history",
-			ShortHelp:   "H",
+			ShortHelp:   keySavedResponse,
 			Handler:     handleSavedResponsesKey,
 			AvailableIn: []ViewState{ViewRequests},
 		},
@@ -823,9 +865,9 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			AvailableIn: []ViewState{ViewRequests, ViewResponse},
 		},
 		{
-			Keys:        []string{yankPrefixKey},
+			Keys:        []string{keyYank},
 			Description: "Yank: ya req+resp, yb body, yr curl, yy url",
-			ShortHelp:   yankPrefixKey,
+			ShortHelp:   keyYank,
 			Handler:     handleYankPrefixKey,
 			AvailableIn: []ViewState{ViewRequests, ViewResponse, ViewInfo},
 		},
@@ -851,9 +893,9 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			AvailableIn: []ViewState{ViewResponse, ViewTiming},
 		},
 		{
-			Keys:        []string{"d"},
+			Keys:        []string{keyDelete},
 			Description: "Delete saved response",
-			ShortHelp:   "d",
+			ShortHelp:   keyDelete,
 			Handler:     handleDeleteSavedResponseKey,
 			AvailableIn: []ViewState{ViewSavedResponses},
 		},
@@ -949,17 +991,17 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewResponse, ViewVariables, ViewWorkflows, ViewWorkflowRun},
 		},
 		{
-			Keys:        []string{":"},
+			Keys:        []string{keyCommandMode},
 			Description: "command",
-			ShortHelp:   ":",
+			ShortHelp:   keyCommandMode,
 			Handler:     handleCommandModeKey,
 			AvailableIn: commandModeStates,
 			Navigation:  true,
 		},
 		{
-			Keys:        []string{toggleTopBarKey},
+			Keys:        []string{keyToggleTopBar},
 			Description: "Toggle top bar",
-			ShortHelp:   toggleTopBarKey,
+			ShortHelp:   keyToggleTopBar,
 			Handler:     handleToggleTopBarKey,
 			AvailableIn: viewSwitchModes,
 		},
@@ -1261,7 +1303,7 @@ func handleChangesCommand(m Model, args []string) (Model, tea.Cmd) {
 		m.statusMessage = "No unsaved changes"
 		m.mode = m.previousMode
 	} else {
-		m.statusMessage = fmt.Sprintf("%d unsaved change(s) - <d> discard selected, <ctrl+d> discard all, <esc> close", len(m.items))
+		m.statusMessage = fmt.Sprintf("%d unsaved change(s) - <"+keyDelete+"> discard selected, <"+keyDiscardAll+"> discard all, <esc> close", len(m.items))
 	}
 
 	return m, nil
@@ -1301,7 +1343,6 @@ func handleDebugCommand(m Model, args []string) (Model, tea.Cmd) {
 func handleLogsCommand(m Model, args []string) (Model, tea.Cmd) {
 	m.previousMode = m.mode
 	m.mode = ViewLog
-	m.scrollOffset = 0
 	m.logsViewport.Width = m.width - viewportPadding
 	m.logsViewport.Height = m.mainWindowRows() - logsHeaderLines
 	m.statusMessage = "Showing session logs (j/k to scroll, esc to close)"
@@ -1334,7 +1375,6 @@ func handleEnterKey(m Model) (Model, tea.Cmd) {
 			m.lastTestResult = nil
 			m.viewingSavedResponse = true
 			m.responsePanelItem = nil
-			m.scrollOffset = 0
 			m.configureViewport(&m.responseViewport, strings.Join(m.responseViewLines(), "\n"))
 			m.mode = ViewResponse
 			m.statusMessage = fmt.Sprintf("Viewing saved: %s  %s", sr.SavedAt.Format(timestampLayout), sr.Status)
@@ -1418,7 +1458,6 @@ func handleInfoKey(m Model) (Model, tea.Cmd) {
 	}
 	if m.mode == ViewRequests && len(m.currentItems) > 0 && m.cursor < len(m.currentItems) {
 		m.currentInfoItem = &m.currentItems[m.cursor]
-		m.scrollOffset = 0
 		m.previousMode = m.mode
 		m.mode = ViewInfo
 
@@ -1431,13 +1470,11 @@ func handleInfoKey(m Model) (Model, tea.Cmd) {
 			return m, nil
 		}
 		m.currentInfoItem = &postman.Item{Name: collection.Info.Name, Description: collection.Info.Description, Items: collection.Items}
-		m.scrollOffset = 0
 		m.previousMode = m.mode
 		m.mode = ViewInfo
 		m.configureViewport(&m.infoViewport, strings.Join(m.buildItemInfoLines(), "\n"))
 		m.statusMessage = "Showing collection info (q to close)"
 	} else if m.mode == ViewEnvironments && m.environment != nil {
-		m.scrollOffset = 0
 		m.envVarCursor = 0
 		m.previousMode = m.mode
 		m.mode = ViewInfo
@@ -1461,7 +1498,6 @@ func handleJSONKey(m Model) (Model, tea.Cmd) {
 			return m, nil
 		}
 		m.jsonContent = string(jsonData)
-		m.scrollOffset = 0
 		m.previousMode = m.mode
 		m.mode = ViewJSON
 
@@ -1477,7 +1513,6 @@ func handleJSONKey(m Model) (Model, tea.Cmd) {
 				return m, nil
 			}
 			m.jsonContent = string(jsonData)
-			m.scrollOffset = 0
 			m.previousMode = m.mode
 			m.mode = ViewJSON
 
@@ -1525,7 +1560,6 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 		} else {
 			m.mode = ViewRequests
 		}
-		m.scrollOffset = 0
 		m.statusMessage = "Closed response view"
 		return m, nil
 	case ViewHistory:
@@ -1552,7 +1586,6 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 			m.mode = ViewRequests
 		}
 		m.currentInfoItem = nil
-		m.scrollOffset = 0
 		m.statusMessage = "Closed info view"
 		return m, nil
 	case ViewJSON:
@@ -1562,7 +1595,6 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 			m.mode = ViewRequests
 		}
 		m.jsonContent = ""
-		m.scrollOffset = 0
 		m.statusMessage = "Closed JSON view"
 		return m, nil
 	case ViewLog:
@@ -1571,7 +1603,6 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 		} else {
 			m.mode = ViewRequests
 		}
-		m.scrollOffset = 0
 		m.statusMessage = "Closed logs view"
 		return m, nil
 	case ViewChanges:
@@ -1622,88 +1653,6 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 	}
 	if len(m.breadcrumb) > 0 {
 		m = m.navigateUp()
-	}
-	return m, nil
-}
-
-func handleUpKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ViewWorkflows {
-		return m.moveWorkflowCursor(-1), nil
-	}
-	if m.mode == ViewWorkflowRun {
-		m.workflowViewport.ScrollUp(1)
-		return m, nil
-	}
-	if m.mode == ViewSavedResponses {
-		if m.savedResponseCursor > 0 {
-			m.savedResponseCursor--
-		}
-		return m, nil
-	}
-	if m.mode == ViewHistory {
-		if m.requestHistoryCursor > 0 {
-			m.requestHistoryCursor--
-		}
-		return m, nil
-	}
-	if m.mode == ViewListeners {
-		return m.moveListenerCursor(-1), nil
-	}
-	if m.mode == ViewDependencyGraph {
-		return m.moveDependencyGraphCursor(-1), nil
-	}
-	if m.mode == ViewInfo && m.previousMode == ViewEnvironments && m.environment != nil {
-		if m.envVarCursor > 0 {
-			m.envVarCursor--
-		}
-	} else if m.mode == ViewInfo || m.mode == ViewResponse || m.mode == ViewJSON {
-		if m.scrollOffset > 0 {
-			m.scrollOffset--
-		}
-	} else {
-		if m.cursor > 0 {
-			m.cursor--
-		}
-	}
-	return m, nil
-}
-
-func handleDownKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ViewWorkflows {
-		return m.moveWorkflowCursor(1), nil
-	}
-	if m.mode == ViewWorkflowRun {
-		m.workflowViewport.ScrollDown(1)
-		return m, nil
-	}
-	if m.mode == ViewSavedResponses {
-		if m.savedResponseCursor < len(m.savedResponses)-1 {
-			m.savedResponseCursor++
-		}
-		return m, nil
-	}
-	if m.mode == ViewHistory {
-		if m.requestHistoryCursor < len(m.visibleHistoryEntries())-1 {
-			m.requestHistoryCursor++
-		}
-		return m, nil
-	}
-	if m.mode == ViewListeners {
-		return m.moveListenerCursor(1), nil
-	}
-	if m.mode == ViewDependencyGraph {
-		return m.moveDependencyGraphCursor(1), nil
-	}
-	if m.mode == ViewInfo && m.previousMode == ViewEnvironments && m.environment != nil {
-		if m.envVarCursor < len(m.environment.Values)-1 {
-			m.envVarCursor++
-		}
-	} else if m.mode == ViewInfo || m.mode == ViewResponse || m.mode == ViewJSON {
-		m.scrollOffset++
-	} else {
-		if m.cursor < len(m.items)-1 {
-			m.cursor++
-		}
 	}
 	return m, nil
 }
@@ -2194,35 +2143,6 @@ func handleHelpKey(m Model) (Model, tea.Cmd) {
 
 func handleHelpCommand(m Model, args []string) (Model, tea.Cmd) {
 	return m.openHelp(true)
-}
-
-// goTopKey selects the first row; in the listeners view, the newest message.
-const goTopKey = "g"
-
-func handleGoTopKey(m Model) (Model, tea.Cmd) {
-	switch m.mode {
-	case ViewWorkflows:
-		m.workflowCursor = 0
-	case ViewListeners:
-		return m.followLatestListenedMessage(), nil
-	default:
-		m.cursor = 0
-	}
-	return m, nil
-}
-
-func handleGoBottomKey(m Model) (Model, tea.Cmd) {
-	switch m.mode {
-	case ViewWorkflows:
-		m.workflowCursor = max(len(m.workflowTreeRows())-1, 0)
-	case ViewListeners:
-		return m.selectOldestListenedMessage(), nil
-	default:
-		if len(m.items) > 0 {
-			m.cursor = len(m.items) - 1
-		}
-	}
-	return m, nil
 }
 
 func handleRefreshKey(m Model) (Model, tea.Cmd) {

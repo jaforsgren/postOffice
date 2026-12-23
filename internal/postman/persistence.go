@@ -73,14 +73,22 @@ type CLISelection struct {
 	WorkflowPath    string `json:"workflow_path,omitempty"`
 }
 
-func (p *Parser) SaveState() error {
+// StateFilePath is the file listing the loaded collections and environments, postOffice's main
+// config.
+func StateFilePath() (string, error) {
 	homeDir, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(homeDir, configFileName), nil
+}
+
+func (p *Parser) SaveState() error {
+	configPath, err := StateFilePath()
 	if err != nil {
 		logger.LogError("SaveState", "UserHomeDir", err)
 		return err
 	}
-
-	configPath := filepath.Join(homeDir, configFileName)
 
 	// Read whatever is currently on disk so a second, concurrently running
 	// session doesn't clobber collections/environments a different session
@@ -116,14 +124,14 @@ func (p *Parser) SaveState() error {
 	return saveToFile(config, configPath, "SaveState")
 }
 
+// LoadState loads the collections and environments the state file lists and makes the listed
+// ones active, replacing the active sets; already loaded ones stay loaded.
 func (p *Parser) LoadState() error {
-	homeDir, err := os.UserHomeDir()
+	configPath, err := StateFilePath()
 	if err != nil {
 		logger.LogError("LoadState", "UserHomeDir", err)
 		return err
 	}
-
-	configPath := filepath.Join(homeDir, configFileName)
 
 	logger.Log("read %s", configPath)
 	data, err := os.ReadFile(configPath)
@@ -149,12 +157,14 @@ func (p *Parser) LoadState() error {
 		_, _ = p.LoadEnvironment(path)
 	}
 
+	p.activeCollections = nil
 	for _, name := range config.ActiveCollectionNames {
 		if _, exists := p.collections[name]; exists {
 			p.activeCollections = append(p.activeCollections, name)
 		}
 	}
 
+	p.activeEnvironments = nil
 	for _, name := range config.ActiveEnvironmentNames {
 		if _, exists := p.environments[name]; exists {
 			p.activeEnvironments = append(p.activeEnvironments, name)

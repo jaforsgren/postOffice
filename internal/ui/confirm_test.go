@@ -8,8 +8,6 @@ import (
 	"github.com/jaforsgren/postOffice/internal/workflow"
 )
 
-const deleteRequestKey = "d"
-
 func TestConfirmation_ConfirmKeyRunsTheAction(t *testing.T) {
 	ran := false
 	m := Model{}.askConfirmation("Go?", "Stayed", func(m Model) (Model, tea.Cmd) {
@@ -54,7 +52,7 @@ func TestDeleteRequestKey_AsksBeforeDeleting(t *testing.T) {
 	m, pathA, _ := combinedModel(t)
 	m = cursorOn(t, openFolder(t, m, combinedA), usersRequest)
 
-	m = pressKeys(t, m, runes(deleteRequestKey))
+	m = pressKeys(t, m, runes(keyDelete))
 
 	wantPrompt := "Delete request '" + usersRequest + "'? (y/n)"
 	if m.statusMessage != wantPrompt {
@@ -72,7 +70,7 @@ func TestDeleteRequestKey_CancelKeepsTheRequest(t *testing.T) {
 	m, pathA, _ := combinedModel(t)
 	m = cursorOn(t, openFolder(t, m, combinedA), usersRequest)
 
-	m = pressKeys(t, m, runes(deleteRequestKey), runes(cancelKey))
+	m = pressKeys(t, m, runes(keyDelete), runes(cancelKey))
 
 	if !fileContains(t, pathA, usersRequest) || len(m.currentItems) != 1 {
 		t.Error("expected the request kept after answering no")
@@ -83,7 +81,7 @@ func TestDeleteRequestKey_ConfirmDeletesTheRequest(t *testing.T) {
 	m, pathA, _ := combinedModel(t)
 	m = cursorOn(t, openFolder(t, m, combinedA), usersRequest)
 
-	m = pressKeys(t, m, runes(deleteRequestKey), runes(confirmKey))
+	m = pressKeys(t, m, runes(keyDelete), runes(confirmKey))
 
 	if fileContains(t, pathA, usersRequest) {
 		t.Errorf("expected the request deleted after answering yes (%s)", m.statusMessage)
@@ -94,7 +92,7 @@ func TestDeleteWorkflowStepKey_AsksBeforeDeleting(t *testing.T) {
 	m := createTestModel()
 	m, _ = openInWorkflowTree(m, &workflow.Workflow{ID: "wf", Steps: []workflow.Step{{ID: "login"}, {ID: "fetch"}}})
 
-	m = pressKeys(t, m, tea.KeyMsg{Type: tea.KeyCtrlD})
+	m = pressKeys(t, m, runes(keyDelete))
 
 	if m.statusMessage != `Delete step "login"? (y/n)` {
 		t.Errorf("statusMessage = %q, want the delete prompt", m.statusMessage)

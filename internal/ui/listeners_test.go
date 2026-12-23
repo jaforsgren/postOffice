@@ -233,7 +233,7 @@ func TestAddListenedMessages_CountsArrivalsAboveTheHeldSelection(t *testing.T) {
 	if selected, _ := m.selectedListenedMessage(); selected.message.Subject != "a" {
 		t.Errorf("selected %q, want the selection held on a", selected.message.Subject)
 	}
-	if want := fmt.Sprintf(newAboveIndicator, 2, goTopKey); !strings.Contains(m.renderListenersView(), want) {
+	if want := fmt.Sprintf(newAboveIndicator, 2, keyTop); !strings.Contains(m.renderListenersView(), want) {
 		t.Errorf("listeners view doesn't show %q:\n%s", want, m.renderListenersView())
 	}
 }
@@ -265,7 +265,7 @@ func TestGoTopKey_JumpsToTheLatestMessageAndClearsTheCount(t *testing.T) {
 	m, source := heldSelectionModel(t)
 	m = m.addListenedMessages(listenedFrom(source, peeked(4, "d", `{}`)))
 
-	m = pressKeys(t, m, runes(goTopKey))
+	m = pressKeys(t, m, runes(keyTop), runes(keyTop))
 
 	if selected, _ := m.selectedListenedMessage(); selected.message.Subject != "d" || m.listenedMessagesAbove != 0 {
 		t.Errorf("selected %q with %d above, want d, the newest, and the count cleared", selected.message.Subject, m.listenedMessagesAbove)

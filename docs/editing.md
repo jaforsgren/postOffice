@@ -24,6 +24,6 @@ A variable can hold a list of choices (`"choices": ["01", "02"]` next to its `va
 
 Unsaved edits are marked with `*` on the request, every folder above it and its collection (and on edited environments).
 
-Use `:changes` to review unsaved edits. Press `d` to discard one or `ctrl+d` to discard all.
+Use `:changes` to review unsaved edits. Press `d` to discard one or `D` to discard all.
 
 Press `u` to undo the last saved change (delete, duplicate, add, edit, rename, editor edits and variable values) and `ctrl+r` to redo it, in the collections, requests and environments views. Undo restores the file, so save or discard unsaved edits first.

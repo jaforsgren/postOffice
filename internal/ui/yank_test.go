@@ -223,15 +223,15 @@ func TestBodyBlock_PicksLanguage(t *testing.T) {
 func TestYankPrefix_WaitsForSecondKey(t *testing.T) {
 	m := modelWithCursorOn(t, formRequestName)
 
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(yankPrefixKey)})
+	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(keyYank)})
 	m = updated.(Model)
-	if !m.pendingYank {
+	if m.pendingPrefix != keyYank {
 		t.Fatal("expected a pending yank")
 	}
 
 	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	m = updated.(Model)
-	if m.pendingYank {
+	if m.pendingPrefix == keyYank {
 		t.Error("expected esc to cancel the yank")
 	}
 }

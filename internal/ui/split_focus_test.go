@@ -11,8 +11,8 @@ import (
 )
 
 var (
-	keyRight = tea.KeyMsg{Type: tea.KeyRight}
-	keyLeft  = tea.KeyMsg{Type: tea.KeyLeft}
+	rightKeyMsg = tea.KeyMsg{Type: tea.KeyRight}
+	leftKeyMsg  = tea.KeyMsg{Type: tea.KeyLeft}
 )
 
 // splitFocusModel has the split view open on a request whose response body
@@ -40,31 +40,31 @@ func tallBody() string {
 func TestSplitFocus_RightFocusesInfoThenResponse(t *testing.T) {
 	m := splitFocusModel(t)
 
-	m = pressKeys(t, m, keyRight)
+	m = pressKeys(t, m, rightKeyMsg)
 	if m.splitFocus != splitPaneInfo {
 		t.Fatalf("expected the info pane focused, got %v", m.splitFocus)
 	}
-	m = pressKeys(t, m, keyRight)
+	m = pressKeys(t, m, rightKeyMsg)
 	if m.splitFocus != splitPaneResponse {
 		t.Fatalf("expected the response pane focused, got %v", m.splitFocus)
 	}
 }
 
 func TestSplitFocus_LeftStepsBackThenExits(t *testing.T) {
-	m := pressKeys(t, splitFocusModel(t), keyRight, keyRight)
+	m := pressKeys(t, splitFocusModel(t), rightKeyMsg, rightKeyMsg)
 
-	m = pressKeys(t, m, keyLeft)
+	m = pressKeys(t, m, leftKeyMsg)
 	if m.splitFocus != splitPaneInfo {
 		t.Fatalf("expected left to go back to the info pane, got %v", m.splitFocus)
 	}
-	m = pressKeys(t, m, keyLeft)
+	m = pressKeys(t, m, leftKeyMsg)
 	if m.splitFocus != splitPaneNone || m.mode != ViewRequests {
 		t.Fatalf("expected left to leave focus and stay in the requests view, got focus %v mode %v", m.splitFocus, m.mode)
 	}
 }
 
 func TestSplitFocus_JScrollsThePaneNotTheCursor(t *testing.T) {
-	m := pressKeys(t, splitFocusModel(t), keyRight, keyRight)
+	m := pressKeys(t, splitFocusModel(t), rightKeyMsg, rightKeyMsg)
 	cursor := m.cursor
 	before := ansi.Strip(m.renderRequestSplitView())
 
@@ -82,7 +82,7 @@ func TestSplitFocus_JScrollsThePaneNotTheCursor(t *testing.T) {
 }
 
 func TestSplitFocus_ScrollStopsAtTheEnds(t *testing.T) {
-	m := pressKeys(t, splitFocusModel(t), keyRight, keyRight)
+	m := pressKeys(t, splitFocusModel(t), rightKeyMsg, rightKeyMsg)
 
 	m = pressKeys(t, m, runes("k"))
 	if m.splitPaneScroll[splitPaneResponse] != 0 {
@@ -95,7 +95,7 @@ func TestSplitFocus_ScrollStopsAtTheEnds(t *testing.T) {
 }
 
 func TestSplitFocus_OtherKeysLeaveFocus(t *testing.T) {
-	m := pressKeys(t, splitFocusModel(t), keyRight)
+	m := pressKeys(t, splitFocusModel(t), rightKeyMsg)
 
 	m = pressKeys(t, m, tea.KeyMsg{Type: tea.KeyTab})
 
@@ -107,7 +107,7 @@ func TestSplitFocus_OtherKeysLeaveFocus(t *testing.T) {
 func TestSplitFocus_RightWithoutSplitViewDoesNothing(t *testing.T) {
 	m := modelWithCursorOn(t, formRequestName)
 
-	m = pressKeys(t, m, keyRight)
+	m = pressKeys(t, m, rightKeyMsg)
 
 	if m.splitFocus != splitPaneNone {
 		t.Errorf("expected no focus outside the split view, got %v", m.splitFocus)

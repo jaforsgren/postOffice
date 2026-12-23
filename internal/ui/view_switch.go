@@ -26,6 +26,9 @@ var viewSwitchModes = []ViewState{
 // commandModeStates are the views ":" opens command mode from.
 var commandModeStates = append(slices.Clone(viewSwitchModes), ViewHelp, ViewTiming)
 
+// helpKeyStates are the views "?" opens help from: all but help itself.
+var helpKeyStates = append(slices.Clone(viewSwitchModes), ViewTiming)
+
 // viewSwitchBindings bind each view key to the command opening that view.
 func viewSwitchBindings() []*KeyBinding {
 	views := []struct {

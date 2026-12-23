@@ -14,12 +14,12 @@ func TestToggleTopBar_HidesAndShowsTheTopBar(t *testing.T) {
 	m := createTestModel()
 	m.width, m.height = 100, 40
 
-	m, _ = pressKey(m, runes(toggleTopBarKey))
+	m, _ = pressKey(m, runes(keyToggleTopBar))
 	if strings.Contains(ansi.Strip(m.View()), topBarTitle) {
 		t.Error("expected the top bar hidden after one press")
 	}
 
-	m, _ = pressKey(m, runes(toggleTopBarKey))
+	m, _ = pressKey(m, runes(keyToggleTopBar))
 	if !strings.Contains(ansi.Strip(m.View()), topBarTitle) {
 		t.Error("expected the top bar shown after a second press")
 	}
@@ -30,7 +30,7 @@ func TestToggleTopBar_GivesItsRowsToTheContent(t *testing.T) {
 	m.width, m.height = 100, 40
 	shown := m.calculateLayout().contentHeight
 
-	m, _ = pressKey(m, runes(toggleTopBarKey))
+	m, _ = pressKey(m, runes(keyToggleTopBar))
 
 	if got := m.calculateLayout().contentHeight; got != shown+topBarHeight {
 		t.Errorf("content height = %d, want %d", got, shown+topBarHeight)
@@ -45,10 +45,10 @@ func TestToggleTopBar_WorksInEveryRegistryView(t *testing.T) {
 		m := createTestModel()
 		m.mode = mode
 
-		m, _ = pressKey(m, runes(toggleTopBarKey))
+		m, _ = pressKey(m, runes(keyToggleTopBar))
 
 		if !m.topBarHidden {
-			t.Errorf("mode %v: expected %s to hide the top bar", mode, toggleTopBarKey)
+			t.Errorf("mode %v: expected %s to hide the top bar", mode, keyToggleTopBar)
 		}
 	}
 }

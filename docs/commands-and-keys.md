@@ -13,7 +13,7 @@ cmdban, postOffice and LGTMFaster use the same keys to open an item outside the 
 | `ctrl+o` | Open in the browser |
 | `O` | Open what the item lives in: the board in the browser, the file in Finder, the repository folder |
 
-postOffice has no browser, so `ctrl+o` is jump back there, as in Vim.
+postOffice has no browser, so `ctrl+o` is jump back there (with `ctrl+]` forward), as in Vim. This is the one documented exception to the shared keys.
 
 ## Commands
 
@@ -39,6 +39,8 @@ Press `:` to enter command mode. `esc` leaves it, `enter` runs the command.
 | `:lis` | [Listeners](servicebus.md#watching): messages seen by watched PEEK requests |
 | `:deps` | Dependency graph of the selected request |
 | `:t` | Timing breakdown (response view) |
+| `:config` | Edit the main config (loaded collections and environments) in `$EDITOR`; reloaded on exit |
+| `:logs` | Session logs, errors in red |
 | `:w` | Save |
 | `:wq` | Save and quit |
 | `:q` | Quit |
@@ -54,6 +56,7 @@ Paths support `~/` expansion, e.g. `:load ~/postman/api.json`. Loaded collection
 | `1`–`4` | Collections / Requests / Environments / Variables |
 | `T` | Toggle the top bar |
 | `?` | Help |
+| `:` | Command mode |
 | `q` | Back; quits from Collections |
 | `ctrl+c` | Quit |
 
@@ -62,7 +65,8 @@ Paths support `~/` expansion, e.g. `:load ~/postman/api.json`. Loaded collection
 | Key | Action |
 |---|---|
 | `j` / `k` | Move up/down |
-| `g` / `G` | First/last item |
+| `gg` / `G` | First/last item |
+| `ctrl+u` / `ctrl+d` | Half a page up/down |
 | `enter` | Open or execute |
 | `h` / `esc` | Go back |
 | `/` | Search (collections, requests, environments, variables, workflows) |
@@ -103,8 +107,10 @@ Paths support `~/` expansion, e.g. `:load ~/postman/api.json`. Loaded collection
 | Key | Action |
 |---|---|
 | `j` / `k` | Scroll |
-| `g` / `G` | Top/bottom |
-| `d` / `u` | Half-page scroll |
+| `gg` / `G` | Top/bottom |
+| `ctrl+u` / `ctrl+d` (or `u` / `d`) | Half-page scroll |
+
+Info, JSON, logs, help, history diffs, listener messages and the workflow run view scroll the same way.
 | `ctrl+e` | Resend request |
 | `t` | Timing breakdown |
 | `s` | Save response |
@@ -152,7 +158,7 @@ The gRPC editor adds `enter` to toggle TLS and `ctrl+f` to browse server reflect
 | Key | Action |
 |---|---|
 | `j` / `k` | Navigate messages (newest enqueued first); below the newest, the selection stays put and new arrivals are counted |
-| `g` / `G` | Newest message, following new arrivals again / oldest message |
+| `gg` / `G` | Newest message, following new arrivals again / oldest message |
 | `enter` | Show the message's properties and body |
 | `n` / `N` | Next / previous message (message view) |
 | `ctrl+e` | Send the message again to its queue or topic |
@@ -182,7 +188,8 @@ The gRPC editor adds `enter` to toggle TLS and `ctrl+f` to browse server reflect
 | `z` / `Z` | Expand/collapse the folder step / all folder steps |
 | `X` | Abort the running step: the selected one, else the innermost. The run carries on |
 | `i` | Step info: request, logs, last request sent and response |
-| `ctrl+d` | Delete step |
+| `d` | Delete step |
+| `/` | Search workflows and steps; `n` / `N` jump to the next/previous match |
 | `o` | Open the run report |
 
 An expanded folder step lists its sub-workflow's steps under it, with the run's results. Sub-steps can be inspected (`enter`, `i`, `tab`, `e`) and run alone with `x`. Deleting them, editing their scripts and `<`/`>` need the folder's own workflow.

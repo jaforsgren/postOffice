@@ -57,7 +57,7 @@ func TestInputMode_KeepsKeysFromTheBindings(t *testing.T) {
 		t.Fatal("search should be an input mode")
 	}
 
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(toggleTopBarKey)})
+	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(keyToggleTopBar)})
 	if got := updated.(Model); got.topBarHidden != m.topBarHidden {
 		t.Error("typing the top bar key into the search toggled the top bar")
 	}

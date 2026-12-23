@@ -24,7 +24,6 @@ func (m Model) openRequestPanel(item postman.Item) Model {
 	m.lastExecutedItemID = itemID
 	m.responsePanelItem = &item
 	m.viewingSavedResponse = false
-	m.scrollOffset = 0
 	m.previousMode = m.mode
 	m.mode = ViewResponse
 

@@ -90,12 +90,12 @@ Press `w` on a `PEEK` request to watch it in the background; `w` again stops it.
 
 Press `W` (or `:listeners`, `:lis`) for the listeners view: each running listener, then every message seen, newest enqueued first. `W` only opens the view; the listeners keep running when you close it.
 
-With the newest message selected, the list follows new arrivals. Move down (or open a message with `enter`) and the selection stays where it is: new messages are added above it and counted (`▲ 14 new above (g latest)`) until `g` jumps back to the newest.
+With the newest message selected, the list follows new arrivals. Move down (or open a message with `enter`) and the selection stays where it is: new messages are added above it and counted (`▲ 14 new above (gg latest)`) until `gg` jumps back to the newest.
 
 | Key | Action |
 |---|---|
 | `j` / `k` | Navigate messages |
-| `g` / `G` | Newest message (and follow new arrivals again) / oldest message |
+| `gg` / `G` | Newest message (and follow new arrivals again) / oldest message |
 | `enter` | Show the message's properties, delivery count, expiry, dead-letter reason and pretty-printed body |
 | `n` / `N` | Next / previous message, from the message view |
 | `ctrl+e` | Send the message again to its queue or topic (with the collection's and folder's pre-request scripts) |

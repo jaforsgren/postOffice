@@ -25,7 +25,7 @@ const (
 
 	focusedPaneBorderColor = lipgloss.Color("11")
 
-	splitFocusStatusMessage = "Scrolling %s pane: j/k scroll, g/G top/bottom, → response, ← back"
+	splitFocusStatusMessage = "Scrolling %s pane: j/k scroll, gg/G top/bottom, → response, ← back"
 )
 
 var splitPaneNames = map[splitPane]string{splitPaneInfo: "info", splitPaneResponse: "response"}
@@ -79,9 +79,16 @@ func (m Model) handleSplitFocusKeys(msg tea.KeyMsg) (Model, tea.Cmd, bool) {
 		scroll += pageSize
 	case "pgup", "u":
 		scroll -= pageSize
-	case "g", "home":
+	case keyHalfPageDown:
+		scroll += max(pageSize/2, 1)
+	case keyHalfPageUp:
+		scroll -= max(pageSize/2, 1)
+	case keyTop:
+		model, cmd := handleTopPrefixKey(m)
+		return model, cmd, true
+	case "home":
 		scroll = 0
-	case "G", "end":
+	case keyBottom, "end":
 		scroll = maxScroll
 	default:
 		return m.focusSplitPane(splitPaneNone), nil, false
