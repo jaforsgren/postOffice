@@ -42,7 +42,7 @@ func TestToggleSplitView_TabTogglesInRequestsMode(t *testing.T) {
 
 func TestToggleSplitView_TabIgnoredInCollectionsMode(t *testing.T) {
 	m := createTestModel()
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyTab})
 	if m.splitViewActive {
@@ -135,7 +135,7 @@ func TestRenderRequestSplitView_ResponsePaneTracksExecution(t *testing.T) {
 	})
 	m = updated.(Model)
 
-	if m.mode != ModeRequests {
+	if m.mode != ViewRequests {
 		t.Fatalf("expected to stay in requests mode, got %v", m.mode)
 	}
 	rendered := m.renderRequestSplitView()

@@ -103,32 +103,32 @@ type helpGroup struct {
 // helpSections maps the modes that share a help section to its display title,
 // in the order sections appear in the "All Contexts" view.
 var helpSections = []struct {
-	modes []ViewMode
+	modes []ViewState
 	title string
 }{
-	{[]ViewMode{ModeCollections}, "Collections"},
-	{[]ViewMode{ModeRequests}, "Requests"},
-	{[]ViewMode{ModeResponse}, "Response"},
-	{[]ViewMode{ModeInfo, ModeJSON, ModeLog}, "Info / JSON / Logs"},
-	{[]ViewMode{ModeEnvironments}, "Environments"},
-	{[]ViewMode{ModeVariables}, "Variables"},
-	{[]ViewMode{ModeEdit}, "Edit"},
-	{[]ViewMode{ModeChanges}, "Changes"},
-	{[]ViewMode{ModeWorkflows}, "Workflows"},
-	{[]ViewMode{ModeWorkflowRun}, "Workflow Run"},
-	{[]ViewMode{ModeSavedResponses}, "Saved Responses"},
-	{[]ViewMode{ModeHistory}, "Request History"},
-	{[]ViewMode{ModeHistoryDiff}, "History Diff"},
-	{[]ViewMode{ModeTiming}, "Timing"},
-	{[]ViewMode{ModeDependencyGraph}, "Dependency Graph"},
-	{[]ViewMode{ModeListeners}, "Listeners"},
-	{[]ViewMode{ModeListenerMessage}, "Listened Message"},
-	{[]ViewMode{ModeHelp}, "Help"},
+	{[]ViewState{ViewCollections}, "Collections"},
+	{[]ViewState{ViewRequests}, "Requests"},
+	{[]ViewState{ViewResponse}, "Response"},
+	{[]ViewState{ViewInfo, ViewJSON, ViewLog}, "Info / JSON / Logs"},
+	{[]ViewState{ViewEnvironments}, "Environments"},
+	{[]ViewState{ViewVariables}, "Variables"},
+	{[]ViewState{ViewEdit}, "Edit"},
+	{[]ViewState{ViewChanges}, "Changes"},
+	{[]ViewState{ViewWorkflows}, "Workflows"},
+	{[]ViewState{ViewWorkflowRun}, "Workflow Run"},
+	{[]ViewState{ViewSavedResponses}, "Saved Responses"},
+	{[]ViewState{ViewHistory}, "Request History"},
+	{[]ViewState{ViewHistoryDiff}, "History Diff"},
+	{[]ViewState{ViewTiming}, "Timing"},
+	{[]ViewState{ViewDependencyGraph}, "Dependency Graph"},
+	{[]ViewState{ViewListeners}, "Listeners"},
+	{[]ViewState{ViewListenerMessage}, "Listened Message"},
+	{[]ViewState{ViewHelp}, "Help"},
 }
 
 // helpModeTitle returns the section title for mode, or a numeric fallback for
 // modes without a help section.
-func helpModeTitle(mode ViewMode) string {
+func helpModeTitle(mode ViewState) string {
 	for _, section := range helpSections {
 		if slices.Contains(section.modes, mode) {
 			return section.title
@@ -138,10 +138,10 @@ func helpModeTitle(mode ViewMode) string {
 }
 
 // helpContextMode returns the mode the help view should be scoped to when not
-// showing all contexts. m.mode is ModeHelp while help is open, so the actual
+// showing all contexts. m.mode is ViewHelp while help is open, so the actual
 // context is whatever mode was active right before ':h'/'?' was pressed.
-func (m Model) helpContextMode() ViewMode {
-	if m.mode == ModeHelp {
+func (m Model) helpContextMode() ViewState {
+	if m.mode == ViewHelp {
 		return m.helpReturnMode
 	}
 	return m.mode
@@ -174,8 +174,8 @@ func (m Model) buildHelpGroups() []helpGroup {
 	return groups
 }
 
-func availableInAny(modes []ViewMode, available []ViewMode) bool {
-	return slices.ContainsFunc(modes, func(mode ViewMode) bool { return isInModes(mode, available) })
+func availableInAny(modes []ViewState, available []ViewState) bool {
+	return slices.ContainsFunc(modes, func(mode ViewState) bool { return isInModes(mode, available) })
 }
 
 // buildCommandHelpEntries lists every command once, sorted by name; the

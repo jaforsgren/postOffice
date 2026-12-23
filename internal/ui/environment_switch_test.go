@@ -18,7 +18,7 @@ func environmentsModel(t *testing.T, names ...string) Model {
 		}
 	}
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	return m
 }
 
@@ -33,7 +33,7 @@ func TestNextEnvironment_CyclesThroughTheLoadedEnvironments(t *testing.T) {
 			t.Fatalf("expected %s, got %+v", want, m.environment)
 		}
 	}
-	if m.mode != ModeRequests {
+	if m.mode != ViewRequests {
 		t.Errorf("expected to stay in the requests view, got %v", m.mode)
 	}
 }
@@ -76,11 +76,11 @@ func TestNextEnvironment_WithoutEnvironments(t *testing.T) {
 
 func TestNextEnvironment_WorksFromTheResponseView(t *testing.T) {
 	m := environmentsModel(t, "dev")
-	m.mode = ModeResponse
+	m.mode = ViewResponse
 
 	m = pressKeys(t, m, ctrlN())
 
-	if m.environment == nil || m.mode != ModeResponse {
+	if m.environment == nil || m.mode != ViewResponse {
 		t.Errorf("expected the switch in the response view, got %+v in %v", m.environment, m.mode)
 	}
 }

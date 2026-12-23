@@ -16,7 +16,7 @@ var errCombinedWorkflowScope = errors.New("move the cursor onto a collection fir
 // collection scopeWorkflowsTo picked.
 func (m Model) workflowCollectionName() string {
 	if m.isViewingMergedCollection() {
-		if wf, ok := m.selectedListWorkflow(); ok && m.mode == ModeWorkflows {
+		if wf, ok := m.selectedListWorkflow(); ok && m.mode == ViewWorkflows {
 			return m.workflowOwners[wf]
 		}
 		return m.combinedWorkflowCollection
@@ -109,7 +109,7 @@ func (m Model) scopeWorkflowsTo(collectionName string) (Model, error) {
 }
 
 func (m Model) isWorkflowMode() bool {
-	return m.mode == ModeWorkflows || m.mode == ModeWorkflowRun
+	return m.mode == ViewWorkflows || m.mode == ViewWorkflowRun
 }
 
 // cursorCollectionName is the combined view's group folder holding the

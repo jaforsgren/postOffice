@@ -112,7 +112,7 @@ func (m Model) showCollectionFolder(collectionName string, folderPath []string) 
 // openRequestsFolder shows the current collection's requests view at
 // viewPath, or at its top level when viewPath no longer exists.
 func (m Model) openRequestsFolder(viewPath []string) Model {
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	m = m.loadRequestsList()
 	if len(viewPath) == 0 {
 		return m

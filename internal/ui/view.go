@@ -23,69 +23,69 @@ func (m Model) View() string {
 
 func (m Model) renderContent() []string {
 	switch m.mode {
-	case ModeResponse:
+	case ViewResponse:
 		return []string{m.renderResponseView()}
 
-	case ModeInfo:
+	case ViewInfo:
 		return []string{m.renderInfoView()}
 
-	case ModeJSON:
+	case ViewJSON:
 		return []string{m.renderJSONView()}
 
-	case ModeEdit:
+	case ViewEdit:
 		metrics := m.calculateLayout()
 		return []string{m.renderEditPopup(metrics.contentHeight)}
 
-	case ModeGRPCReflect:
+	case ViewGRPCReflect:
 		metrics := m.calculateLayout()
 		return []string{m.renderGRPCReflect(metrics.contentHeight)}
 
-	case ModeRequestVariables:
+	case ViewRequestVariables:
 		metrics := m.calculateLayout()
 		return []string{m.renderRequestVariables(metrics.contentHeight)}
 
-	case ModeVariables:
+	case ViewVariables:
 		return []string{m.renderVariablesView()}
 
-	case ModeLog:
+	case ViewLog:
 		return []string{m.renderLogsView()}
-	case ModeFileBrowser:
+	case ViewFileBrowser:
 		return []string{m.renderFileBrowser()}
 
-	case ModeWorkflows:
+	case ViewWorkflows:
 		return []string{m.renderWorkflowsList()}
 
-	case ModeWorkflowRun:
+	case ViewWorkflowRun:
 		return []string{m.renderWorkflowRunView()}
 
-	case ModeSavedResponses:
+	case ViewSavedResponses:
 		return []string{m.renderSavedResponsesView()}
 
-	case ModeHelp:
+	case ViewHelp:
 		return []string{m.renderHelpView()}
 
-	case ModeRequests:
+	case ViewRequests:
 		if m.splitViewActive {
 			return []string{m.renderRequestSplitView()}
 		}
 		return []string{m.renderMainWindow()}
 
-	case ModeHistory:
+	case ViewHistory:
 		return []string{m.renderHistoryView()}
 
-	case ModeHistoryDiff:
+	case ViewHistoryDiff:
 		return []string{m.renderHistoryDiffView()}
 
-	case ModeTiming:
+	case ViewTiming:
 		return []string{m.renderTimingPopup()}
 
-	case ModeDependencyGraph:
+	case ViewDependencyGraph:
 		return []string{m.renderDependencyGraphView()}
 
-	case ModeListeners:
+	case ViewListeners:
 		return []string{m.renderListenersView()}
 
-	case ModeListenerMessage:
+	case ViewListenerMessage:
 		return []string{m.renderListenerMessageView()}
 
 	default:

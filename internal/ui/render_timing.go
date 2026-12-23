@@ -33,7 +33,7 @@ const (
 )
 
 func handleTimingKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeTiming {
+	if m.mode == ViewTiming {
 		return handleBackKey(m)
 	}
 	return m.openTiming()
@@ -44,7 +44,7 @@ func handleTimingCommand(m Model, _ []string) (Model, tea.Cmd) {
 }
 
 func (m Model) openTiming() (Model, tea.Cmd) {
-	if m.mode != ModeResponse {
+	if m.mode != ViewResponse {
 		m.statusMessage = "Timing is available from the response view (" + runKey + ")"
 		return m, nil
 	}
@@ -52,7 +52,7 @@ func (m Model) openTiming() (Model, tea.Cmd) {
 		m.statusMessage = "No response available. Execute a request with ctrl+e first."
 		return m, nil
 	}
-	m.mode = ModeTiming
+	m.mode = ViewTiming
 	m.statusMessage = fmt.Sprintf("Request timing  (%s/q/esc close)", timingKey)
 	return m, nil
 }

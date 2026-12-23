@@ -84,7 +84,7 @@ func createTestModel() Model {
 
 	m := NewModel(parser, history.NewStore(""))
 	m.collection = collection
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	m = m.loadRequestsList()
 	return m
 }
@@ -378,8 +378,8 @@ func TestExecuteCommand_ValidCommand(t *testing.T) {
 	newModel, _ := m.executeCommand()
 	m = newModel
 
-	if m.mode != ModeCollections {
-		t.Errorf("Expected mode ModeCollections, got %v", m.mode)
+	if m.mode != ViewCollections {
+		t.Errorf("Expected mode ViewCollections, got %v", m.mode)
 	}
 }
 
@@ -476,7 +476,7 @@ func TestLoadRequestsList_NoCollection(t *testing.T) {
 func TestHandleSelection_Collections(t *testing.T) {
 	m := createTestModel()
 	collection := createMockCollection()
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m.items = []string{collection.Info.Name}
 	m.currentItems = []postman.Item{}
 	m.cursor = 0
@@ -504,12 +504,12 @@ func TestHandleSelection_RequestsFolder(t *testing.T) {
 
 func TestHandleSelection_Response(t *testing.T) {
 	m := createTestModel()
-	m.mode = ModeResponse
+	m.mode = ViewResponse
 
 	m = m.handleSelection()
 
-	if m.mode != ModeRequests {
-		t.Errorf("Expected mode ModeRequests after closing response, got %v", m.mode)
+	if m.mode != ViewRequests {
+		t.Errorf("Expected mode ViewRequests after closing response, got %v", m.mode)
 	}
 }
 
@@ -679,8 +679,8 @@ func TestEnterEditMode(t *testing.T) {
 
 	m = m.enterEditMode(request, m.breadcrumb)
 
-	if m.mode != ModeEdit {
-		t.Errorf("Expected mode ModeEdit, got %v", m.mode)
+	if m.mode != ViewEdit {
+		t.Errorf("Expected mode ViewEdit, got %v", m.mode)
 	}
 	if m.editRequest == nil {
 		t.Error("Expected editRequest to be set")
@@ -706,8 +706,8 @@ func TestEnterEditMode_NotRequest(t *testing.T) {
 
 	m = m.enterEditMode(folder, m.breadcrumb)
 
-	if m.mode == ModeEdit {
-		t.Error("Expected mode to not change to ModeEdit for folder")
+	if m.mode == ViewEdit {
+		t.Error("Expected mode to not change to ViewEdit for folder")
 	}
 }
 
@@ -926,14 +926,14 @@ func TestHandleEditModeKeys_Esc(t *testing.T) {
 	m = m.navigateInto(m.currentItems[0])
 	request := m.currentItems[0]
 	m = m.enterEditMode(request, m.breadcrumb)
-	m.previousMode = ModeRequests
+	m.previousMode = ViewRequests
 
 	msg := tea.KeyMsg{Type: tea.KeyEsc}
 	newModel, _ := m.handleEditModeKeys(msg)
 	m = newModel.(Model)
 
-	if m.mode != ModeRequests {
-		t.Errorf("Expected mode ModeRequests after Esc, got %v", m.mode)
+	if m.mode != ViewRequests {
+		t.Errorf("Expected mode ViewRequests after Esc, got %v", m.mode)
 	}
 	if m.editFieldMode {
 		t.Error("Expected editFieldMode to be false")
@@ -942,7 +942,7 @@ func TestHandleEditModeKeys_Esc(t *testing.T) {
 
 func TestHandleEditModeKeys_Colon(t *testing.T) {
 	m := createTestModel()
-	m.mode = ModeEdit
+	m.mode = ViewEdit
 
 	msg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{':'}}
 	newModel, _ := m.handleEditModeKeys(msg)
@@ -955,7 +955,7 @@ func TestHandleEditModeKeys_Colon(t *testing.T) {
 
 func TestHandleEditModeKeys_Navigation(t *testing.T) {
 	m := createTestModel()
-	m.mode = ModeEdit
+	m.mode = ViewEdit
 	m.editType = EditTypeRequest
 	m.editFieldCursor = 2
 
@@ -978,7 +978,7 @@ func TestHandleEditModeKeys_Navigation(t *testing.T) {
 
 // OBSOLETE: func TestHandleEditModeKeys_Enter(t *testing.T) {
 // OBSOLETE: 	m := createTestModel()
-// OBSOLETE: 	m.mode = ModeEdit
+// OBSOLETE: 	m.mode = ViewEdit
 // OBSOLETE: 	m.editType = EditTypeRequest
 // OBSOLETE: 	m.editRequest = &postman.Request{Method: "GET"}
 // OBSOLETE: 	m.editFieldCursor = 1
@@ -1353,7 +1353,7 @@ func TestUpdate_KeyMsg_SearchMode(t *testing.T) {
 
 func TestUpdate_KeyMsg_EditMode(t *testing.T) {
 	m := createTestModel()
-	m.mode = ModeEdit
+	m.mode = ViewEdit
 	m.editFieldMode = true
 
 	msg := tea.KeyMsg{Type: tea.KeyEsc}
@@ -1367,7 +1367,7 @@ func TestUpdate_KeyMsg_EditMode(t *testing.T) {
 
 func TestUpdate_KeyMsg_EditModeNotFieldEdit(t *testing.T) {
 	m := createTestModel()
-	m.mode = ModeEdit
+	m.mode = ViewEdit
 	m.editFieldMode = false
 
 	msg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{':'}}
@@ -1381,7 +1381,7 @@ func TestUpdate_KeyMsg_EditModeNotFieldEdit(t *testing.T) {
 
 func TestUpdate_KeyMsg_NormalMode(t *testing.T) {
 	m := createTestModel()
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	m.commandMode = false
 	m.searchMode = false
 
@@ -1411,7 +1411,7 @@ func TestUpdate_UnknownMsg(t *testing.T) {
 func TestHandleSelection_Environments(t *testing.T) {
 	m := createTestModel()
 	env := createMockEnvironment()
-	m.mode = ModeEnvironments
+	m.mode = ViewEnvironments
 	m.items = []string{env.Name}
 	m.currentItems = []postman.Item{}
 	m.cursor = 0

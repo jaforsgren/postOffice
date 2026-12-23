@@ -7,7 +7,7 @@ import (
 )
 
 // searchableModes are the lists that / searches.
-var searchableModes = []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeWorkflows, ModeListeners}
+var searchableModes = []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewWorkflows, ViewListeners}
 
 // clearSearch shows the unfiltered list again.
 func (m Model) clearSearch() Model {
@@ -16,11 +16,11 @@ func (m Model) clearSearch() Model {
 	m.items = m.allItems
 	m.currentItems = m.allCurrentItems
 	switch m.mode {
-	case ModeVariables:
+	case ViewVariables:
 		m.variables = m.allVariables
-	case ModeWorkflows:
+	case ViewWorkflows:
 		m = m.searchWorkflowTree("")
-	case ModeListeners:
+	case ViewListeners:
 		m.listenerQuery = ""
 		m = m.followLatestListenedMessage()
 	}
@@ -30,11 +30,11 @@ func (m Model) clearSearch() Model {
 
 func (m Model) searchResultCount() int {
 	switch m.mode {
-	case ModeVariables:
+	case ViewVariables:
 		return len(m.variables)
-	case ModeWorkflows:
+	case ViewWorkflows:
 		return m.workflowTreeMatchCount()
-	case ModeListeners:
+	case ViewListeners:
 		return len(m.visibleListenedMessages())
 	default:
 		return len(m.items)

@@ -117,7 +117,7 @@ func TestEditModeEsc_UnchangedRequestIsNotMarkedModified(t *testing.T) {
 	if len(m.modifiedItems) != 0 || len(m.modifiedCollections) != 0 {
 		t.Errorf("expected nothing marked modified, got items=%v collections=%v", m.modifiedItems, m.modifiedCollections)
 	}
-	if m.mode == ModeEdit {
+	if m.mode == ViewEdit {
 		t.Error("expected Esc to leave edit mode")
 	}
 }

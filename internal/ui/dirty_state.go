@@ -33,15 +33,15 @@ func (m Model) hasUnsavedRequestsWithPrefix(prefix string) bool {
 // has unsaved changes.
 func (m Model) unsavedPrefix(index int) string {
 	switch m.mode {
-	case ModeCollections:
+	case ViewCollections:
 		if m.isCollectionUnsaved(m.items[index]) {
 			return unsavedMarker
 		}
-	case ModeEnvironments:
+	case ViewEnvironments:
 		if m.modifiedEnvironments[m.items[index]] {
 			return unsavedMarker
 		}
-	case ModeRequests:
+	case ViewRequests:
 		if index < len(m.currentItems) && m.currentItems[index].IsFolder() &&
 			m.hasUnsavedRequestsIn(append(slices.Clone(m.folderPathForIndex(index)), m.currentItems[index].Name)) {
 			return unsavedMarker

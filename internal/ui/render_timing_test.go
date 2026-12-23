@@ -97,8 +97,8 @@ func createResponseModel() Model {
 	m := createTestModel()
 	m.width = 120
 	m.height = 40
-	m.previousMode = ModeWorkflows
-	m.mode = ModeResponse
+	m.previousMode = ViewWorkflows
+	m.mode = ViewResponse
 	m.lastResponse = &http.Response{RequestMethod: "GET", Status: "200 OK", StatusCode: 200, Duration: time.Millisecond}
 	return m
 }
@@ -111,30 +111,30 @@ func TestTimingKey_TogglesPopupFromResponseView(t *testing.T) {
 	m := createResponseModel()
 
 	m, _ = pressKey(m, runeKey(timingKey))
-	if m.mode != ModeTiming {
-		t.Fatalf("mode = %v, want ModeTiming", m.mode)
+	if m.mode != ViewTiming {
+		t.Fatalf("mode = %v, want ViewTiming", m.mode)
 	}
 	if !strings.Contains(m.View(), "Request Timing") {
 		t.Error("expected timing popup to be rendered")
 	}
 
 	m, _ = pressKey(m, runeKey(timingKey))
-	if m.mode != ModeResponse {
-		t.Errorf("mode = %v, want ModeResponse after toggling off", m.mode)
+	if m.mode != ViewResponse {
+		t.Errorf("mode = %v, want ViewResponse after toggling off", m.mode)
 	}
-	if m.previousMode != ModeWorkflows {
+	if m.previousMode != ViewWorkflows {
 		t.Errorf("previousMode = %v, timing popup must not change where the response view returns to", m.previousMode)
 	}
 }
 
 func TestTimingPopup_EscReturnsToResponse(t *testing.T) {
 	m := createResponseModel()
-	m.mode = ModeTiming
+	m.mode = ViewTiming
 
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyEsc})
 
-	if m.mode != ModeResponse {
-		t.Errorf("mode = %v, want ModeResponse", m.mode)
+	if m.mode != ViewResponse {
+		t.Errorf("mode = %v, want ViewResponse", m.mode)
 	}
 }
 
@@ -144,8 +144,8 @@ func TestTimingCommand_RequiresResponseView(t *testing.T) {
 
 	m, _ = handleTimingCommand(m, nil)
 
-	if m.mode != ModeRequests {
-		t.Errorf("mode = %v, want ModeRequests (unchanged)", m.mode)
+	if m.mode != ViewRequests {
+		t.Errorf("mode = %v, want ViewRequests (unchanged)", m.mode)
 	}
 }
 
@@ -154,8 +154,8 @@ func TestTimingCommand_OpensPopupFromResponseView(t *testing.T) {
 
 	m, _ = m.commandRegistry.ExecuteCommand(m, "timing", nil)
 
-	if m.mode != ModeTiming {
-		t.Errorf("mode = %v, want ModeTiming", m.mode)
+	if m.mode != ViewTiming {
+		t.Errorf("mode = %v, want ViewTiming", m.mode)
 	}
 }
 
@@ -164,8 +164,8 @@ func TestResponseView_ScrollKeysStayWithViewport(t *testing.T) {
 
 	m, _ = pressKey(m, runeKey("j"))
 
-	if m.mode != ModeResponse {
-		t.Errorf("mode = %v, want ModeResponse", m.mode)
+	if m.mode != ViewResponse {
+		t.Errorf("mode = %v, want ViewResponse", m.mode)
 	}
 }
 
@@ -183,15 +183,15 @@ func TestHelpFromResponse_PreservesResponseReturnMode(t *testing.T) {
 	m := createResponseModel()
 
 	m, _ = pressKey(m, runeKey("?"))
-	if m.mode != ModeHelp {
-		t.Fatalf("mode = %v, want ModeHelp", m.mode)
+	if m.mode != ViewHelp {
+		t.Fatalf("mode = %v, want ViewHelp", m.mode)
 	}
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyEsc})
-	if m.mode != ModeResponse {
-		t.Fatalf("mode = %v, want ModeResponse after closing help", m.mode)
+	if m.mode != ViewResponse {
+		t.Fatalf("mode = %v, want ViewResponse after closing help", m.mode)
 	}
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyEsc})
-	if m.mode != ModeWorkflows {
-		t.Errorf("mode = %v, want ModeWorkflows after closing response", m.mode)
+	if m.mode != ViewWorkflows {
+		t.Errorf("mode = %v, want ViewWorkflows after closing response", m.mode)
 	}
 }

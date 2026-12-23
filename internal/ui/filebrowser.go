@@ -59,7 +59,7 @@ func (m Model) enterFileBrowser(command string) Model {
 	m.fileBrowserCommand = command
 	m.fileBrowserPath = []string{}
 	m.previousMode = m.mode
-	m.mode = ModeFileBrowser
+	m.mode = ViewFileBrowser
 	m = m.loadDirectoryContents()
 	return m
 }

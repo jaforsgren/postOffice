@@ -58,22 +58,22 @@ func handleRequestVariablesKey(m Model) (Model, tea.Cmd) {
 	m.requestVarsCursor = firstUndefinedRow(m.variableRows(item, folderPath))
 	m.requestVarEdit = requestVarEditNone
 	m.requestVarsReturnMode = m.mode
-	m.mode = ModeRequestVariables
+	m.mode = ViewRequestVariables
 	m.statusMessage = fmt.Sprintf("Variables used by %s", item.Name)
 	return m, nil
 }
 
 func (m Model) requestVariablesTarget() (postman.Item, []string, bool) {
 	switch {
-	case m.mode == ModeEdit && m.editRequest != nil:
+	case m.mode == ViewEdit && m.editRequest != nil:
 		item := postman.Item{Name: m.editItemName, Request: m.editRequest}
 		if saved := m.findItemByPath(m.editItemPath, m.editOriginalName); saved != nil {
 			item.Events = saved.Events
 		}
 		return item, m.editItemPath, true
-	case m.mode == ModeResponse && m.responsePanelItem != nil:
+	case m.mode == ViewResponse && m.responsePanelItem != nil:
 		return *m.responsePanelItem, m.requestsViewFolderPath(), true
-	case m.mode == ModeRequests:
+	case m.mode == ViewRequests:
 		item, ok := m.selectedItem()
 		return item, m.folderPathForCursor(), ok
 	}
@@ -95,7 +95,7 @@ func firstUndefinedRow(rows []requestVariableRow) int {
 func (m Model) closeRequestVariables() Model {
 	m.mode = m.requestVarsReturnMode
 	m.statusMessage = ""
-	if m.mode == ModeResponse && m.responsePanelItem != nil {
+	if m.mode == ViewResponse && m.responsePanelItem != nil {
 		m.configureViewport(&m.responseViewport, strings.Join(m.responseViewLines(), "\n"))
 	}
 	return m

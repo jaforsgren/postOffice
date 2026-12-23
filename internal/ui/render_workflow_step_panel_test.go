@@ -160,7 +160,7 @@ func TestStepPanel_EscClosesPanelBeforeLeavingDetail(t *testing.T) {
 	if m.workflowPreviewOpen {
 		t.Error("expected esc to close the step panel")
 	}
-	if m.mode != ModeWorkflows {
+	if m.mode != ViewWorkflows {
 		t.Errorf("mode = %v, want to stay in workflow detail", m.mode)
 	}
 }
@@ -253,7 +253,7 @@ func TestShowWorkflowStepInfo_ListsTheStepRunLogs(t *testing.T) {
 
 	m, _ = m.showWorkflowStepInfo()
 
-	if m.mode != ModeInfo {
+	if m.mode != ViewInfo {
 		t.Fatalf("expected the info view, got mode %v (%s)", m.mode, m.statusMessage)
 	}
 	info := ansi.Strip(m.infoViewport.View())
@@ -307,7 +307,7 @@ func TestHandleEnterKey_FolderStepOpensItsInfoWithTheFailure(t *testing.T) {
 
 	m, _ = handleEnterKey(m)
 
-	if m.mode != ModeInfo {
+	if m.mode != ViewInfo {
 		t.Fatalf("expected the info view, got mode %v (%s)", m.mode, m.statusMessage)
 	}
 	m.infoViewport.Height = manyLogLines
@@ -322,7 +322,7 @@ func TestHandleEnterKey_RequestStepOpensItsResponse(t *testing.T) {
 
 	m, _ = handleEnterKey(m)
 
-	if m.mode != ModeResponse {
+	if m.mode != ViewResponse {
 		t.Fatalf("expected the response view, got mode %v (%s)", m.mode, m.statusMessage)
 	}
 	if m.lastResponse == nil || m.lastResponse.Body != loginResponseBody {

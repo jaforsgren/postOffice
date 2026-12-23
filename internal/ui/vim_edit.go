@@ -100,7 +100,7 @@ type VimEditCompleteMsg struct {
 	ItemID       string
 	FolderPath   []string
 	OriginalName string
-	// FromEditMode is true when vim was opened from ModeEdit, so the result
+	// FromEditMode is true when vim was opened from ViewEdit, so the result
 	// should update the in-progress edit state rather than the collection directly.
 	FromEditMode    bool
 	OriginalContent []byte
@@ -376,7 +376,7 @@ type VimEnvEditCompleteMsg struct {
 
 func (m Model) openVimForEnvironment() (Model, tea.Cmd) {
 	envName := ""
-	if m.mode == ModeEnvironments && m.cursor < len(m.items) {
+	if m.mode == ViewEnvironments && m.cursor < len(m.items) {
 		envName = m.items[m.cursor]
 	} else if m.environment != nil {
 		envName = m.environment.Name
@@ -437,7 +437,7 @@ type VimWorkflowEditCompleteMsg struct {
 
 func (m Model) openVimForWorkflow() (Model, tea.Cmd) {
 	var wf *workflow.Workflow
-	if selected, ok := m.selectedListWorkflow(); ok && m.mode == ModeWorkflows {
+	if selected, ok := m.selectedListWorkflow(); ok && m.mode == ViewWorkflows {
 		wf = selected
 	} else if m.activeWorkflow != nil {
 		wf = m.activeWorkflow

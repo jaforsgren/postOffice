@@ -122,13 +122,13 @@ func TestOpenAndCloseRequestHistory(t *testing.T) {
 	m := sizedTestModel()
 
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyCtrlY})
-	if m.mode != ModeHistory {
-		t.Fatalf("mode = %v, want ModeHistory", m.mode)
+	if m.mode != ViewHistory {
+		t.Fatalf("mode = %v, want ViewHistory", m.mode)
 	}
 
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyEsc})
-	if m.mode != ModeRequests {
-		t.Errorf("mode after esc = %v, want ModeRequests", m.mode)
+	if m.mode != ViewRequests {
+		t.Errorf("mode after esc = %v, want ViewRequests", m.mode)
 	}
 }
 
@@ -137,11 +137,11 @@ func TestHistoryCommandAndAliases(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			m := sizedTestModel()
 			m, _ = m.commandRegistry.ExecuteCommand(m, name, nil)
-			if m.mode != ModeHistory {
-				t.Errorf("mode = %v, want ModeHistory", m.mode)
+			if m.mode != ViewHistory {
+				t.Errorf("mode = %v, want ViewHistory", m.mode)
 			}
-			if m.historyReturnMode != ModeRequests {
-				t.Errorf("historyReturnMode = %v, want ModeRequests", m.historyReturnMode)
+			if m.historyReturnMode != ViewRequests {
+				t.Errorf("historyReturnMode = %v, want ViewRequests", m.historyReturnMode)
 			}
 		})
 	}
@@ -199,8 +199,8 @@ func TestReplay_ResendsResolvedRequestAndShowsResponse(t *testing.T) {
 	updated, _ := m.Update(msg)
 	m = updated.(Model)
 
-	if m.mode != ModeResponse || m.previousMode != ModeHistory {
-		t.Errorf("mode = %v (previous %v), want ModeResponse from ModeHistory", m.mode, m.previousMode)
+	if m.mode != ViewResponse || m.previousMode != ViewHistory {
+		t.Errorf("mode = %v (previous %v), want ViewResponse from ViewHistory", m.mode, m.previousMode)
 	}
 	if m.lastResponse == nil || m.lastResponse.StatusCode != nethttp.StatusAccepted {
 		t.Errorf("lastResponse = %+v", m.lastResponse)
@@ -213,16 +213,16 @@ func TestReplay_ResendsResolvedRequestAndShowsResponse(t *testing.T) {
 	}
 
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyEsc})
-	if m.mode != ModeHistory {
-		t.Errorf("mode after esc = %v, want ModeHistory", m.mode)
+	if m.mode != ViewHistory {
+		t.Errorf("mode after esc = %v, want ViewHistory", m.mode)
 	}
 	if m.requestHistoryCursor != 1 {
 		t.Errorf("cursor = %d, want 1 (still on the original entry)", m.requestHistoryCursor)
 	}
 
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyEsc})
-	if m.mode != ModeRequests {
-		t.Errorf("mode after second esc = %v, want ModeRequests", m.mode)
+	if m.mode != ViewRequests {
+		t.Errorf("mode after second esc = %v, want ViewRequests", m.mode)
 	}
 }
 
@@ -294,8 +294,8 @@ func TestHistoryDiff_RequiresCurrentResponse(t *testing.T) {
 
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(historyDiffKey)})
 
-	if m.mode != ModeHistory {
-		t.Errorf("mode = %v, want ModeHistory", m.mode)
+	if m.mode != ViewHistory {
+		t.Errorf("mode = %v, want ViewHistory", m.mode)
 	}
 	if !strings.Contains(m.statusMessage, "No current response") {
 		t.Errorf("statusMessage = %q", m.statusMessage)
@@ -310,8 +310,8 @@ func TestHistoryDiff_ShowsChangesAndCloses(t *testing.T) {
 
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(historyDiffKey)})
 
-	if m.mode != ModeHistoryDiff {
-		t.Fatalf("mode = %v, want ModeHistoryDiff", m.mode)
+	if m.mode != ViewHistoryDiff {
+		t.Fatalf("mode = %v, want ViewHistoryDiff", m.mode)
 	}
 	content := m.renderHistoryDiffView()
 	if !strings.Contains(content, "- Status: 200 OK") || !strings.Contains(content, "+ Status: 500 Internal Server Error") {
@@ -319,8 +319,8 @@ func TestHistoryDiff_ShowsChangesAndCloses(t *testing.T) {
 	}
 
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("q")})
-	if m.mode != ModeHistory {
-		t.Errorf("mode after q = %v, want ModeHistory", m.mode)
+	if m.mode != ViewHistory {
+		t.Errorf("mode after q = %v, want ViewHistory", m.mode)
 	}
 }
 
@@ -431,7 +431,7 @@ func TestCtrlY_ShowsOnlySelectedRequest(t *testing.T) {
 
 func TestCtrlY_WithoutSelectedRequestShowsAll(t *testing.T) {
 	m := sizedTestModel()
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	_ = m.requestHistory.Add(historyEntryForItem("a", 0))
 	_ = m.requestHistory.Add(historyEntryForItem("b", time.Second))
 
@@ -453,8 +453,8 @@ func TestHistoryCommand_WidensScopedHistoryToAll(t *testing.T) {
 	if got := len(m.visibleHistoryEntries()); got != 2 {
 		t.Errorf("visible = %d, want 2", got)
 	}
-	if m.historyReturnMode != ModeRequests {
-		t.Errorf("historyReturnMode = %v, want ModeRequests", m.historyReturnMode)
+	if m.historyReturnMode != ViewRequests {
+		t.Errorf("historyReturnMode = %v, want ViewRequests", m.historyReturnMode)
 	}
 }
 

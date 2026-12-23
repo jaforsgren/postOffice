@@ -66,7 +66,7 @@ func (m Model) openScopeVariables(viewPath []string) Model {
 	m.requestVarsCursor = 0
 	m.requestVarEdit = requestVarEditNone
 	m.requestVarsReturnMode = m.mode
-	m.mode = ModeRequestVariables
+	m.mode = ViewRequestVariables
 	m.statusMessage = "Variables of " + m.scopeLabel()
 	return m
 }

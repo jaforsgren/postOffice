@@ -52,7 +52,7 @@ func combinedRunModel(t *testing.T, serverURL string) (Model, string, string) {
 	parser.ToggleActiveCollection(combinedB)
 
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 	m.cursor = 0
 	m = m.handleSelection()
@@ -207,8 +207,8 @@ func TestCombinedView_DiscardAllRestoresTheFileContents(t *testing.T) {
 	m = m.enterEditMode(m.currentItems[m.cursor], m.folderPathForCursor())
 	m.editRequest.Method = "PUT"
 	m = pressKeys(t, m, tea.KeyMsg{Type: tea.KeyEsc})
-	m.previousMode = ModeRequests
-	m.mode = ModeChanges
+	m.previousMode = ViewRequests
+	m.mode = ViewChanges
 
 	m, _ = handleDiscardAllKey(m)
 

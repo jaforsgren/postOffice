@@ -32,7 +32,7 @@ func workflowTreeTestModel(t *testing.T) Model {
 	}
 	m.workflows = []*workflow.Workflow{wf}
 	m.workflowOwners = map[*workflow.Workflow]string{wf: m.collection.Info.Name}
-	m.mode = ModeWorkflows
+	m.mode = ViewWorkflows
 	m.height = splitTestHeight
 	return m
 }
@@ -114,7 +114,7 @@ func TestWorkflowTree_CollapseStepsOutToParentThenFolds(t *testing.T) {
 	if row, _ := m.selectedWorkflowTreeRow(); !row.isWorkflow() {
 		t.Errorf("selected %q, want h to step out to the workflow", row.runID)
 	}
-	if m.mode != ModeWorkflows {
+	if m.mode != ViewWorkflows {
 		t.Errorf("mode = %v, want h to stay in the tree", m.mode)
 	}
 }
@@ -208,7 +208,7 @@ func TestJumpToStepRequest_OpensTheRequestsViewOnTheStepsRequest(t *testing.T) {
 
 	m, _ = pressKey(m, treeJumpKeyMsg)
 
-	if m.mode != ModeRequests {
+	if m.mode != ViewRequests {
 		t.Fatalf("mode = %v (%s), want the requests view", m.mode, m.statusMessage)
 	}
 	if !slices.Equal(m.breadcrumb, testFolderPath) {
@@ -231,7 +231,7 @@ func TestStepActions_TargetTheSelectedRowsWorkflow(t *testing.T) {
 		defer m.cancelWorkflowRun()
 	}
 
-	if m.activeWorkflow != other || m.workflowState.WorkflowID != other.ID || m.mode != ModeWorkflows {
+	if m.activeWorkflow != other || m.workflowState.WorkflowID != other.ID || m.mode != ViewWorkflows {
 		t.Errorf("active %q, running %q, mode %v: want the selected row's workflow run from the tree", m.activeWorkflow.ID, m.workflowState.WorkflowID, m.mode)
 	}
 }
@@ -241,13 +241,13 @@ func TestWorkflowTreeInfo_OpensAStepsInfoOrAWorkflowsPreview(t *testing.T) {
 	m.activeWorkflow.Steps[0].Request = formRequestName
 
 	onStep, _ := pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("i")})
-	if onStep.mode != ModeInfo || onStep.previousMode != ModeWorkflows {
+	if onStep.mode != ViewInfo || onStep.previousMode != ViewWorkflows {
 		t.Errorf("mode %v (from %v, %q), want the step's info opened over the tree", onStep.mode, onStep.previousMode, onStep.statusMessage)
 	}
 
 	m.workflowCursor = m.workflowTreeRowIndex(m.activeWorkflow)
 	onWorkflow, _ := pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("i")})
-	if onWorkflow.mode != ModeWorkflows || !onWorkflow.workflowPreviewOpen {
+	if onWorkflow.mode != ViewWorkflows || !onWorkflow.workflowPreviewOpen {
 		t.Errorf("mode %v, preview %v, want the workflow's preview opened", onWorkflow.mode, onWorkflow.workflowPreviewOpen)
 	}
 }
@@ -280,7 +280,7 @@ func TestWorkflowTreeSearch_FindsStepsInsideFoldersNeverOpened(t *testing.T) {
 	}
 
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyEsc})
-	if got := treeRunIDs(m); !slices.Equal(got, []string{""}) || m.mode != ModeWorkflows {
+	if got := treeRunIDs(m); !slices.Equal(got, []string{""}) || m.mode != ViewWorkflows {
 		t.Errorf("rows after esc = %v (mode %v), want the search cleared", got, m.mode)
 	}
 }
@@ -325,7 +325,7 @@ func TestJumpToStepRequest_OnAWorkflowRowExplains(t *testing.T) {
 
 	m, _ = pressKey(m, treeJumpKeyMsg)
 
-	if m.mode != ModeWorkflows || m.statusMessage == "" {
+	if m.mode != ViewWorkflows || m.statusMessage == "" {
 		t.Errorf("mode = %v, status = %q, want to stay with a hint", m.mode, m.statusMessage)
 	}
 }
@@ -365,7 +365,7 @@ func openInWorkflowTree(m Model, wf *workflow.Workflow) (Model, tea.Cmd) {
 		m.workflowOwners[wf] = m.workflowCollectionName()
 		m.workflows = append(m.workflows, wf)
 	}
-	m.mode = ModeWorkflows
+	m.mode = ViewWorkflows
 	m.workflowCursor = m.workflowTreeRowIndex(wf)
 	m = m.activateWorkflow(wf)
 	m = m.revealWorkflowInTree(wf)

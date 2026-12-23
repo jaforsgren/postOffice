@@ -35,7 +35,7 @@ func workflowWithSteps(id string, stepCount int) *workflow.Workflow {
 
 func workflowsListTestModel() Model {
 	m := panelTestModel()
-	m.mode = ModeWorkflows
+	m.mode = ViewWorkflows
 	m.workflows = []*workflow.Workflow{m.activeWorkflow, workflowWithSteps(otherWorkflowID, manyStepsPerWorkflow)}
 	// One row per workflow: the cursor's row is the workflow at that index.
 	clear(m.workflowTreeExpanded)
@@ -113,7 +113,7 @@ func TestWorkflowPreview_EscClosesPreviewBeforeLeavingList(t *testing.T) {
 	if m.workflowPreviewOpen {
 		t.Error("expected esc to close the workflow preview")
 	}
-	if m.mode != ModeWorkflows {
+	if m.mode != ViewWorkflows {
 		t.Errorf("mode = %v, want to stay in the workflows list", m.mode)
 	}
 }

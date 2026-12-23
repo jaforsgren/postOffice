@@ -71,7 +71,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.requestExecutions[msg.ItemID].Inputs = m.completedRequestInputs(sending, msg.Collection)
 
-		if m.mode == ModeVariables {
+		if m.mode == ViewVariables {
 			m = m.loadVariablesList()
 		}
 
@@ -92,13 +92,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		m = m.recordHistory(msg)
 
-		if msg.Replayed && m.mode == ModeHistory {
-			m.previousMode = ModeHistory
-			m.mode = ModeResponse
+		if msg.Replayed && m.mode == ViewHistory {
+			m.previousMode = ViewHistory
+			m.mode = ViewResponse
 			m.scrollOffset = 0
 		}
 
-		if m.mode == ModeResponse {
+		if m.mode == ViewResponse {
 			m.configureViewport(&m.responseViewport, strings.Join(m.responseViewLines(), "\n"))
 		}
 
@@ -160,11 +160,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.grpcReflectServices = msg.Services
 		m.grpcReflectPhase = GRPCPhaseServices
 		m.grpcSelectedService = 0
-		m.previousMode = ModeEdit
-		m.mode = ModeGRPCReflect
+		m.previousMode = ViewEdit
+		m.mode = ViewGRPCReflect
 		if len(msg.Services) == 0 {
 			m.statusMessage = "No services found via reflection"
-			m.mode = ModeEdit
+			m.mode = ViewEdit
 		} else {
 			m.statusMessage = fmt.Sprintf("Found %d service(s) — navigate with j/k, Enter to select", len(msg.Services))
 		}
@@ -231,27 +231,27 @@ func (m Model) handleKeyMsg(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.pendingYank {
 		return m.handleYankKey(msg)
 	}
-	if m.mode == ModeRequests && m.splitViewActive && m.splitFocus != splitPaneNone {
+	if m.mode == ViewRequests && m.splitViewActive && m.splitFocus != splitPaneNone {
 		focused, cmd, handled := m.handleSplitFocusKeys(msg)
 		if handled {
 			return focused, cmd
 		}
 		m = focused
 	}
-	if m.mode == ModeGRPCReflect {
+	if m.mode == ViewGRPCReflect {
 		return m.handleGRPCReflectKeys(msg)
 	}
-	if m.mode == ModeRequestVariables {
+	if m.mode == ViewRequestVariables {
 		return m.handleRequestVariablesKeys(msg)
 	}
-	if m.mode == ModeEdit {
+	if m.mode == ViewEdit {
 		if m.editFieldMode {
 			return m.handleFieldEdit(msg)
 		}
 		return m.handleEditModeKeys(msg)
 	}
 
-	if m.mode == ModeResponse || m.mode == ModeInfo || m.mode == ModeJSON || m.mode == ModeHelp || m.mode == ModeHistoryDiff || m.mode == ModeListenerMessage {
+	if m.mode == ViewResponse || m.mode == ViewInfo || m.mode == ViewJSON || m.mode == ViewHelp || m.mode == ViewHistoryDiff || m.mode == ViewListenerMessage {
 		key := msg.String()
 		if key == "esc" || key == "h" || key == "backspace" || key == "q" {
 			return m.handleNormalMode(msg)
@@ -261,19 +261,19 @@ func (m Model) handleKeyMsg(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 
 		switch m.mode {
-		case ModeResponse:
+		case ViewResponse:
 			m.responseViewport, cmd = m.responseViewport.Update(msg)
-		case ModeInfo:
+		case ViewInfo:
 			m.infoViewport, cmd = m.infoViewport.Update(msg)
-		case ModeJSON:
+		case ViewJSON:
 			m.jsonViewport, cmd = m.jsonViewport.Update(msg)
-		case ModeLog:
+		case ViewLog:
 			m.logsViewport, cmd = m.logsViewport.Update(msg)
-		case ModeHelp:
+		case ViewHelp:
 			m.helpViewport, cmd = m.helpViewport.Update(msg)
-		case ModeHistoryDiff:
+		case ViewHistoryDiff:
 			m.historyDiffViewport, cmd = m.historyDiffViewport.Update(msg)
-		case ModeListenerMessage:
+		case ViewListenerMessage:
 			m.listenerMessageViewport, cmd = m.listenerMessageViewport.Update(msg)
 		}
 		return m, cmd
@@ -394,7 +394,7 @@ func (m Model) handleSearchMode(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m Model) handleNormalMode(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
 
-	if m.mode == ModeFileBrowser {
+	if m.mode == ViewFileBrowser {
 		return m.handleFileBrowserKeys(msg)
 	}
 
@@ -599,7 +599,7 @@ func (m Model) applyTreeItems(items []postman.Item, itemsFolderPath []string) Mo
 // the requests view — which is only different from m.breadcrumb when index
 // refers to a row revealed by expanding a nested folder with "z".
 func (m Model) folderPathForIndex(index int) []string {
-	if m.mode == ModeRequests && index >= 0 && index < len(m.currentItemPaths) {
+	if m.mode == ViewRequests && index >= 0 && index < len(m.currentItemPaths) {
 		return m.currentItemPaths[index]
 	}
 	return m.breadcrumb
@@ -612,7 +612,7 @@ func (m Model) folderPathForCursor() []string {
 // toggleExpandAtCursor expands or collapses the folder under the cursor in
 // the requests tree view. Requests are left untouched.
 func (m Model) toggleExpandAtCursor() Model {
-	if m.mode != ModeRequests || m.cursor >= len(m.currentItems) {
+	if m.mode != ViewRequests || m.cursor >= len(m.currentItems) {
 		return m
 	}
 	item := m.currentItems[m.cursor]
@@ -665,7 +665,7 @@ func collectFolderKeys(items []postman.Item, parentPath []string, keys map[strin
 // view (recursively, down to leaf requests) if any are collapsed, or
 // collapses them all back if every folder is already expanded.
 func (m Model) toggleExpandAllAtCurrentLevel() Model {
-	if m.mode != ModeRequests || m.collection == nil {
+	if m.mode != ViewRequests || m.collection == nil {
 		return m
 	}
 
@@ -785,7 +785,7 @@ func (m Model) loadCollection(path string) Model {
 
 	m.collection = collection
 	m.mergedCollectionActive = false
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	m = m.loadRequestsList()
 	return m
 }
@@ -796,13 +796,13 @@ func (m Model) handleSelection() Model {
 	}
 
 	switch m.mode {
-	case ModeCollections:
+	case ViewCollections:
 		if m.parser.ActiveCollectionCount() >= 2 {
 			merged := m.parser.MergedCollection()
 			if merged != nil {
 				m.collection = merged
 				m.mergedCollectionActive = true
-				m.mode = ModeRequests
+				m.mode = ViewRequests
 				m = m.loadRequestsList()
 				m.statusMessage = fmt.Sprintf("Combined view: %d collections merged (edits are saved to each request's own collection)", m.parser.ActiveCollectionCount())
 			}
@@ -812,7 +812,7 @@ func (m Model) handleSelection() Model {
 			if exists {
 				m.collection = collection
 				m.mergedCollectionActive = false
-				m.mode = ModeRequests
+				m.mode = ViewRequests
 				m = m.loadRequestsList()
 				m.statusMessage = fmt.Sprintf("Switched to collection: %s", collectionName)
 			} else {
@@ -820,18 +820,18 @@ func (m Model) handleSelection() Model {
 			}
 		}
 
-	case ModeRequests:
+	case ViewRequests:
 		if m.cursor < len(m.currentItems) {
 			item := m.currentItems[m.cursor]
 			if item.IsFolder() {
 				m = m.navigateInto(item)
 			}
 		}
-	case ModeResponse:
-		m.mode = ModeRequests
+	case ViewResponse:
+		m.mode = ViewRequests
 		m.statusMessage = "Returned to request list"
 
-	case ModeEnvironments:
+	case ViewEnvironments:
 		if m.parser.ActiveEnvironmentCount() >= 1 {
 			merged := m.parser.MergedEnvironment()
 			if merged != nil {
@@ -840,7 +840,7 @@ func (m Model) handleSelection() Model {
 				m.scrollOffset = 0
 				m.envVarCursor = 0
 				m.previousMode = m.mode
-				m.mode = ModeInfo
+				m.mode = ViewInfo
 
 				m.configureViewport(&m.infoViewport, strings.Join(m.buildEnvironmentInfoLines(), "\n"))
 
@@ -856,7 +856,7 @@ func (m Model) handleSelection() Model {
 				m.scrollOffset = 0
 				m.envVarCursor = 0
 				m.previousMode = m.mode
-				m.mode = ModeInfo
+				m.mode = ViewInfo
 
 				m.configureViewport(&m.infoViewport, strings.Join(m.buildEnvironmentInfoLines(), "\n"))
 
@@ -1046,7 +1046,7 @@ func (m Model) collectFavoriteItems() ([]postman.Item, [][]string) {
 // list of every favorited request in the current collection. Because
 // currentItemPaths already carries each row's real folder path independent of
 // m.breadcrumb (the same mechanism the tree-expand view relies on), every
-// existing ModeRequests interaction — execute, edit, script edit, duplicate,
+// existing ViewRequests interaction — execute, edit, script edit, duplicate,
 // delete — works against these rows unmodified.
 func (m Model) applyFavoritesView() Model {
 	items, paths := m.collectFavoriteItems()
@@ -1075,7 +1075,7 @@ func (m Model) applyFavoritesView() Model {
 	return m
 }
 
-// enterFavoritesView switches ModeRequests into showing every favorited
+// enterFavoritesView switches ViewRequests into showing every favorited
 // request in the current collection as a flat list.
 func (m Model) enterFavoritesView() (Model, tea.Cmd) {
 	if m.collection == nil {
@@ -1090,7 +1090,7 @@ func (m Model) enterFavoritesView() (Model, tea.Cmd) {
 
 	m.favoritesReturnCursor = m.cursor
 	m.viewingFavorites = true
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	m.cursor = 0
 	m = m.applyFavoritesView()
 	m.statusMessage = fmt.Sprintf("Favorites (%d) — f to unfavorite, esc to close", len(items))
@@ -1113,10 +1113,10 @@ func (m Model) exitFavoritesView() Model {
 }
 
 // toggleFavoriteAtCursor favorites/unfavorites the request under the cursor
-// in ModeRequests (whether browsing normally or already inside the favorites
+// in ViewRequests (whether browsing normally or already inside the favorites
 // list) and persists the full favorites set to disk.
 func (m Model) toggleFavoriteAtCursor() (Model, tea.Cmd) {
-	if m.mode != ModeRequests || m.collection == nil || m.cursor >= len(m.currentItems) {
+	if m.mode != ViewRequests || m.collection == nil || m.cursor >= len(m.currentItems) {
 		return m, nil
 	}
 	item := m.currentItems[m.cursor]
@@ -1191,7 +1191,7 @@ func (m Model) searchItemsRecursive(items []postman.Item, query string, parentPa
 
 func (m Model) filterItems() Model {
 	searchQuery := m.searchInput.Value()
-	if m.mode == ModeListeners {
+	if m.mode == ViewListeners {
 		m.listenerQuery = strings.ToLower(searchQuery)
 		return m.followLatestListenedMessage()
 	}
@@ -1199,7 +1199,7 @@ func (m Model) filterItems() Model {
 		m.items = m.allItems
 		m.currentItems = m.allCurrentItems
 		m.variables = m.allVariables
-		if m.mode == ModeWorkflows {
+		if m.mode == ViewWorkflows {
 			m = m.searchWorkflowTree("")
 		}
 		m.filteredItems = []string{}
@@ -1210,7 +1210,7 @@ func (m Model) filterItems() Model {
 
 	query := strings.ToLower(searchQuery)
 
-	if m.mode == ModeCollections || m.mode == ModeEnvironments {
+	if m.mode == ViewCollections || m.mode == ViewEnvironments {
 		m.filteredItems = []string{}
 		m.filteredIndices = []int{}
 		for idx, item := range m.allItems {
@@ -1220,7 +1220,7 @@ func (m Model) filterItems() Model {
 			}
 		}
 		m.items = m.filteredItems
-	} else if m.mode == ModeRequests {
+	} else if m.mode == ViewRequests {
 		if m.collection != nil {
 			displayItems, foundItems, indices := m.searchItemsRecursive(m.collection.Items, searchQuery, "")
 			m.filteredItems = displayItems
@@ -1228,10 +1228,10 @@ func (m Model) filterItems() Model {
 			m.filteredIndices = indices
 			m.items = m.filteredItems
 		}
-	} else if m.mode == ModeVariables {
+	} else if m.mode == ViewVariables {
 		m.variables = filterVariables(m.allVariables, query)
 		m.items = variableKeys(m.variables)
-	} else if m.mode == ModeWorkflows {
+	} else if m.mode == ViewWorkflows {
 		m = m.searchWorkflowTree(query)
 	}
 
@@ -1267,7 +1267,7 @@ func (m Model) loadEnvironment(path string) Model {
 
 	m.environment = environment
 	m.mergedEnvironmentActive = false
-	m.mode = ModeEnvironments
+	m.mode = ViewEnvironments
 	m = m.loadEnvironmentsList()
 	return m
 }
@@ -1316,7 +1316,7 @@ func (m Model) enterEditMode(item postman.Item, folderPath []string) Model {
 	m.editFieldMode = false
 	m.editItemPath = append([]string{}, folderPath...)
 	m.previousMode = m.mode
-	m.mode = ModeEdit
+	m.mode = ViewEdit
 	m.scrollOffset = 0
 
 	// Load stored path params for this item, or initialize empty
@@ -1603,7 +1603,7 @@ func (m Model) handleGRPCReflectKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.statusMessage = "Navigate services with j/k, Enter to view methods, Esc to return to edit"
 			return m, nil
 		}
-		m.mode = ModeEdit
+		m.mode = ViewEdit
 		m.statusMessage = "Returned to edit mode"
 		return m, nil
 
@@ -1659,7 +1659,7 @@ func (m Model) handleGRPCReflectKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.editRequest.Body = &postman.Body{Mode: postman.BodyModeRaw}
 		}
 		m.editRequest.Body.Raw = selected.InputTemplate
-		m.mode = ModeEdit
+		m.mode = ViewEdit
 		m.statusMessage = "Method selected — edit message body, then :w to save"
 		return m, nil
 	}
@@ -1750,8 +1750,8 @@ func (m Model) enterNewItemEditMode(requestType string) Model {
 	m.editItemPath = append([]string{}, m.breadcrumb...)
 	m.editType = editType
 	m.editIsNewItem = true
-	m.previousMode = ModeRequests
-	m.mode = ModeEdit
+	m.previousMode = ViewRequests
+	m.mode = ViewEdit
 	m.scrollOffset = 0
 	m.pathParams = make(map[string]string)
 	m = m.startFieldCompletion()
@@ -2059,8 +2059,8 @@ func (m Model) showChangeDiff(itemID string) Model {
 		return m
 	}
 
-	m.previousMode = ModeChanges
-	m.mode = ModeInfo
+	m.previousMode = ViewChanges
+	m.mode = ViewInfo
 	m.scrollOffset = 0
 	m.currentInfoItem = &postman.Item{
 		Name:    "Diff: " + requestName,
@@ -2379,14 +2379,14 @@ func (m Model) restoreSessionView(session *postman.Session) Model {
 		m.mergedEnvironmentActive = true
 	}
 
-	m.mode = restorableSessionMode(ViewMode(session.Mode), m.collection != nil)
+	m.mode = restorableSessionMode(ViewState(session.Mode), m.collection != nil)
 	m.breadcrumb = session.Breadcrumb
 	m.cursor = session.Cursor
 
 	switch m.mode {
-	case ModeCollections:
+	case ViewCollections:
 		m = m.loadCollectionsList()
-	case ModeRequests:
+	case ViewRequests:
 		if len(session.Breadcrumb) == 0 {
 			m = m.loadRequestsList()
 		} else {
@@ -2405,9 +2405,9 @@ func (m Model) restoreSessionView(session *postman.Session) Model {
 		} else {
 			m.cursor = session.Cursor
 		}
-	case ModeEnvironments:
+	case ViewEnvironments:
 		m = m.loadEnvironmentsList()
-	case ModeVariables:
+	case ViewVariables:
 		m = m.loadVariablesList()
 	}
 
@@ -2424,15 +2424,15 @@ func (m Model) restoreSessionView(session *postman.Session) Model {
 // state that isn't persisted, so they reopen the requests list beneath them;
 // without a collection (renamed/removed, or no active collections left for the
 // combined view) the collections list is shown instead of an empty screen.
-func restorableSessionMode(saved ViewMode, hasCollection bool) ViewMode {
+func restorableSessionMode(saved ViewState, hasCollection bool) ViewState {
 	switch saved {
-	case ModeCollections, ModeEnvironments, ModeVariables:
+	case ViewCollections, ViewEnvironments, ViewVariables:
 		return saved
 	}
 	if hasCollection {
-		return ModeRequests
+		return ViewRequests
 	}
-	return ModeCollections
+	return ViewCollections
 }
 
 func (m Model) saveActiveWorkflow() (Model, error) {
@@ -2573,7 +2573,7 @@ func (m Model) editWorkflowStepRequest() (Model, tea.Cmd) {
 
 	// Set breadcrumb so saveEdit() can locate the item in the collection.
 	m.breadcrumb = m.workflowViewPath(folderPath)
-	m.previousMode = ModeWorkflows
+	m.previousMode = ViewWorkflows
 	m = m.enterEditMode(*item, m.breadcrumb)
 	return m, nil
 }
@@ -2593,8 +2593,8 @@ func (m Model) showWorkflowStepInfo() (Model, tea.Cmd) {
 
 	m.currentInfoItem = item
 	m.scrollOffset = 0
-	m.previousMode = ModeWorkflows
-	m.mode = ModeInfo
+	m.previousMode = ViewWorkflows
+	m.mode = ViewInfo
 
 	// The info sections resolve variables and dependencies at the breadcrumb,
 	// which points at the requests view, not at the step's request.
@@ -2649,8 +2649,8 @@ func (m Model) showWorkflowStepResponse() (Model, tea.Cmd) {
 	m.lastExecutedItemID = m.workflowStepItemID(step.Request)
 	m.responsePanelItem = nil
 	m.scrollOffset = 0
-	m.previousMode = ModeWorkflows
-	m.mode = ModeResponse
+	m.previousMode = ViewWorkflows
+	m.mode = ViewResponse
 
 	m.configureViewport(&m.responseViewport, strings.Join(m.responseViewLines(), "\n"))
 	m.statusMessage = fmt.Sprintf("Response for %s (esc to return, %s to resend the step)", step.ID, runKey)
@@ -2740,9 +2740,9 @@ func (m Model) runWorkflowScript(wf *workflow.Workflow, script, runLabel string)
 		return m, nil
 	}
 
-	if m.mode != ModeWorkflows {
+	if m.mode != ViewWorkflows {
 		m.previousMode = m.mode
-		m.mode = ModeWorkflows
+		m.mode = ViewWorkflows
 	}
 	m = m.revealWorkflowInTree(wf)
 	m.statusMessage = "Running " + runLabel

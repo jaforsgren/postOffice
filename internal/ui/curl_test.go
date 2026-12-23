@@ -195,7 +195,7 @@ func TestExtractNameFromURL(t *testing.T) {
 func TestHandlePasteCurlKey_NoCollectionLoaded(t *testing.T) {
 	parser := postman.NewParser()
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 
 	m, _ = handlePasteCurlKey(m)
 
@@ -214,7 +214,7 @@ func TestInsertItemAtCursor_ParsedCurlItem(t *testing.T) {
 
 	m := NewModel(parser, history.NewStore(""))
 	m.collection = collection
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	m = m.loadRequestsList()
 
 	item, err := parseCurlToItem(`curl -X POST 'https://api.example.com/users' -d '{"name":"Alice"}'`)

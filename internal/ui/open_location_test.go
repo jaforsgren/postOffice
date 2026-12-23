@@ -42,7 +42,7 @@ func TestItemLocation_Collections(t *testing.T) {
 	}
 
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 
 	got, exists := m.itemLocation("My Collection")
@@ -62,7 +62,7 @@ func TestItemLocation_Environments(t *testing.T) {
 	}
 
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeEnvironments
+	m.mode = ViewEnvironments
 	m = m.loadEnvironmentsList()
 
 	got, exists := m.itemLocation("My Env")
@@ -76,7 +76,7 @@ func TestItemLocation_Environments(t *testing.T) {
 
 func TestItemLocation_OtherModeReturnsFalse(t *testing.T) {
 	m := createTestModel()
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 
 	if _, exists := m.itemLocation("anything"); exists {
 		t.Error("expected no location outside Collections/Environments modes")
@@ -86,7 +86,7 @@ func TestItemLocation_OtherModeReturnsFalse(t *testing.T) {
 func TestHandleOpenCollectionLocationKey_NoSelection(t *testing.T) {
 	parser := postman.NewParser()
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m.items = []string{}
 
 	m, _ = handleOpenCollectionLocationKey(m)
@@ -104,7 +104,7 @@ func TestHandleOpenCollectionLocationKey_OpensResolvedPath(t *testing.T) {
 	}
 
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 	m.cursor = 0
 
@@ -126,7 +126,7 @@ func TestHandleOpenCollectionLocationKey_OpensResolvedPath(t *testing.T) {
 func TestHandleOpenEnvironmentLocationKey_NoSelection(t *testing.T) {
 	parser := postman.NewParser()
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeEnvironments
+	m.mode = ViewEnvironments
 	m.items = []string{}
 
 	m, _ = handleOpenEnvironmentLocationKey(m)
@@ -144,7 +144,7 @@ func TestHandleOpenEnvironmentLocationKey_OpensResolvedPath(t *testing.T) {
 	}
 
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeEnvironments
+	m.mode = ViewEnvironments
 	m = m.loadEnvironmentsList()
 	m.cursor = 0
 
@@ -171,7 +171,7 @@ func TestFormatItemLine_ShowsLocationColumnForCollections(t *testing.T) {
 	}
 
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 	m.width = 200
 
@@ -199,7 +199,7 @@ func TestHandleOpenLocationKey_ReportsError(t *testing.T) {
 	}
 
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 	m.cursor = 0
 

@@ -48,7 +48,7 @@ func TestUnsavedMarker_OnFoldersHoldingAnUnsavedRequest(t *testing.T) {
 
 func TestUnsavedMarker_OnCollections(t *testing.T) {
 	m := unsavedOrdersModel(t)
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 
 	if !strings.Contains(rowFor(t, m, combinedB), unsavedMarker) || strings.Contains(rowFor(t, m, combinedA), unsavedMarker) {
@@ -58,7 +58,7 @@ func TestUnsavedMarker_OnCollections(t *testing.T) {
 
 func TestUnsavedMarker_OnEnvironments(t *testing.T) {
 	m := environmentsModel(t, "dev", "prod")
-	m.mode = ModeEnvironments
+	m.mode = ViewEnvironments
 	m = m.loadEnvironmentsList()
 	m.modifiedEnvironments["prod"] = true
 

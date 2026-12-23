@@ -12,11 +12,11 @@ const (
 
 // viewSwitchModes are the views the view keys work from: every view whose
 // keys go through the registry.
-var viewSwitchModes = []ViewMode{
-	ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeChanges,
-	ModeResponse, ModeInfo, ModeJSON, ModeLog, ModeSavedResponses, ModeHistory,
-	ModeWorkflows, ModeWorkflowRun, ModeDependencyGraph,
-	ModeListeners, ModeListenerMessage,
+var viewSwitchModes = []ViewState{
+	ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewChanges,
+	ViewResponse, ViewInfo, ViewJSON, ViewLog, ViewSavedResponses, ViewHistory,
+	ViewWorkflows, ViewWorkflowRun, ViewDependencyGraph,
+	ViewListeners, ViewListenerMessage,
 }
 
 // viewSwitchBindings bind each view key to the command opening that view.

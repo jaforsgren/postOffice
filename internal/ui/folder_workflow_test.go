@@ -77,7 +77,7 @@ func folderRunTestModel(t *testing.T, path string) Model {
 	m := NewModel(parser, history.NewStore(""))
 	m.width = 200
 	m.collection = collection
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	m = m.loadRequestsList()
 	m = m.navigateInto(collection.Items[0])
 	m.cursor = 0
@@ -148,7 +148,7 @@ func TestFolderRunConfirm_CancelKeysAbort(t *testing.T) {
 		if cmd != nil {
 			t.Errorf("%s: nothing should run after cancelling", name)
 		}
-		if m.mode != ModeRequests || m.cursor != 0 {
+		if m.mode != ViewRequests || m.cursor != 0 {
 			t.Errorf("%s: the cancelling key must not also navigate (mode %v, cursor %d)", name, m.mode, m.cursor)
 		}
 		if _, err := os.Stat(workflow.WorkflowsDir(path)); !os.IsNotExist(err) {
@@ -167,8 +167,8 @@ func TestFolderRunConfirm_SavesAndRunsGeneratedWorkflow(t *testing.T) {
 	if cmd == nil {
 		t.Fatal("confirming should start the workflow run")
 	}
-	if m.mode != ModeWorkflows {
-		t.Errorf("mode = %v, want ModeWorkflows (the workflow progress view)", m.mode)
+	if m.mode != ViewWorkflows {
+		t.Errorf("mode = %v, want ViewWorkflows (the workflow progress view)", m.mode)
 	}
 
 	saved, err := workflow.LoadWorkflow(workflow.WorkflowPath(path, "policies-test"))
@@ -197,8 +197,8 @@ func TestFolderRunConfirm_SavesAndRunsGeneratedWorkflow(t *testing.T) {
 	if workflow.FindWorkflow(m.workflows, "policies-test") == nil {
 		t.Error("the saved workflow should be in the workflow list")
 	}
-	if m.previousMode != ModeRequests {
-		t.Errorf("previousMode = %v, want ModeRequests so esc returns to the folder", m.previousMode)
+	if m.previousMode != ViewRequests {
+		t.Errorf("previousMode = %v, want ViewRequests so esc returns to the folder", m.previousMode)
 	}
 }
 
@@ -281,8 +281,8 @@ func TestFolderWorkflowIndicator_ShownOnceSaved(t *testing.T) {
 	}
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyEsc}) // workflows tree → requests view
 
-	if m.mode != ModeRequests {
-		t.Fatalf("mode = %v, want ModeRequests after leaving the workflow views", m.mode)
+	if m.mode != ViewRequests {
+		t.Fatalf("mode = %v, want ViewRequests after leaving the workflow views", m.mode)
 	}
 	if !strings.Contains(folderLine(t, m, "TEST"), folderWorkflowIndicator) {
 		t.Error("folder should show the indicator as soon as its workflow is saved")

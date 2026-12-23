@@ -59,7 +59,7 @@ func newCompletionTestModel(t *testing.T) Model {
 		{Key: "claim_id", Value: "env-claim", Enabled: true},
 		{Key: "my_claim_type", Value: "travel", Enabled: true},
 	}}
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	m = m.loadRequestsList()
 	m = m.navigateInto(collection.Items[0])
 	m = m.enterEditMode(collection.Items[0].Items[0], m.breadcrumb)

@@ -21,7 +21,7 @@ func TestSpacebarKeypress_TogglesActiveCollection(t *testing.T) {
 	parser.LoadCollection(pathA)
 
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 	m.cursor = 0
 
@@ -39,7 +39,7 @@ func TestSpacebarKeypress_TogglesActiveEnvironment(t *testing.T) {
 	parser.LoadEnvironment(envPath)
 
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeEnvironments
+	m.mode = ViewEnvironments
 	m = m.loadEnvironmentsList()
 	m.cursor = 0
 
@@ -59,7 +59,7 @@ func TestHandleToggleActiveCollectionKey(t *testing.T) {
 	parser.LoadCollection(pathB)
 
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 	m.cursor = 0 // "Collection A" (list is sorted)
 
@@ -78,7 +78,7 @@ func TestHandleToggleActiveCollectionKey(t *testing.T) {
 	}
 }
 
-func TestHandleSelection_ModeCollections_SingleActiveUsesCursor(t *testing.T) {
+func TestHandleSelection_ViewCollections_SingleActiveUsesCursor(t *testing.T) {
 	pathA := writeTempCollectionFile(t, "Collection A")
 	pathB := writeTempCollectionFile(t, "Collection B")
 	parser := createMockParser()
@@ -86,7 +86,7 @@ func TestHandleSelection_ModeCollections_SingleActiveUsesCursor(t *testing.T) {
 	parser.LoadCollection(pathB)
 
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 	m.cursor = 1 // "Collection B"
 
@@ -100,7 +100,7 @@ func TestHandleSelection_ModeCollections_SingleActiveUsesCursor(t *testing.T) {
 	}
 }
 
-func TestHandleSelection_ModeCollections_MultiActiveShowsCombinedView(t *testing.T) {
+func TestHandleSelection_ViewCollections_MultiActiveShowsCombinedView(t *testing.T) {
 	pathA := writeTempCollectionFile(t, "Collection A")
 	pathB := writeTempCollectionFile(t, "Collection B")
 	parser := createMockParser()
@@ -110,14 +110,14 @@ func TestHandleSelection_ModeCollections_MultiActiveShowsCombinedView(t *testing
 	parser.ToggleActiveCollection("Collection B")
 
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 	m.cursor = 0
 
 	m = m.handleSelection()
 
-	if m.mode != ModeRequests {
-		t.Fatalf("expected combined view to switch to ModeRequests, got %v", m.mode)
+	if m.mode != ViewRequests {
+		t.Fatalf("expected combined view to switch to ViewRequests, got %v", m.mode)
 	}
 	if !m.isViewingMergedCollection() {
 		t.Fatal("expected combined view to be flagged as a merged collection")
@@ -137,7 +137,7 @@ func TestHandleSelection_ModeEnvironments_MultiActiveMerges(t *testing.T) {
 	parser.ToggleActiveEnvironment("Shared")
 
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeEnvironments
+	m.mode = ViewEnvironments
 	m = m.loadEnvironmentsList()
 	m.cursor = 0
 
@@ -161,7 +161,7 @@ func TestStatusIsError_ResetOnNextKeypress(t *testing.T) {
 	parser.ToggleActiveCollection("Collection B")
 
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 	m.cursor = 0
 	m = m.handleSelection()
@@ -190,7 +190,7 @@ func TestEnterEditMode_AllowedForRealSingleCollection(t *testing.T) {
 
 	m = m.enterEditMode(request, m.breadcrumb)
 
-	if m.mode != ModeEdit {
+	if m.mode != ViewEdit {
 		t.Errorf("expected real single collection editing to proceed, got mode %v", m.mode)
 	}
 }
@@ -202,7 +202,7 @@ func TestActiveMarker_RenderedForActiveCollections(t *testing.T) {
 	parser.ToggleActiveCollection("Collection A")
 
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 
 	line := m.formatItemLine(0, itemNameWidth)
@@ -215,17 +215,17 @@ func TestStatusBar_ShowsSpaceHintInCollectionsAndEnvironments(t *testing.T) {
 	m := NewModel(createMockParser(), history.NewStore(""))
 	m.width = 120
 
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	if got := m.renderStatusBar(); !strings.Contains(got, "space: toggle active") {
 		t.Errorf("expected Collections status bar to hint at space toggle, got %q", got)
 	}
 
-	m.mode = ModeEnvironments
+	m.mode = ViewEnvironments
 	if got := m.renderStatusBar(); !strings.Contains(got, "space: toggle active") {
 		t.Errorf("expected Environments status bar to hint at space toggle, got %q", got)
 	}
 
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	if got := m.renderStatusBar(); strings.Contains(got, "space: toggle active") {
 		t.Errorf("did not expect Requests status bar to mention space toggle, got %q", got)
 	}

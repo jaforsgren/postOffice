@@ -108,7 +108,7 @@ func newDependencyTestModel(t *testing.T, collection *postman.Collection, graphY
 	m.collection = loaded
 	m.environment = nil
 	m.breadcrumb = nil
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	m = m.loadRequestsList()
 	m = m.navigateInto(loaded.Items[1])
 	m.cursor = 0
@@ -364,7 +364,7 @@ func TestRunWithPrerequisites_CombinedViewResolvesWithinOwningCollection(t *test
 	parser.ToggleActiveCollection(depCollectionName)
 	parser.ToggleActiveCollection(combinedB)
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 	m.cursor = 0
 	m = m.handleSelection()

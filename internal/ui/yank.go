@@ -60,7 +60,7 @@ type yankTarget struct {
 
 func (m Model) currentYankTarget() (yankTarget, error) {
 	switch m.mode {
-	case ModeResponse:
+	case ViewResponse:
 		if m.lastResponse == nil {
 			if m.responsePanelItem != nil {
 				return m.definitionYankTarget(*m.responsePanelItem), nil
@@ -73,11 +73,11 @@ func (m Model) currentYankTarget() (yankTarget, error) {
 			definition: m.responsePanelItem,
 			model:      m,
 		}, nil
-	case ModeInfo:
-		if m.previousMode == ModeWorkflows && m.currentInfoItem != nil && m.currentInfoItem.IsRequest() {
+	case ViewInfo:
+		if m.previousMode == ViewWorkflows && m.currentInfoItem != nil && m.currentInfoItem.IsRequest() {
 			return m.workflowStepYankTarget(*m.currentInfoItem), nil
 		}
-		showsRequestInfo := m.previousMode == ModeRequests || m.previousMode == ModeWorkflows
+		showsRequestInfo := m.previousMode == ViewRequests || m.previousMode == ViewWorkflows
 		if !showsRequestInfo || m.currentInfoItem == nil || !m.currentInfoItem.IsRequest() {
 			return yankTarget{}, errYankNoRequest
 		}
@@ -130,7 +130,7 @@ func (m Model) workflowStepYankTarget(item postman.Item) yankTarget {
 // also from the Info and Response views opened on top of it.
 func (m Model) requestsViewFolderPath() []string {
 	requestsView := m
-	requestsView.mode = ModeRequests
+	requestsView.mode = ViewRequests
 	return requestsView.folderPathForCursor()
 }
 

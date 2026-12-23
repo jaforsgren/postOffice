@@ -346,42 +346,42 @@ func workflowTreeBindings() []*KeyBinding {
 			Description: "Expand / step in",
 			ShortHelp:   workflowTreeExpandKey,
 			Handler:     handleWorkflowTreeExpandKey,
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
 			Keys:        workflowTreeCollapseKeys,
 			Description: "Collapse / step out",
 			ShortHelp:   workflowTreeCollapseKey,
 			Handler:     handleWorkflowTreeCollapseKey,
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
 			Keys:        []string{expandFolderKey},
 			Description: "Expand / fold",
 			ShortHelp:   expandFolderKey,
 			Handler:     handleWorkflowTreeFoldKey,
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
 			Keys:        []string{expandAllFoldersKey},
 			Description: "Expand / fold all beneath",
 			ShortHelp:   expandAllFoldersKey,
 			Handler:     handleWorkflowTreeFoldAllKey,
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
 			Keys:        []string{stepFilterKey},
 			Description: "Show steps: all / failed / passed / pending / running",
 			ShortHelp:   stepFilterKey,
 			Handler:     handleStepFilterKey,
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
 			Keys:        []string{jumpToStepRequestKey},
 			Description: "Jump to the step's request (folder step: its folder)",
 			ShortHelp:   jumpToStepRequestKey,
 			Handler:     handleJumpToStepRequestKey,
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 		},
 	}
 }
@@ -391,7 +391,7 @@ func workflowTreeBindings() []*KeyBinding {
 // one first, as the step actions change and run the active workflow.
 func withSelectedWorkflow(handler KeyHandler) KeyHandler {
 	return func(m Model) (Model, tea.Cmd) {
-		if m.mode != ModeWorkflows {
+		if m.mode != ViewWorkflows {
 			return handler(m)
 		}
 		wf, ok := m.selectedListWorkflow()

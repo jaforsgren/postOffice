@@ -47,7 +47,7 @@ const (
 var errNoListenedMessage = errors.New("no message selected")
 
 // listenedMessageModes act on the selected listened message.
-var listenedMessageModes = []ViewMode{ModeListeners, ModeListenerMessage}
+var listenedMessageModes = []ViewState{ViewListeners, ViewListenerMessage}
 
 // listenerSource is the PEEK request a listener watches. Messages keep it so
 // they can be filtered, resent or saved after the listener stops.
@@ -356,7 +356,7 @@ func (m Model) addListenedMessages(messages []listenedMessage) Model {
 		return m
 	}
 	selected, hasSelection := m.selectedListenedMessage()
-	keepSelection := hasSelection && (m.listenerCursor > 0 || m.mode == ModeListenerMessage)
+	keepSelection := hasSelection && (m.listenerCursor > 0 || m.mode == ViewListenerMessage)
 	m.listenedMessages = append(m.listenedMessages, messages...)
 	slices.SortStableFunc(m.listenedMessages, func(a, b listenedMessage) int {
 		return a.message.EnqueuedTime.Compare(b.message.EnqueuedTime)
@@ -372,10 +372,10 @@ func (m Model) addListenedMessages(messages []listenedMessage) Model {
 		m.listenedMessagesAbove += selectedIndex - m.listenerCursor
 		m.listenerCursor = selectedIndex
 	}
-	if m.mode != ModeListeners && m.mode != ModeListenerMessage {
+	if m.mode != ViewListeners && m.mode != ViewListenerMessage {
 		m.unseenListenedMessages += len(messages)
 	}
-	if m.mode == ModeResponse {
+	if m.mode == ViewResponse {
 		m.responseViewport.SetContent(strings.Join(m.responseViewLines(), "\n"))
 	}
 	return m
@@ -432,10 +432,10 @@ func (m Model) sortedListeners() []*listener {
 }
 
 func (m Model) openListeners() (Model, tea.Cmd) {
-	if m.mode != ModeListeners && m.mode != ModeListenerMessage {
+	if m.mode != ViewListeners && m.mode != ViewListenerMessage {
 		m.listenersReturnMode = m.mode
 	}
-	m.mode = ModeListeners
+	m.mode = ViewListeners
 	m.unseenListenedMessages = 0
 	m.statusMessage = fmt.Sprintf("%d listener(s), %d message(s)", len(m.listeners), len(m.listenedMessages))
 	return m, nil
@@ -450,8 +450,8 @@ func (m Model) closeListeners() (Model, tea.Cmd) {
 		return m, nil
 	}
 	m.mode = m.listenersReturnMode
-	if m.mode == modeUnset {
-		m.mode = ModeRequests
+	if m.mode == viewUnset {
+		m.mode = ViewRequests
 	}
 	m.statusMessage = "Closed listeners"
 	return m, nil
@@ -540,7 +540,7 @@ func (m Model) showListenedMessage() (Model, tea.Cmd) {
 		m.statusMessage = errNoListenedMessage.Error()
 		return m, nil
 	}
-	m.mode = ModeListenerMessage
+	m.mode = ViewListenerMessage
 	m.configureViewport(&m.listenerMessageViewport, strings.Join(listenedMessageLines(selected), "\n"))
 	m.statusMessage = fmt.Sprintf("Message #%d from %s", selected.message.SequenceNumber, selected.source.target)
 	return m, nil
@@ -593,7 +593,7 @@ func handleCopyListenedMessageKey(m Model) (Model, tea.Cmd) {
 // be saved to a file.
 func handleOpenListenedMessagesKey(m Model) (Model, tea.Cmd) {
 	messages := m.visibleListenedMessages()
-	if m.mode == ModeListenerMessage {
+	if m.mode == ViewListenerMessage {
 		messages = nil
 		if selected, ok := m.selectedListenedMessage(); ok {
 			messages = []listenedMessage{selected}

@@ -10,15 +10,15 @@ import (
 
 func TestOpenHelp_ColonCommandShowsAllContextsGrouped(t *testing.T) {
 	m := createTestModel()
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 
 	m, _ = m.openHelp(true)
 
 	if !m.helpShowAll {
 		t.Fatal("expected :h to set helpShowAll true")
 	}
-	if m.mode != ModeHelp {
-		t.Fatalf("expected mode ModeHelp, got %v", m.mode)
+	if m.mode != ViewHelp {
+		t.Fatalf("expected mode ViewHelp, got %v", m.mode)
 	}
 
 	groups := m.buildHelpGroups()
@@ -39,7 +39,7 @@ func TestOpenHelp_ColonCommandShowsAllContextsGrouped(t *testing.T) {
 
 func TestOpenHelp_QuestionMarkKeyShowsOnlyCurrentContext(t *testing.T) {
 	m := createTestModel()
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 
 	m, _ = m.openHelp(false)
 
@@ -58,7 +58,7 @@ func TestOpenHelp_QuestionMarkKeyShowsOnlyCurrentContext(t *testing.T) {
 
 func TestBuildHelpGroups_EntriesDeduplicatedPerGroup(t *testing.T) {
 	m := createTestModel()
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	m.helpShowAll = false
 
 	groups := m.buildHelpGroups()
@@ -153,7 +153,7 @@ func TestBuildHelpGroups_IncludesShortcutsFromNewViews(t *testing.T) {
 }
 
 func TestHelpModeTitle_SharedSectionCoversEachMode(t *testing.T) {
-	for _, mode := range []ViewMode{ModeInfo, ModeJSON, ModeLog} {
+	for _, mode := range []ViewState{ViewInfo, ViewJSON, ViewLog} {
 		if got := helpModeTitle(mode); got != "Info / JSON / Logs" {
 			t.Errorf("helpModeTitle(%v) = %q, want the shared Info / JSON / Logs section", mode, got)
 		}

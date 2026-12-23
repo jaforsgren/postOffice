@@ -75,7 +75,7 @@ func TestYankText_RequestsViewUsesLatestResponse(t *testing.T) {
 func TestYankText_ResponseViewUsesSentRequest(t *testing.T) {
 	m := withExecutedResponse(modelWithCursorOn(t, formRequestName), formRequestName)
 	m.lastResponse = m.requestExecutions[m.getRequestIdentifierByPath(m.collection.Info.Name, nil, formRequestName)].Response
-	m.previousMode, m.mode = ModeRequests, ModeResponse
+	m.previousMode, m.mode = ViewRequests, ViewResponse
 	target, _ := m.currentYankTarget()
 
 	url, _, _ := target.yankText(yankURLKey)
@@ -105,7 +105,7 @@ func TestCurrentYankTarget_InfoViewOverEnvironmentsIsRejected(t *testing.T) {
 	m := modelWithCursorOn(t, formRequestName)
 	item := m.currentItems[m.cursor]
 	m.currentInfoItem = &item
-	m.previousMode, m.mode = ModeEnvironments, ModeInfo
+	m.previousMode, m.mode = ViewEnvironments, ViewInfo
 
 	if _, err := m.currentYankTarget(); !errors.Is(err, errYankNoRequest) {
 		t.Errorf("expected errYankNoRequest, got %v", err)

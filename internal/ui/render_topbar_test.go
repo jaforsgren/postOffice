@@ -79,7 +79,7 @@ func TestTopBar_SeparatesContextEnvironmentsAndShortcuts(t *testing.T) {
 	m := NewModel(parser, history.NewStore(""))
 	m.width = 200
 	m.height = 40
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 
 	topBar := m.renderTopBar()
 
@@ -113,7 +113,7 @@ func TestBuildEnvironmentsSection_OverflowShowsCount(t *testing.T) {
 
 func TestBuildShortcutsDisplay_DropsColumnsThatDoNotFit(t *testing.T) {
 	m := NewModel(createMockParser(), history.NewStore(""))
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 
 	narrow := m.buildShortcutsDisplay(1)
 	wide := m.buildShortcutsDisplay(1000)

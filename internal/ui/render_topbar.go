@@ -256,7 +256,7 @@ func (m Model) buildLoadedNamesLine(icon, label string, names []string, isActive
 // known for the time since: the selected step's in the workflow views, else
 // the last one sent.
 func (m Model) topBarResponse() (*http.Response, *RequestExecution) {
-	if _, onStep := m.selectedWorkflowRow(); onStep && m.mode == ModeWorkflows {
+	if _, onStep := m.selectedWorkflowRow(); onStep && m.mode == ViewWorkflows {
 		return m.selectedStepResponse()
 	}
 	if m.lastResponse == nil {
@@ -270,51 +270,51 @@ func (m Model) topBarResponse() (*http.Response, *RequestExecution) {
 
 func (m Model) getModeString() string {
 	switch m.mode {
-	case ModeCollections:
+	case ViewCollections:
 		return "Collections"
-	case ModeRequests:
+	case ViewRequests:
 		return "Requests"
-	case ModeResponse:
+	case ViewResponse:
 		return "Response"
-	case ModeInfo:
+	case ViewInfo:
 		return "Info"
-	case ModeEnvironments:
+	case ViewEnvironments:
 		return "Environments"
-	case ModeVariables:
+	case ViewVariables:
 		return "Variables"
-	case ModeEdit:
+	case ViewEdit:
 		return "Edit (*)"
-	case ModeChanges:
+	case ViewChanges:
 		return "Changes"
-	case ModeJSON:
+	case ViewJSON:
 		return "JSON"
-	case ModeLog:
+	case ViewLog:
 		return "Logs"
-	case ModeFileBrowser:
+	case ViewFileBrowser:
 		return "File Browser"
-	case ModeSavedResponses:
+	case ViewSavedResponses:
 		return "Saved Responses"
-	case ModeHelp:
+	case ViewHelp:
 		return "Help"
-	case ModeGRPCReflect:
+	case ViewGRPCReflect:
 		return "gRPC Reflection"
-	case ModeRequestVariables:
+	case ViewRequestVariables:
 		return "Request Variables"
-	case ModeWorkflows:
+	case ViewWorkflows:
 		return "Workflows"
-	case ModeWorkflowRun:
+	case ViewWorkflowRun:
 		return "Workflow Run"
-	case ModeHistory:
+	case ViewHistory:
 		return "Request History"
-	case ModeHistoryDiff:
+	case ViewHistoryDiff:
 		return "History Diff"
-	case ModeTiming:
+	case ViewTiming:
 		return "Timing"
-	case ModeDependencyGraph:
+	case ViewDependencyGraph:
 		return "Dependency Graph"
-	case ModeListeners:
+	case ViewListeners:
 		return "Listeners"
-	case ModeListenerMessage:
+	case ViewListenerMessage:
 		return "Listened Message"
 	default:
 		return ""
@@ -423,25 +423,25 @@ func (m Model) renderStatusBar() string {
 	var help string
 
 	switch m.mode {
-	case ModeResponse:
+	case ViewResponse:
 		help = runKey + ": resend | t: timing | ya/yb/yr/yy: copy | " + keyOpenReadOnly + ": open in editor | q: close | j/k: scroll"
-	case ModeTiming:
+	case ViewTiming:
 		help = "t/q/esc: close timing"
-	case ModeInfo:
+	case ViewInfo:
 		help = "ya/yb/yr/yy: copy | " + keyOpenReadOnly + ": open in editor | q: close | j/k: scroll"
-	case ModeJSON, ModeLog, ModeHistoryDiff:
+	case ViewJSON, ViewLog, ViewHistoryDiff:
 		help = "q: close | j/k: scroll"
-	case ModeListenerMessage:
+	case ViewListenerMessage:
 		help = nextListenedMessageKey + "/" + previousListenedMessageKey + ": next/previous | " + runKey + ": resend | " + saveListenedMessageKey + ": save as request | " + copyListenedMessageKey + ": copy body | " + keyOpenReadOnly + ": open | q: close | j/k: scroll"
-	case ModeListeners:
+	case ViewListeners:
 		help = "enter: inspect | " + runKey + ": resend | /: search | " + listenerFilterKey + ": filter | " + pauseListenersKey + ": pause | " + clearListenedMessagesKey + ": clear | " + cancelRequestKey + ": stop all | esc: back | j/k: navigate"
-	case ModeSavedResponses:
+	case ViewSavedResponses:
 		help = "enter: view | d: delete | esc: back | j/k: navigate"
-	case ModeCollections, ModeEnvironments:
+	case ViewCollections, ViewEnvironments:
 		help = "q: quit | ↑↓/jk: navigate | space: toggle active | enter: select | backspace/h: back | /: search | :: command"
-	case ModeHistory:
+	case ViewHistory:
 		help = historyHelp + " | esc: back | j/k: navigate"
-	case ModeDependencyGraph:
+	case ViewDependencyGraph:
 		help = "enter/r/" + runWithPrerequisitesKey + ": run with prerequisites | l: jump to request | esc: back | j/k: navigate"
 	default:
 		help = "q: quit | ↑↓/jk: navigate | enter: select | backspace/h: back | /: search | :: command"

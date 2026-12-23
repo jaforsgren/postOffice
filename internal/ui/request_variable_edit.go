@@ -83,7 +83,7 @@ func formatShortcuts(hints []shortcutHint) []string {
 // contextualShortcuts are the current view's shortcuts for the top bar. The
 // request variables panel handles its own keys, so it lists its own.
 func (m Model) contextualShortcuts() []string {
-	if m.mode == ModeRequestVariables {
+	if m.mode == ViewRequestVariables {
 		return formatShortcuts(m.requestVariableShortcuts())
 	}
 	return m.commandRegistry.GetContextualShortcuts(m.mode)

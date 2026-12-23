@@ -18,7 +18,7 @@ func TestInfoKey_OnRequestShowsDefinitionAndNotSentNote(t *testing.T) {
 
 	m = pressKeys(t, m, runes("i"))
 
-	if m.mode != ModeResponse || m.responsePanelItem == nil {
+	if m.mode != ViewResponse || m.responsePanelItem == nil {
 		t.Fatalf("expected the request panel, got mode %v", m.mode)
 	}
 	content := panelContent(m)
@@ -45,7 +45,7 @@ func TestInfoKey_OnFolderStillShowsFolderInfo(t *testing.T) {
 
 	m = pressKeys(t, m, runes("i"))
 
-	if m.mode != ModeInfo {
+	if m.mode != ViewInfo {
 		t.Errorf("expected the folder info view, got mode %v", m.mode)
 	}
 }
@@ -63,7 +63,7 @@ func TestRequestPanel_CtrlRSendsAndRefreshesInPlace(t *testing.T) {
 	m = updated.(Model)
 
 	content := panelContent(m)
-	if m.mode != ModeResponse || !strings.Contains(content, "Method:") || !strings.Contains(content, "201 Created") {
+	if m.mode != ViewResponse || !strings.Contains(content, "Method:") || !strings.Contains(content, "201 Created") {
 		t.Errorf("expected the panel to keep the definition and show the new response, got:\n%s", content)
 	}
 }
@@ -73,7 +73,7 @@ func TestRequestsView_CtrlRNoLongerOpensTheResponse(t *testing.T) {
 
 	m = pressKeys(t, m, tea.KeyMsg{Type: tea.KeyCtrlR})
 
-	if m.mode != ModeRequests {
+	if m.mode != ViewRequests {
 		t.Errorf("expected ctrl+r to do nothing in the requests view (i opens the panel), got mode %v", m.mode)
 	}
 }

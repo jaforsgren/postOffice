@@ -58,7 +58,7 @@ func TestSplitFocus_LeftStepsBackThenExits(t *testing.T) {
 		t.Fatalf("expected left to go back to the info pane, got %v", m.splitFocus)
 	}
 	m = pressKeys(t, m, keyLeft)
-	if m.splitFocus != splitPaneNone || m.mode != ModeRequests {
+	if m.splitFocus != splitPaneNone || m.mode != ViewRequests {
 		t.Fatalf("expected left to leave focus and stay in the requests view, got focus %v mode %v", m.splitFocus, m.mode)
 	}
 }

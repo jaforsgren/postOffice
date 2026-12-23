@@ -90,7 +90,7 @@ func TestCombinedView_NewWorkflowGoesToTheCursorsCollection(t *testing.T) {
 	if !fileExists(t, workflow.WorkflowPath(pathA, "smoke")) {
 		t.Fatalf("expected the workflow created next to Collection A's file (%s)", m.statusMessage)
 	}
-	if m.mode != ModeWorkflows || len(m.workflows) != 1 || m.workflows[0].ID != "smoke" {
+	if m.mode != ViewWorkflows || len(m.workflows) != 1 || m.workflows[0].ID != "smoke" {
 		t.Errorf("expected A's workflows listed, got %d (%s)", len(m.workflows), m.statusMessage)
 	}
 }
@@ -114,7 +114,7 @@ func TestCombinedView_WorkflowsListEveryActiveCollection(t *testing.T) {
 
 	m, _ = m.loadWorkflows()
 
-	if m.mode != ModeWorkflows || len(m.workflows) != 2 {
+	if m.mode != ViewWorkflows || len(m.workflows) != 2 {
 		t.Fatalf("expected both collections' workflows listed, got %d (%s)", len(m.workflows), m.statusMessage)
 	}
 	owners := map[string]string{}

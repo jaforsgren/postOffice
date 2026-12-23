@@ -87,14 +87,14 @@ func (m Model) formatItemLine(index int, nameWidth int) string {
 	modifiedPrefix := ""
 	executionInfo := ""
 
-	if m.mode == ModeCollections && m.parser.IsCollectionActive(line) {
+	if m.mode == ViewCollections && m.parser.IsCollectionActive(line) {
 		modifiedPrefix = "[x] "
-	} else if m.mode == ModeEnvironments && m.parser.IsEnvironmentActive(line) {
+	} else if m.mode == ViewEnvironments && m.parser.IsEnvironmentActive(line) {
 		modifiedPrefix = "[x] "
 	}
 	modifiedPrefix += m.unsavedPrefix(index)
 
-	if m.mode == ModeRequests && index < len(m.currentItems) {
+	if m.mode == ViewRequests && index < len(m.currentItems) {
 		item := m.currentItems[index]
 		if item.IsFolder() && m.hasSavedFolderWorkflow(m.folderPathForIndex(index), item.Name) {
 			line += " " + folderWorkflowIndicator
@@ -136,7 +136,7 @@ func (m Model) formatItemLine(index int, nameWidth int) string {
 	}
 
 	locationInfo := ""
-	if m.mode == ModeCollections || m.mode == ModeEnvironments {
+	if m.mode == ViewCollections || m.mode == ViewEnvironments {
 		if path, exists := m.itemLocation(line); exists {
 			locationInfo = "  " + subtleStyle.Render(path)
 		}
@@ -190,9 +190,9 @@ func formatTimeAgo(d time.Duration) string {
 // entry, so formatItemLine can render it as a location column.
 func (m Model) itemLocation(name string) (string, bool) {
 	switch m.mode {
-	case ModeCollections:
+	case ViewCollections:
 		return m.parser.GetCollectionPath(name)
-	case ModeEnvironments:
+	case ViewEnvironments:
 		return m.parser.GetEnvironmentPath(name)
 	default:
 		return "", false

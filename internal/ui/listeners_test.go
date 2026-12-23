@@ -44,7 +44,7 @@ func listenerModel(t *testing.T, items ...postman.Item) Model {
 	m := NewModel(parser, history.NewStore(""))
 	m.width, m.height = 160, 40
 	m.collection = collection
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	return m.loadRequestsList()
 }
 
@@ -220,7 +220,7 @@ func TestAddListenedMessages_CursorFollowsOrStays(t *testing.T) {
 func heldSelectionModel(t *testing.T) (Model, *listenerSource) {
 	source := testSource("events/watch", peekRequestName)
 	m := peekRequestModel(t, testConnection)
-	m.mode = ModeListeners
+	m.mode = ViewListeners
 	m = m.addListenedMessages(listenedFrom(source, peeked(1, "a", `{}`), peeked(2, "b", `{}`), peeked(3, "c", `{}`)))
 	return m.selectOldestListenedMessage(), source
 }
@@ -327,7 +327,7 @@ func TestAddListenedMessages_CountsUnseenUntilTheViewOpens(t *testing.T) {
 
 func TestPauseListeners_HoldsMessagesUntilResumed(t *testing.T) {
 	m, _, updates := fakeListener(peekRequestModel(t, testConnection), "events/watch")
-	m.mode = ModeListeners
+	m.mode = ViewListeners
 
 	m = pressKeys(t, m, runes(pauseListenersKey))
 	m, _ = m.handleListenerMsg(ListenerMsg{ItemID: "events/watch", updates: updates, Update: servicebus.WatchUpdate{Messages: []servicebus.PeekedMessage{peeked(1, "a", `{}`)}}})
@@ -348,7 +348,7 @@ func TestListenerFilter_CyclesThroughListeners(t *testing.T) {
 	payments, claims := testSource("events/payments", "payments"), testSource("events/claims", "claims")
 	m := peekRequestModel(t, testConnection)
 	m = m.addListenedMessages(append(listenedFrom(payments, peeked(1, "p", `{}`)), listenedFrom(claims, peeked(2, "c", `{}`))...))
-	m.mode = ModeListeners
+	m.mode = ViewListeners
 
 	var shown []string
 	for range 3 {
@@ -374,11 +374,11 @@ func TestListenerSearch_FiltersAndEscClearsBeforeClosing(t *testing.T) {
 	}
 
 	m = pressKeys(t, m, tea.KeyMsg{Type: tea.KeyEsc})
-	if m.mode != ModeListeners || len(m.visibleListenedMessages()) != 2 {
+	if m.mode != ViewListeners || len(m.visibleListenedMessages()) != 2 {
 		t.Fatalf("mode = %v, visible = %d, want the search cleared and the view still open", m.mode, len(m.visibleListenedMessages()))
 	}
 	m = pressKeys(t, m, tea.KeyMsg{Type: tea.KeyEsc})
-	if m.mode != ModeRequests {
+	if m.mode != ViewRequests {
 		t.Errorf("mode = %v, want the view closed", m.mode)
 	}
 }
@@ -388,7 +388,7 @@ func TestListenersView_OpensListsAndInspects(t *testing.T) {
 	m = m.addListenedMessages(listenedFrom(testSource("events/watch", peekRequestName), peeked(7, "LF-26-NWGXJJ", `{"event-name":"claim.created"}`)))
 
 	m = pressKeys(t, m, runes(listenersViewKey))
-	if m.mode != ModeListeners {
+	if m.mode != ViewListeners {
 		t.Fatalf("mode = %v, want the listeners view", m.mode)
 	}
 	if view := m.renderListenersView(); !strings.Contains(view, "LF-26-NWGXJJ") || !strings.Contains(view, "#7") {
@@ -396,11 +396,11 @@ func TestListenersView_OpensListsAndInspects(t *testing.T) {
 	}
 
 	m = pressKeys(t, m, tea.KeyMsg{Type: tea.KeyEnter})
-	if m.mode != ModeListenerMessage {
+	if m.mode != ViewListenerMessage {
 		t.Fatalf("mode = %v, want the message view", m.mode)
 	}
 	m = pressKeys(t, m, runes("q"), runes("q"))
-	if m.mode != ModeRequests {
+	if m.mode != ViewRequests {
 		t.Errorf("mode = %v, want back in requests after closing message then listeners", m.mode)
 	}
 }
@@ -415,14 +415,14 @@ func TestListenerMessageView_StepsThroughMessages(t *testing.T) {
 		t.Errorf("after %s the view shows:\n%s\nwant the older message", nextListenedMessageKey, m.listenerMessageViewport.View())
 	}
 	m = pressKeys(t, m, runes(previousListenedMessageKey))
-	if !strings.Contains(m.listenerMessageViewport.View(), "second") || m.mode != ModeListenerMessage {
+	if !strings.Contains(m.listenerMessageViewport.View(), "second") || m.mode != ViewListenerMessage {
 		t.Errorf("after %s the view shows:\n%s\nwant the newest message", previousListenedMessageKey, m.listenerMessageViewport.View())
 	}
 }
 
 func TestCancelKey_StopsAllListeners(t *testing.T) {
 	m, cancelled, _ := fakeListener(peekRequestModel(t, testConnection), "events/watch")
-	m.mode = ModeListeners
+	m.mode = ViewListeners
 
 	m = pressKeys(t, m, tea.KeyMsg{Type: tea.KeyCtrlX})
 
@@ -434,7 +434,7 @@ func TestCancelKey_StopsAllListeners(t *testing.T) {
 func TestClearListenedMessages(t *testing.T) {
 	m := peekRequestModel(t, testConnection)
 	m = m.addListenedMessages(listenedFrom(testSource("events/watch", peekRequestName), peeked(1, "a", `{}`)))
-	m.mode = ModeListeners
+	m.mode = ViewListeners
 
 	m = pressKeys(t, m, runes(clearListenedMessagesKey))
 
@@ -582,7 +582,7 @@ func TestSaveListenedMessage_AddsRequestNextToThePeek(t *testing.T) {
 func TestResendListenedMessage_SendsThroughTheEngine(t *testing.T) {
 	m := peekRequestModel(t, testConnection)
 	m = m.addListenedMessages(listenedFrom(testSource("events/watch", peekRequestName), peeked(9, "LF-1", `{}`)))
-	m.mode = ModeListeners
+	m.mode = ViewListeners
 
 	m, cmd := handleResendListenedMessageKey(m)
 

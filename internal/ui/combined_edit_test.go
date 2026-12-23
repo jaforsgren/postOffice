@@ -44,7 +44,7 @@ func combinedModel(t *testing.T) (Model, string, string) {
 	parser.ToggleActiveCollection(combinedB)
 
 	m := NewModel(parser, history.NewStore(""))
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 	m.cursor = 0
 	m = m.handleSelection()
@@ -92,7 +92,7 @@ func TestCombinedView_EditSavesToTheOwningCollection(t *testing.T) {
 	m = cursorOn(t, m, ordersRequest)
 
 	m = m.enterEditMode(m.currentItems[m.cursor], m.folderPathForCursor())
-	if m.mode != ModeEdit {
+	if m.mode != ViewEdit {
 		t.Fatalf("expected edit mode in the combined view, got %v (%s)", m.mode, m.statusMessage)
 	}
 	m.editRequest.Method = "POST"

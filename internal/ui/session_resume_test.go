@@ -95,7 +95,7 @@ func TestSessionResume_ActiveEnvironmentsMergeAfterRelaunch(t *testing.T) {
 
 	newModel, _ := handleToggleActiveEnvironmentKey(m)
 	m = newModel
-	m.mode = ModeEnvironments
+	m.mode = ViewEnvironments
 	m = m.loadEnvironmentsList()
 	m.cursor = 1 // "Shared" (list is sorted alphabetically: Dev, Shared)
 	newModel, _ = handleToggleActiveEnvironmentKey(m)
@@ -122,7 +122,7 @@ func TestSessionResume_RequestsViewBreadcrumbSurvivesRelaunch(t *testing.T) {
 	parser := postman.NewParser()
 	m := NewModel(parser, history.NewStore(""))
 	m = m.loadCollection(collPath)
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	m.breadcrumb = []string{}
 	m.cursor = 0
 
@@ -130,8 +130,8 @@ func TestSessionResume_RequestsViewBreadcrumbSurvivesRelaunch(t *testing.T) {
 
 	m2 := simulateRelaunch(t)
 
-	if m2.mode != ModeRequests {
-		t.Errorf("expected ModeRequests to be restored, got %v", m2.mode)
+	if m2.mode != ViewRequests {
+		t.Errorf("expected ViewRequests to be restored, got %v", m2.mode)
 	}
 	if m2.collection == nil || m2.collection.Info.Name != "Resume Collection" {
 		t.Errorf("expected Resume Collection to be restored as active collection, got %+v", m2.collection)
@@ -147,16 +147,16 @@ func TestSessionResume_OverlayViewReopensTheRequestsList(t *testing.T) {
 	parser := postman.NewParser()
 	m := NewModel(parser, history.NewStore(""))
 	m = m.loadCollection(collPath)
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	m = m.loadRequestsList()
-	m.mode = ModeInfo
+	m.mode = ViewInfo
 
 	m.saveSession()
 
 	m2 := simulateRelaunch(t)
 
-	if m2.mode != ModeRequests {
-		t.Errorf("expected an Info session to reopen ModeRequests, got %v", m2.mode)
+	if m2.mode != ViewRequests {
+		t.Errorf("expected an Info session to reopen ViewRequests, got %v", m2.mode)
 	}
 	if m2.collection == nil || m2.collection.Info.Name != "Resume Collection" {
 		t.Errorf("expected Resume Collection to be restored as active collection, got %+v", m2.collection)
@@ -165,18 +165,18 @@ func TestSessionResume_OverlayViewReopensTheRequestsList(t *testing.T) {
 
 func TestRestorableSessionMode(t *testing.T) {
 	cases := []struct {
-		saved         ViewMode
+		saved         ViewState
 		hasCollection bool
-		want          ViewMode
+		want          ViewState
 	}{
-		{ModeCollections, true, ModeCollections},
-		{ModeEnvironments, false, ModeEnvironments},
-		{ModeVariables, false, ModeVariables},
-		{ModeRequests, true, ModeRequests},
-		{ModeRequests, false, ModeCollections},
-		{ModeInfo, true, ModeRequests},
-		{ModeResponse, true, ModeRequests},
-		{ModeInfo, false, ModeCollections},
+		{ViewCollections, true, ViewCollections},
+		{ViewEnvironments, false, ViewEnvironments},
+		{ViewVariables, false, ViewVariables},
+		{ViewRequests, true, ViewRequests},
+		{ViewRequests, false, ViewCollections},
+		{ViewInfo, true, ViewRequests},
+		{ViewResponse, true, ViewRequests},
+		{ViewInfo, false, ViewCollections},
 	}
 	for _, tc := range cases {
 		if got := restorableSessionMode(tc.saved, tc.hasCollection); got != tc.want {
@@ -196,7 +196,7 @@ func TestSessionResume_ReopensTheCombinedView(t *testing.T) {
 	m.saveSession()
 	m2 := simulateRelaunch(t)
 
-	if !m2.isViewingMergedCollection() || m2.mode != ModeRequests {
+	if !m2.isViewingMergedCollection() || m2.mode != ViewRequests {
 		t.Fatalf("expected the combined view restored, got mode %v (%s)", m2.mode, m2.statusMessage)
 	}
 	if want := []string{combinedB, ordersFolder}; !slices.Equal(m2.breadcrumb, want) {
@@ -210,7 +210,7 @@ func TestSessionResume_ReopensTheCombinedView(t *testing.T) {
 func TestSessionResume_CombinedViewWithoutActiveCollectionsFallsBack(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	m, _, _ := combinedModel(t)
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	m.saveSession()
 	m.parser.ToggleActiveCollection(combinedA)
 	m.parser.ToggleActiveCollection(combinedB)
@@ -220,7 +220,7 @@ func TestSessionResume_CombinedViewWithoutActiveCollectionsFallsBack(t *testing.
 
 	m2 := simulateRelaunch(t)
 
-	if m2.mode != ModeCollections || m2.collection != nil {
+	if m2.mode != ViewCollections || m2.collection != nil {
 		t.Errorf("expected fallback to the collections list, got mode %v with %+v", m2.mode, m2.collection)
 	}
 }

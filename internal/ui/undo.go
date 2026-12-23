@@ -162,7 +162,7 @@ func (m Model) refreshAfterRestore(snapshot fileSnapshot) Model {
 	} else if m.collection != nil && m.collection.Info.Name == snapshot.name {
 		m.collection, _ = m.parser.GetCollection(snapshot.name)
 	}
-	if m.mode == ModeRequests && m.collection != nil {
+	if m.mode == ViewRequests && m.collection != nil {
 		cursor := m.cursor
 		m = m.openRequestsFolder(m.breadcrumb)
 		m.cursor = min(cursor, max(len(m.currentItems)-1, 0))

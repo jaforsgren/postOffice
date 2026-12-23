@@ -37,14 +37,14 @@ func TestStartWorkflowPartial_KeepsTheFullWorkflowActive(t *testing.T) {
 
 func TestCtrlR_InWorkflowsListRunsSelectedWorkflow(t *testing.T) {
 	m := workflowKeysTestModel()
-	m.mode = ModeWorkflows
+	m.mode = ViewWorkflows
 
 	m, _ = pressKey(m, runKeyMsg)
 
 	if m.workflowChan == nil {
 		t.Fatal("expected ctrl+e to start the selected workflow")
 	}
-	if m.mode != ModeWorkflows {
+	if m.mode != ViewWorkflows {
 		t.Errorf("mode = %v, want the workflow detail showing the run", m.mode)
 	}
 }
@@ -55,7 +55,7 @@ func TestEnter_OnAWorkflowRowFoldsItWithoutRunning(t *testing.T) {
 
 	m, _ = pressKey(m, enterKey)
 
-	if m.isWorkflowTreeRowExpanded(workflowTreeRow{workflow: m.activeWorkflow}) || m.mode != ModeWorkflows || m.workflowChan != nil {
+	if m.isWorkflowTreeRowExpanded(workflowTreeRow{workflow: m.activeWorkflow}) || m.mode != ViewWorkflows || m.workflowChan != nil {
 		t.Errorf("mode = %v running = %v, want the workflow folded without a run", m.mode, m.workflowChan != nil)
 	}
 }
@@ -68,7 +68,7 @@ func TestCtrlR_InWorkflowDetailRunsFullWorkflow(t *testing.T) {
 	if m.workflowChan == nil {
 		t.Fatal("expected ctrl+e to run the workflow")
 	}
-	if m.mode != ModeWorkflows {
+	if m.mode != ViewWorkflows {
 		t.Errorf("mode = %v, want to stay in workflow detail", m.mode)
 	}
 }
@@ -79,7 +79,7 @@ func TestEnter_InWorkflowDetailShowsSelectedStepResponse(t *testing.T) {
 
 	m, _ = pressKey(m, enterKey)
 
-	if m.mode != ModeResponse || m.lastResponse != want {
+	if m.mode != ViewResponse || m.lastResponse != want {
 		t.Errorf("mode = %v, want the login step's response shown", m.mode)
 	}
 }
@@ -90,7 +90,7 @@ func TestCtrlR_InStepResponseResendsTheStep(t *testing.T) {
 
 	m, _ = pressKey(m, runKeyMsg)
 
-	if m.mode != ModeWorkflows || m.workflowChan == nil {
+	if m.mode != ViewWorkflows || m.workflowChan == nil {
 		t.Errorf("mode = %v running = %v, want back in detail rerunning the step", m.mode, m.workflowChan != nil)
 	}
 }
@@ -111,7 +111,7 @@ func TestTopBarResponse_InWorkflowDetailFollowsSelectedStep(t *testing.T) {
 }
 
 func TestGetModeString_NamesWorkflowModes(t *testing.T) {
-	for _, mode := range []ViewMode{ModeWorkflows, ModeWorkflows, ModeWorkflowRun, ModeGRPCReflect} {
+	for _, mode := range []ViewState{ViewWorkflows, ViewWorkflows, ViewWorkflowRun, ViewGRPCReflect} {
 		m := createTestModel()
 		m.mode = mode
 		if m.getModeString() == "" {

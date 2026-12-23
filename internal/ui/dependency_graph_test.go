@@ -48,7 +48,7 @@ func newDependencyGraphTestModel(t *testing.T, server *recordingServer, graphYAM
 
 	m, _ := newDependencyTestModel(t, collection, graphYAML)
 	m, _ = pressKey(m, runes(dependencyGraphKey))
-	if m.mode != ModeDependencyGraph {
+	if m.mode != ViewDependencyGraph {
 		t.Fatalf("expected the dependency graph view, status: %s", m.statusMessage)
 	}
 	return m
@@ -87,7 +87,7 @@ func TestDependencyGraph_OpensFromRequestsAndClosesBack(t *testing.T) {
 
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyEsc})
 
-	if m.mode != ModeRequests {
+	if m.mode != ViewRequests {
 		t.Errorf("expected esc to return to the requests view, got mode %v", m.mode)
 	}
 }
@@ -98,7 +98,7 @@ func TestDependencyGraph_CommandOpensGraph(t *testing.T) {
 
 	m, _ = handleDependencyGraphCommand(m, nil)
 
-	if m.mode != ModeDependencyGraph || m.dependencyGraph.target.Name != "Get User" {
+	if m.mode != ViewDependencyGraph || m.dependencyGraph.target.Name != "Get User" {
 		t.Errorf("expected the graph of Get User, got mode %v target %q", m.mode, m.dependencyGraph.target.Name)
 	}
 }
@@ -130,7 +130,7 @@ func TestDependencyGraph_MarksFreshAndSkippedAfterRun(t *testing.T) {
 	if got, want := server.recordedHits(), []string{depLoginRoute, depUserRoute}; !reflect.DeepEqual(got, want) {
 		t.Errorf("hits = %v, want %v", got, want)
 	}
-	if m.mode != ModeDependencyGraph {
+	if m.mode != ViewDependencyGraph {
 		t.Errorf("expected to stay in the graph while it runs, got mode %v", m.mode)
 	}
 	assertGraphContains(t, m,
@@ -184,7 +184,7 @@ func TestDependencyGraph_EnterJumpsToSelectedRequest(t *testing.T) {
 
 	m, _ = pressKey(m, runes("l"))
 
-	if m.mode != ModeRequests || !reflect.DeepEqual(m.breadcrumb, []string{"Auth"}) {
+	if m.mode != ViewRequests || !reflect.DeepEqual(m.breadcrumb, []string{"Auth"}) {
 		t.Fatalf("expected the requests view in Auth, got mode %v breadcrumb %v", m.mode, m.breadcrumb)
 	}
 	if item, ok := m.selectedItem(); !ok || item.Name != "Login" {
@@ -252,7 +252,7 @@ func TestDependencyGraph_RunKeysRunTheChainOfTheSelectedRequest(t *testing.T) {
 			if got, want := server.recordedHits(), []string{depLoginRoute, depUserRoute}; !reflect.DeepEqual(got, want) {
 				t.Errorf("hits = %v, want %v (status: %s)", got, want, m.statusMessage)
 			}
-			if m.mode != ModeDependencyGraph {
+			if m.mode != ViewDependencyGraph {
 				t.Errorf("expected to stay in the graph, got mode %v", m.mode)
 			}
 		})

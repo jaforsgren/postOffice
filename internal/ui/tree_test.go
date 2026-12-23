@@ -46,7 +46,7 @@ func nestedTestModel() Model {
 	collection := nestedMockCollection()
 	m := NewModel(parser, history.NewStore(""))
 	m.collection = collection
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	m = m.loadRequestsList()
 	return m
 }

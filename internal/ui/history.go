@@ -128,7 +128,7 @@ func (m Model) openRequestHistory() (Model, tea.Cmd) {
 // openSelectedRequestHistory shows the selected request's history. Views and rows
 // without a request, such as folders, fall back to the full history.
 func (m Model) openSelectedRequestHistory() (Model, tea.Cmd) {
-	if m.mode != ModeRequests || m.cursor >= len(m.currentItems) || !m.currentItems[m.cursor].IsRequest() {
+	if m.mode != ViewRequests || m.cursor >= len(m.currentItems) || !m.currentItems[m.cursor].IsRequest() {
 		return m.openRequestHistory()
 	}
 	item := m.currentItems[m.cursor]
@@ -139,10 +139,10 @@ func (m Model) openSelectedRequestHistory() (Model, tea.Cmd) {
 }
 
 func (m Model) openScopedRequestHistory(scope requestHistoryScope) (Model, tea.Cmd) {
-	if m.mode != ModeHistory && m.mode != ModeHistoryDiff {
+	if m.mode != ViewHistory && m.mode != ViewHistoryDiff {
 		m.historyReturnMode = m.mode
 	}
-	m.mode = ModeHistory
+	m.mode = ViewHistory
 	m.requestHistoryScope = scope
 	m.requestHistoryCursor = 0
 	m.statusMessage = m.historyCountStatus()
@@ -151,8 +151,8 @@ func (m Model) openScopedRequestHistory(scope requestHistoryScope) (Model, tea.C
 
 func (m Model) closeRequestHistory() (Model, tea.Cmd) {
 	m.mode = m.historyReturnMode
-	if m.mode == modeUnset {
-		m.mode = ModeRequests
+	if m.mode == viewUnset {
+		m.mode = ViewRequests
 	}
 	m.statusMessage = "Closed request history"
 	return m, nil
@@ -241,7 +241,7 @@ func (m Model) showHistoryDiff() (Model, tea.Cmd) {
 
 	diff := textdiff.Lines(responseDiffLines(historyEntryResponse(entry)), responseDiffLines(m.lastResponse))
 
-	m.mode = ModeHistoryDiff
+	m.mode = ViewHistoryDiff
 	m.configureViewport(&m.historyDiffViewport, buildHistoryDiffContent(entry, diff))
 	m.statusMessage = fmt.Sprintf("Diff: %s (history → current response)", entry.ItemName)
 	return m, nil

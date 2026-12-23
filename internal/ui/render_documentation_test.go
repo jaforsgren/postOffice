@@ -53,7 +53,7 @@ func TestSplitInfoLines_CombinedViewCollectionShowsItsDocumentation(t *testing.T
 	m, _, _ := combinedModel(t)
 	b, _ := m.parser.GetCollection(combinedB)
 	b.Info.Description = "Collection B docs"
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 	m.cursor = 0
 	m = cursorOn(t, m.handleSelection(), combinedB)

@@ -19,7 +19,7 @@ const (
 
 // jumpModes are the views the jumplist keys work from: the requests view and
 // the views reached from it on the way to another collection.
-var jumpModes = []ViewMode{ModeRequests, ModeResponse, ModeInfo, ModeCollections, ModeEnvironments, ModeVariables}
+var jumpModes = []ViewState{ViewRequests, ViewResponse, ViewInfo, ViewCollections, ViewEnvironments, ViewVariables}
 
 // jumpLocation is a place in the requests view: a collection (or the
 // combined view), a folder in it and the item under the cursor.
@@ -40,7 +40,7 @@ func (l jumpLocation) isSet() bool {
 
 // currentJumpLocation is where the requests view is, unset outside it.
 func (m Model) currentJumpLocation() jumpLocation {
-	if m.mode != ModeRequests || m.collection == nil || m.viewingFavorites {
+	if m.mode != ViewRequests || m.collection == nil || m.viewingFavorites {
 		return jumpLocation{}
 	}
 	location := jumpLocation{

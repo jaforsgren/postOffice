@@ -28,7 +28,7 @@ func handleNextEnvironmentKey(m Model) (Model, tea.Cmd) {
 	m.mergedEnvironmentActive = false
 	m.parser.ActivateOnlyEnvironment(environment.Name)
 
-	if m.mode == ModeVariables {
+	if m.mode == ViewVariables {
 		m = m.loadVariablesList()
 	}
 	m.statusMessage = fmt.Sprintf("Environment: %s (%d/%d)", environment.Name, next+1, len(names))

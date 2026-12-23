@@ -38,11 +38,11 @@ func TestQ_BacksOutOfTheListsAndQuitsFromCollections(t *testing.T) {
 	m = openFolder(t, m, combinedA)
 
 	m = pressKeys(t, m, runes("q"))
-	if m.mode != ModeRequests || len(m.breadcrumb) != 0 {
+	if m.mode != ViewRequests || len(m.breadcrumb) != 0 {
 		t.Fatalf("expected q to go up a folder, got %v at %v", m.mode, m.breadcrumb)
 	}
 	m = pressKeys(t, m, runes("q"))
-	if m.mode != ModeCollections {
+	if m.mode != ViewCollections {
 		t.Fatalf("expected q at the top to open the collections list, got %v", m.mode)
 	}
 	if _, cmd := m.Update(runes("q")); !quits(cmd) {
@@ -52,23 +52,23 @@ func TestQ_BacksOutOfTheListsAndQuitsFromCollections(t *testing.T) {
 
 func TestQ_LeavesEnvironmentsForCollections(t *testing.T) {
 	m := environmentsModel(t, "dev")
-	m.mode = ModeEnvironments
+	m.mode = ViewEnvironments
 
 	m = pressKeys(t, m, runes("q"))
 
-	if m.mode != ModeCollections {
+	if m.mode != ViewCollections {
 		t.Errorf("expected the collections list, got %v", m.mode)
 	}
 }
 
 func TestNumberKeys_SwitchViews(t *testing.T) {
 	m, _, _ := combinedModel(t)
-	m.mode = ModeResponse
+	m.mode = ViewResponse
 
 	for _, step := range []struct {
 		key  string
-		want ViewMode
-	}{{environmentsViewKey, ModeEnvironments}, {variablesViewKey, ModeVariables}, {collectionsViewKey, ModeCollections}, {requestsViewKey, ModeRequests}} {
+		want ViewState
+	}{{environmentsViewKey, ViewEnvironments}, {variablesViewKey, ViewVariables}, {collectionsViewKey, ViewCollections}, {requestsViewKey, ViewRequests}} {
 		m = pressKeys(t, m, runes(step.key))
 		if m.mode != step.want {
 			t.Fatalf("%s: expected %v, got %v", step.key, step.want, m.mode)
@@ -94,7 +94,7 @@ func TestWorkflowDetail_RefreshKeepsTheOpenWorkflow(t *testing.T) {
 
 	m, _ = pressKey(m, runes(refreshWorkflowsKey))
 
-	if m.mode != ModeWorkflows || m.activeWorkflow != open {
+	if m.mode != ViewWorkflows || m.activeWorkflow != open {
 		t.Errorf("expected to stay in the open workflow, got %v (%s)", m.mode, m.statusMessage)
 	}
 }
@@ -106,7 +106,7 @@ func TestJumpBack_ReturnsFromTheCollectionsList(t *testing.T) {
 
 	m = pressKeys(t, m, jumpBack())
 
-	if m.mode != ModeRequests || len(m.breadcrumb) != 1 || m.breadcrumb[0] != combinedB {
+	if m.mode != ViewRequests || len(m.breadcrumb) != 1 || m.breadcrumb[0] != combinedB {
 		t.Errorf("expected back in %s, got %v at %v", combinedB, m.mode, m.breadcrumb)
 	}
 }
@@ -117,7 +117,7 @@ func TestOpenLocation_OnCapitalO(t *testing.T) {
 	openFileLocation = func(path string) error { opened = path; return nil }
 	t.Cleanup(func() { openFileLocation = original })
 	m := environmentsModel(t, "dev")
-	m.mode = ModeEnvironments
+	m.mode = ViewEnvironments
 	m = m.loadEnvironmentsList()
 
 	m = pressKeys(t, m, runes(keyOpenLocation))
@@ -135,21 +135,21 @@ func TestSessionCommand_RestoresTheLastSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.saveSession()
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 
 	m = pressKeys(t, m, runes(":"))
 	m.commandInput.SetValue("session")
 	m = pressKeys(t, m, enterKey)
 
-	if m.mode != ModeRequests || len(m.breadcrumb) != 1 || m.breadcrumb[0] != combinedB {
+	if m.mode != ViewRequests || len(m.breadcrumb) != 1 || m.breadcrumb[0] != combinedB {
 		t.Errorf("expected the saved session back, got %v at %v (%s)", m.mode, m.breadcrumb, m.statusMessage)
 	}
 }
 
 func TestSearch_FiltersVariables(t *testing.T) {
 	m, _, _ := requestVariablesModel(t)
-	m.mode = ModeVariables
+	m.mode = ViewVariables
 	m = m.loadVariablesList()
 
 	m = pressKeys(t, m, runes("/"), runes("claim"), enterKey)
@@ -165,7 +165,7 @@ func TestSearch_FiltersVariables(t *testing.T) {
 
 func TestSearch_FiltersWorkflows(t *testing.T) {
 	m := workflowKeysTestModel()
-	m.mode = ModeWorkflows
+	m.mode = ViewWorkflows
 	m.workflows = append(m.workflows, &workflowLike)
 
 	m = pressKeys(t, m, runes("/"), runes("other"), enterKey)
@@ -177,13 +177,13 @@ func TestSearch_FiltersWorkflows(t *testing.T) {
 
 func TestInfo_ShowsTheSelectedCollection(t *testing.T) {
 	m, _, _ := combinedModel(t)
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 	m = cursorOnItem(t, m, combinedB)
 
 	m = pressKeys(t, m, runes("i"))
 
-	if m.mode != ModeInfo || m.currentInfoItem == nil || m.currentInfoItem.Name != combinedB {
+	if m.mode != ViewInfo || m.currentInfoItem == nil || m.currentInfoItem.Name != combinedB {
 		t.Errorf("expected %s's info, got %v (%+v)", combinedB, m.mode, m.currentInfoItem)
 	}
 }

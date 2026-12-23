@@ -58,7 +58,7 @@ func requestVariablesModel(t *testing.T) (Model, string, string) {
 	m := NewModel(parser, history.NewStore(""))
 	m.collection = collection
 	m.environment = environment
-	m.mode = ModeRequests
+	m.mode = ViewRequests
 	m = m.loadRequestsList()
 	return m, collectionPath, envPath
 }
@@ -79,7 +79,7 @@ func TestRequestVariables_ListsWhatTheRequestUses(t *testing.T) {
 
 	m = pressKeys(t, m, runes(requestVariablesKey))
 
-	if m.mode != ModeRequestVariables {
+	if m.mode != ViewRequestVariables {
 		t.Fatalf("expected the request variables view, got mode %v", m.mode)
 	}
 	rows := m.requestVariableRows()
@@ -140,12 +140,12 @@ func TestRequestVariables_EscCancelsEditWithoutSaving(t *testing.T) {
 	if strings.Contains(string(data), `"p2"`) {
 		t.Error("expected the cancelled edit not to be saved")
 	}
-	if m.mode != ModeRequestVariables {
+	if m.mode != ViewRequestVariables {
 		t.Error("expected esc to stay in the variables view while editing")
 	}
 
 	m = pressKeys(t, m, tea.KeyMsg{Type: tea.KeyEsc})
-	if m.mode != ModeRequests {
+	if m.mode != ViewRequests {
 		t.Errorf("expected a second esc to return to the requests view, got %v", m.mode)
 	}
 }
@@ -215,7 +215,7 @@ func TestRequestPanel_WarnsAboutUnresolvedAndOpensVariables(t *testing.T) {
 	m.editFieldInput.SetValue("abc")
 	m = pressKeys(t, m, tea.KeyMsg{Type: tea.KeyEnter}, tea.KeyMsg{Type: tea.KeyEsc})
 
-	if m.mode != ModeResponse {
+	if m.mode != ViewResponse {
 		t.Fatalf("expected esc to return to the request panel, got %v", m.mode)
 	}
 	if content := panelContent(m); strings.Contains(content, "Unresolved") {
@@ -232,15 +232,15 @@ func TestEditMode_WarnsAboutUnresolvedAndReturnsFromVariables(t *testing.T) {
 	}
 
 	m = pressKeys(t, m, runes(requestVariablesKey))
-	if m.mode != ModeRequestVariables {
+	if m.mode != ViewRequestVariables {
 		t.Fatalf("expected V to open the variables from the edit form, got %v", m.mode)
 	}
 	m = pressKeys(t, m, tea.KeyMsg{Type: tea.KeyEsc})
-	if m.mode != ModeEdit {
+	if m.mode != ViewEdit {
 		t.Fatalf("expected esc to return to the edit form, got %v", m.mode)
 	}
 	m = pressKeys(t, m, tea.KeyMsg{Type: tea.KeyEsc})
-	if m.mode != ModeRequests {
+	if m.mode != ViewRequests {
 		t.Errorf("expected the edit form's esc to still return to the requests list, got %v", m.mode)
 	}
 }

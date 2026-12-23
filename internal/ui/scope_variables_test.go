@@ -14,7 +14,7 @@ func TestCollectionVariables_EditAValueSavesTheCollection(t *testing.T) {
 	m, collectionPath, _ := requestVariablesModel(t)
 	m, _ = handleCollectionVariablesCommand(m, nil)
 
-	if m.mode != ModeRequestVariables || m.scopeLabel() != "Collection: Claims API" {
+	if m.mode != ViewRequestVariables || m.scopeLabel() != "Collection: Claims API" {
 		t.Fatalf("expected the collection's variables, got %v %q", m.mode, m.scopeLabel())
 	}
 	m = pressKeys(t, m, enter(), tea.KeyMsg{Type: tea.KeyCtrlU}, runes("c9"), enter())

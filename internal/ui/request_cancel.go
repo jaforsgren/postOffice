@@ -16,12 +16,12 @@ const (
 )
 
 // workflowRunModes are the views ctrl+x cancels the workflow run from.
-var workflowRunModes = []ViewMode{ModeWorkflows, ModeWorkflowRun}
+var workflowRunModes = []ViewState{ViewWorkflows, ViewWorkflowRun}
 
 // handleCancelKey stops every listener from the listeners view, the workflow
 // run in progress from the workflow views, otherwise the request being sent.
 func handleCancelKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeListeners {
+	if m.mode == ViewListeners {
 		return m.stopAllListeners(), nil
 	}
 	if slices.Contains(workflowRunModes, m.mode) {
@@ -74,7 +74,7 @@ func handleAbortWorkflowStepKey(m Model) (Model, tea.Cmd) {
 // tree), else the innermost running step: sub-steps are listed after their
 // folder step, so the last running one is the deepest.
 func (m Model) abortableWorkflowStepID() (string, bool) {
-	if m.mode == ModeWorkflows {
+	if m.mode == ViewWorkflows {
 		if ss := m.selectedRunStepState(); ss != nil && ss.Status == workflow.StatusRunning {
 			return ss.ID, true
 		}
@@ -106,7 +106,7 @@ func handleCancelRequestKey(m Model) (Model, tea.Cmd) {
 }
 
 func (m Model) cancellableRequestID() (string, bool) {
-	if item, ok := m.selectedItem(); ok && m.mode == ModeRequests && item.IsRequest() {
+	if item, ok := m.selectedItem(); ok && m.mode == ViewRequests && item.IsRequest() {
 		if itemID := m.requestItemID(m.folderPathForCursor(), item.Name); m.inFlightRequests[itemID] != nil {
 			return itemID, true
 		}

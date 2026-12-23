@@ -19,32 +19,32 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-type ViewMode int
+type ViewState int
 
 const (
-	ModeCollections ViewMode = iota
-	ModeRequests
-	ModeResponse
-	ModeInfo
-	ModeEnvironments
-	ModeVariables
-	ModeEdit
-	ModeChanges
-	ModeJSON
-	ModeLog
-	ModeFileBrowser
-	ModeGRPCReflect
-	ModeWorkflows
-	ModeWorkflowRun
-	ModeSavedResponses
-	ModeHelp
-	ModeRequestVariables
-	ModeHistory
-	ModeHistoryDiff
-	ModeTiming
-	ModeDependencyGraph
-	ModeListeners
-	ModeListenerMessage
+	ViewCollections ViewState = iota
+	ViewRequests
+	ViewResponse
+	ViewInfo
+	ViewEnvironments
+	ViewVariables
+	ViewEdit
+	ViewChanges
+	ViewJSON
+	ViewLog
+	ViewFileBrowser
+	ViewGRPCReflect
+	ViewWorkflows
+	ViewWorkflowRun
+	ViewSavedResponses
+	ViewHelp
+	ViewRequestVariables
+	ViewHistory
+	ViewHistoryDiff
+	ViewTiming
+	ViewDependencyGraph
+	ViewListeners
+	ViewListenerMessage
 )
 
 type GRPCReflectPhase int
@@ -54,7 +54,7 @@ const (
 	GRPCPhaseMethods
 )
 
-const modeUnset ViewMode = -1
+const viewUnset ViewState = -1
 
 // workflowProgressBuffer is how many run state snapshots may queue before the
 // runner blocks waiting for the TUI to render them.
@@ -104,7 +104,7 @@ type Model struct {
 	runEngine           *engine.Engine
 	terminal            *shellTerminal
 	commandRegistry     *CommandRegistry
-	mode                ViewMode
+	mode                ViewState
 	commandMode         bool
 	commandInput        textinput.Model
 	commandHistory      []string
@@ -144,7 +144,7 @@ type Model struct {
 	// rather than a real loaded one — used to block edits against it.
 	mergedCollectionActive  bool
 	mergedEnvironmentActive bool
-	previousMode            ViewMode
+	previousMode            ViewState
 	variables               []postman.VariableSource
 	envVarCursor            int
 
@@ -183,7 +183,7 @@ type Model struct {
 	requestVarsCursor      int
 	requestVarEdit         requestVarEditState
 	requestVarChoiceCursor int
-	requestVarsReturnMode  ViewMode
+	requestVarsReturnMode  ViewState
 	// requestVarsScope makes the panel list the variables defined on the
 	// collection or folder at requestVarsFolderPath, instead of the ones
 	// requestVarsItem uses.
@@ -277,7 +277,7 @@ type Model struct {
 
 	helpViewport   viewport.Model
 	helpShowAll    bool
-	helpReturnMode ViewMode
+	helpReturnMode ViewState
 
 	// undoHistory undoes and redoes the collection and environment edits saved from the TUI.
 	undoHistory *undoHistory
@@ -285,7 +285,7 @@ type Model struct {
 	requestHistory       *history.Store
 	requestHistoryCursor int
 	requestHistoryScope  requestHistoryScope
-	historyReturnMode    ViewMode
+	historyReturnMode    ViewState
 	historyDiffViewport  viewport.Model
 	// listeners are the background watches of PEEK requests, by item ID.
 	listeners map[string]*listener
@@ -297,7 +297,7 @@ type Model struct {
 	listenedMessagesAbove   int
 	listenerMessageViewport viewport.Model
 	// listenersReturnMode is where the listeners view was opened from.
-	listenersReturnMode ViewMode
+	listenersReturnMode ViewState
 	// listenerFilter is the item ID of the listener whose messages alone are
 	// listed; empty lists every listener's.
 	listenerFilter string
@@ -378,7 +378,7 @@ func NewModel(parser *postman.Parser, requestHistory *history.Store) Model {
 		runEngine:               engine.New(httpExecutor),
 		terminal:                terminal,
 		commandRegistry:         NewCommandRegistry(),
-		mode:                    ModeCollections,
+		mode:                    ViewCollections,
 		commandMode:             false,
 		commandInput:            cmdInput,
 		commandHistory:          []string{},
@@ -391,7 +391,7 @@ func NewModel(parser *postman.Parser, requestHistory *history.Store) Model {
 		workflowTreeExpanded:    make(map[workflowTreeKey]bool),
 		workflowTreeFolders:     make(map[workflowTreeKey]folderStepsLoad),
 		breadcrumb:              []string{},
-		previousMode:            modeUnset,
+		previousMode:            viewUnset,
 		searchInput:             searchInput,
 		editFieldInput:          editFieldInput,
 		editFieldTextArea:       editFieldTextArea,
@@ -410,11 +410,11 @@ func NewModel(parser *postman.Parser, requestHistory *history.Store) Model {
 		helpViewport:            viewport.New(0, 0),
 		requestHistory:          requestHistory,
 		undoHistory:             newUndoHistory(),
-		historyReturnMode:       modeUnset,
+		historyReturnMode:       viewUnset,
 		historyDiffViewport:     viewport.New(0, 0),
 		listeners:               make(map[string]*listener),
 		listenerMessageViewport: viewport.New(0, 0),
-		listenersReturnMode:     modeUnset,
+		listenersReturnMode:     viewUnset,
 		requestExecutions:       make(map[string]*RequestExecution),
 		inFlightRequests:        make(map[string]context.CancelFunc),
 		favorites:               make(map[string]bool),

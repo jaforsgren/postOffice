@@ -28,7 +28,7 @@ type Command struct {
 	Description string
 	ShortHelp   string
 	Handler     CommandHandler
-	AvailableIn []ViewMode
+	AvailableIn []ViewState
 }
 
 type KeyBinding struct {
@@ -36,7 +36,7 @@ type KeyBinding struct {
 	Description string
 	ShortHelp   string
 	Handler     KeyHandler
-	AvailableIn []ViewMode
+	AvailableIn []ViewState
 	// Repeatable bindings are what repeatLastActionKey repeats, like Vim's ".".
 	Repeatable bool
 }
@@ -64,7 +64,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Switch to collections view",
 			ShortHelp:   ":c",
 			Handler:     handleCollectionsCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables},
 		},
 		{
 			Name:        "requests",
@@ -72,7 +72,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Switch to requests view",
 			ShortHelp:   ":r",
 			Handler:     handleRequestsCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables},
 		},
 		{
 			Name:        "load",
@@ -80,7 +80,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Load a collection from file path",
 			ShortHelp:   ":l",
 			Handler:     handleLoadCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables},
 		},
 		{
 			Name:        "loadenv",
@@ -88,7 +88,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Load an environment from file path",
 			ShortHelp:   ":le",
 			Handler:     handleLoadEnvCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables},
 		},
 		{
 			Name:        "environments",
@@ -96,7 +96,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Switch to environments view",
 			ShortHelp:   ":e",
 			Handler:     handleEnvironmentsCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables},
 		},
 		{
 			Name:        "variables",
@@ -104,7 +104,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Show all variables",
 			ShortHelp:   ":v",
 			Handler:     handleVariablesCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables},
 		},
 		{
 			Name:        "cvars",
@@ -112,7 +112,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Edit the current collection's own variables",
 			ShortHelp:   ":cv",
 			Handler:     handleCollectionVariablesCommand,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Name:        "info",
@@ -120,7 +120,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Show info for selected item",
 			ShortHelp:   ":i",
 			Handler:     handleInfoCommand,
-			AvailableIn: []ViewMode{ModeRequests, ModeCollections},
+			AvailableIn: []ViewState{ViewRequests, ViewCollections},
 		},
 		{
 			Name:        "edit",
@@ -128,7 +128,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Edit selected request",
 			ShortHelp:   ":edit",
 			Handler:     handleEditCommand,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Name:        "edit-script",
@@ -136,7 +136,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Edit scripts for selected request",
 			ShortHelp:   ":es",
 			Handler:     handleEditScriptCommand,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Name:        "write",
@@ -144,7 +144,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Save changes",
 			ShortHelp:   ":w",
 			Handler:     handleWriteCommand,
-			AvailableIn: []ViewMode{ModeEdit},
+			AvailableIn: []ViewState{ViewEdit},
 		},
 		{
 			Name:        "wq",
@@ -152,7 +152,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Save changes and quit application",
 			ShortHelp:   ":wq",
 			Handler:     handleWriteQuitCommand,
-			AvailableIn: []ViewMode{ModeEdit, ModeCollections, ModeRequests, ModeEnvironments, ModeVariables},
+			AvailableIn: []ViewState{ViewEdit, ViewCollections, ViewRequests, ViewEnvironments, ViewVariables},
 		},
 		{
 			Name:        "changes",
@@ -160,7 +160,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Show unsaved changes",
 			ShortHelp:   ":changes",
 			Handler:     handleChangesCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables},
 		},
 		{
 			Name:        "session",
@@ -168,7 +168,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Restore the last session (collection, folder, cursor)",
 			ShortHelp:   ":session",
 			Handler:     handleSessionCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables},
 		},
 		{
 			Name:        "duplicate",
@@ -176,7 +176,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Duplicate selected request",
 			ShortHelp:   ":dup",
 			Handler:     handleDuplicateCommand,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Name:        "delete",
@@ -184,7 +184,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Delete selected request",
 			ShortHelp:   ":del",
 			Handler:     handleDeleteCommand,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Name:        "quit",
@@ -192,7 +192,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Quit application",
 			ShortHelp:   ":q",
 			Handler:     handleQuitCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeResponse, ModeInfo, ModeEnvironments, ModeVariables, ModeEdit, ModeWorkflows, ModeWorkflowRun},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewResponse, ViewInfo, ViewEnvironments, ViewVariables, ViewEdit, ViewWorkflows, ViewWorkflowRun},
 		},
 		{
 			Name:        "help",
@@ -200,7 +200,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Show help",
 			ShortHelp:   ":h",
 			Handler:     nil,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeResponse, ModeInfo, ModeEnvironments, ModeVariables, ModeEdit},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewResponse, ViewInfo, ViewEnvironments, ViewVariables, ViewEdit},
 		},
 		{
 			Name:        "debug",
@@ -208,7 +208,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Show debug information",
 			ShortHelp:   ":d",
 			Handler:     handleDebugCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables},
 		},
 		{
 			Name:        "logs",
@@ -216,7 +216,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Show session logs",
 			ShortHelp:   ":logs",
 			Handler:     handleLogsCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeResponse, ModeInfo, ModeJSON},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewResponse, ViewInfo, ViewJSON},
 		},
 		{
 			Name:        "runopts",
@@ -224,7 +224,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Run options for workflow/folder runs: stop on|off, iterations <n>, env <name>|active, data <file>|off, reset",
 			ShortHelp:   ":runopts",
 			Handler:     handleRunOptsCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeWorkflows, ModeWorkflowRun},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewWorkflows, ViewWorkflowRun},
 		},
 		{
 			Name:        "history",
@@ -232,7 +232,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Show history of all requests (replay, diff, delete)",
 			ShortHelp:   ":hist",
 			Handler:     handleHistoryCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeResponse, ModeHistory},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewResponse, ViewHistory},
 		},
 		{
 			Name:        "listeners",
@@ -240,7 +240,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Show messages seen by PEEK listeners (" + toggleListenerKey + " watches a request)",
 			ShortHelp:   ":lis",
 			Handler:     handleListenersCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeResponse, ModeHistory, ModeListeners},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewResponse, ViewHistory, ViewListeners},
 		},
 		{
 			Name:        "dependencies",
@@ -248,7 +248,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Show the selected request's dependency graph",
 			ShortHelp:   ":deps",
 			Handler:     handleDependencyGraphCommand,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Name:        "timing",
@@ -256,7 +256,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Show timing breakdown of the response",
 			ShortHelp:   ":t",
 			Handler:     handleTimingCommand,
-			AvailableIn: []ViewMode{ModeResponse},
+			AvailableIn: []ViewState{ViewResponse},
 		},
 		{
 			Name:        "wf",
@@ -264,7 +264,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Description: "Manage and run workflows (:wf [run|new] <name>)",
 			ShortHelp:   ":wf",
 			Handler:     handleWorkflowCommand,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeWorkflows, ModeWorkflowRun},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewWorkflows, ViewWorkflowRun},
 		},
 	}
 
@@ -283,49 +283,49 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Quit application",
 			ShortHelp:   "q",
 			Handler:     handleQuitKey,
-			AvailableIn: []ViewMode{ModeCollections},
+			AvailableIn: []ViewState{ViewCollections},
 		},
 		{
 			Keys:        []string{"q"},
 			Description: "Back (collections at the top)",
 			ShortHelp:   "q",
 			Handler:     handleBackOutKey,
-			AvailableIn: []ViewMode{ModeRequests, ModeEnvironments, ModeVariables},
+			AvailableIn: []ViewState{ViewRequests, ViewEnvironments, ViewVariables},
 		},
 		{
 			Keys:        []string{"ctrl+v"},
 			Description: "Paste curl as request",
 			ShortHelp:   "ctrl+v",
 			Handler:     handlePasteCurlKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Keys:        []string{"enter"},
 			Description: "Select",
 			ShortHelp:   "enter",
 			Handler:     handleEnterKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeResponse, ModeEnvironments, ModeChanges, ModeWorkflows, ModeSavedResponses},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewResponse, ViewEnvironments, ViewChanges, ViewWorkflows, ViewSavedResponses},
 		},
 		{
 			Keys:        []string{"enter"},
 			Description: "Replay request",
 			ShortHelp:   "enter",
 			Handler:     Model.replayHistoryEntry,
-			AvailableIn: []ViewMode{ModeHistory},
+			AvailableIn: []ViewState{ViewHistory},
 		},
 		{
 			Keys:        []string{"enter"},
 			Description: "Inspect message",
 			ShortHelp:   "enter",
 			Handler:     Model.showListenedMessage,
-			AvailableIn: []ViewMode{ModeListeners},
+			AvailableIn: []ViewState{ViewListeners},
 		},
 		{
 			Keys:        []string{toggleListenerKey},
 			Description: "Watch PEEK request or folder (start/stop)",
 			ShortHelp:   toggleListenerKey,
 			Handler:     handleToggleListenerKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Keys:        []string{runKey},
@@ -360,70 +360,70 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Pause/resume listing new messages",
 			ShortHelp:   pauseListenersKey,
 			Handler:     handlePauseListenersKey,
-			AvailableIn: []ViewMode{ModeListeners},
+			AvailableIn: []ViewState{ViewListeners},
 		},
 		{
 			Keys:        []string{listenerFilterKey},
 			Description: "Show one listener's messages (cycle)",
 			ShortHelp:   listenerFilterKey,
 			Handler:     handleListenerFilterKey,
-			AvailableIn: []ViewMode{ModeListeners},
+			AvailableIn: []ViewState{ViewListeners},
 		},
 		{
 			Keys:        []string{nextListenedMessageKey},
 			Description: "Next message",
 			ShortHelp:   nextListenedMessageKey,
 			Handler:     handleNextListenedMessageKey,
-			AvailableIn: []ViewMode{ModeListenerMessage},
+			AvailableIn: []ViewState{ViewListenerMessage},
 		},
 		{
 			Keys:        []string{previousListenedMessageKey},
 			Description: "Previous message",
 			ShortHelp:   previousListenedMessageKey,
 			Handler:     handlePreviousListenedMessageKey,
-			AvailableIn: []ViewMode{ModeListenerMessage},
+			AvailableIn: []ViewState{ViewListenerMessage},
 		},
 		{
 			Keys:        []string{listenersViewKey},
 			Description: "Listeners (watched messages)",
 			ShortHelp:   listenersViewKey,
 			Handler:     handleListenersViewKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeResponse, ModeHistory},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewResponse, ViewHistory},
 		},
 		{
 			Keys:        []string{clearListenedMessagesKey},
 			Description: "Clear messages",
 			ShortHelp:   clearListenedMessagesKey,
 			Handler:     handleClearListenedMessagesKey,
-			AvailableIn: []ViewMode{ModeListeners},
+			AvailableIn: []ViewState{ViewListeners},
 		},
 		{
 			Keys:        []string{historyDiffKey},
 			Description: "Diff with current response",
 			ShortHelp:   historyDiffKey,
 			Handler:     Model.showHistoryDiff,
-			AvailableIn: []ViewMode{ModeHistory},
+			AvailableIn: []ViewState{ViewHistory},
 		},
 		{
 			Keys:        []string{deleteHistoryEntryKey},
 			Description: "Delete history entry",
 			ShortHelp:   deleteHistoryEntryKey,
 			Handler:     handleDeleteHistoryEntryKey,
-			AvailableIn: []ViewMode{ModeHistory},
+			AvailableIn: []ViewState{ViewHistory},
 		},
 		{
 			Keys:        []string{requestHistoryKey},
 			Description: "Request history (selected request)",
 			ShortHelp:   requestHistoryKey,
 			Handler:     Model.openSelectedRequestHistory,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables},
 		},
 		{
 			Keys:        []string{runKey},
 			Description: "Execute request/run folder",
 			ShortHelp:   runKey,
 			Handler:     handleExecuteKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 			Repeatable:  true,
 		},
 		{
@@ -431,7 +431,7 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Run stale prerequisites, then request",
 			ShortHelp:   runWithPrerequisitesKey,
 			Handler:     handleRunWithPrerequisitesKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 			Repeatable:  true,
 		},
 		{
@@ -439,56 +439,56 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Show dependency graph",
 			ShortHelp:   dependencyGraphKey,
 			Handler:     handleDependencyGraphKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Keys:        dependencyGraphRunKeys,
 			Description: "Run selected request after its stale prerequisites",
 			ShortHelp:   "enter",
 			Handler:     Model.runDependencyGraphRequest,
-			AvailableIn: []ViewMode{ModeDependencyGraph},
+			AvailableIn: []ViewState{ViewDependencyGraph},
 		},
 		{
 			Keys:        dependencyGraphJumpKeys,
 			Description: "Jump to request",
 			ShortHelp:   "l",
 			Handler:     Model.jumpToDependencyGraphRequest,
-			AvailableIn: []ViewMode{ModeDependencyGraph},
+			AvailableIn: []ViewState{ViewDependencyGraph},
 		},
 		{
 			Keys:        []string{editDependenciesKey},
 			Description: "Edit request dependencies in editor",
 			ShortHelp:   editDependenciesKey,
 			Handler:     handleEditDependenciesKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Keys:        []string{runKey},
 			Description: "Resend request (workflows: run)",
 			ShortHelp:   runKey,
 			Handler:     handleResponseViewKey,
-			AvailableIn: []ViewMode{ModeResponse, ModeWorkflows, ModeWorkflowRun},
+			AvailableIn: []ViewState{ViewResponse, ViewWorkflows, ViewWorkflowRun},
 		},
 		{
 			Keys:        []string{"R"},
 			Description: "Run full workflow",
 			ShortHelp:   "R",
 			Handler:     withSelectedWorkflow(handleRunFullWorkflowKey),
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
 			Keys:        []string{"i"},
 			Description: "Info",
 			ShortHelp:   "i",
 			Handler:     handleInfoKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeChanges, ModeWorkflows},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewChanges, ViewWorkflows},
 		},
 		{
 			Keys:        []string{"J"},
 			Description: "View JSON",
 			ShortHelp:   "J",
 			Handler:     handleJSONKey,
-			AvailableIn: []ViewMode{ModeRequests, ModeEnvironments},
+			AvailableIn: []ViewState{ViewRequests, ViewEnvironments},
 		},
 		{
 			Keys:        []string{"/"},
@@ -502,56 +502,56 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Close/Back",
 			ShortHelp:   "esc",
 			Handler:     handleBackKey,
-			AvailableIn: []ViewMode{ModeResponse, ModeInfo, ModeJSON, ModeLog, ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeChanges, ModeWorkflows, ModeWorkflowRun, ModeSavedResponses, ModeHelp, ModeHistory, ModeHistoryDiff, ModeTiming, ModeDependencyGraph, ModeListeners, ModeListenerMessage},
+			AvailableIn: []ViewState{ViewResponse, ViewInfo, ViewJSON, ViewLog, ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewChanges, ViewWorkflows, ViewWorkflowRun, ViewSavedResponses, ViewHelp, ViewHistory, ViewHistoryDiff, ViewTiming, ViewDependencyGraph, ViewListeners, ViewListenerMessage},
 		},
 		{
 			Keys:        []string{"q"},
 			Description: "Close help",
 			ShortHelp:   "q",
 			Handler:     handleBackKey,
-			AvailableIn: []ViewMode{ModeHelp},
+			AvailableIn: []ViewState{ViewHelp},
 		},
 		{
 			Keys:        []string{"up", "k"},
 			Description: "Navigate up",
 			ShortHelp:   "j/k",
 			Handler:     handleUpKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeInfo, ModeJSON, ModeLog, ModeResponse, ModeEnvironments, ModeVariables, ModeChanges, ModeWorkflows, ModeWorkflowRun, ModeSavedResponses, ModeHistory, ModeDependencyGraph, ModeListeners},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewInfo, ViewJSON, ViewLog, ViewResponse, ViewEnvironments, ViewVariables, ViewChanges, ViewWorkflows, ViewWorkflowRun, ViewSavedResponses, ViewHistory, ViewDependencyGraph, ViewListeners},
 		},
 		{
 			Keys:        []string{"down", "j"},
 			Description: "Scroll/Navigate",
 			ShortHelp:   "j/k",
 			Handler:     handleDownKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeInfo, ModeJSON, ModeLog, ModeResponse, ModeEnvironments, ModeVariables, ModeChanges, ModeWorkflows, ModeWorkflowRun, ModeSavedResponses, ModeHistory, ModeDependencyGraph, ModeListeners},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewInfo, ViewJSON, ViewLog, ViewResponse, ViewEnvironments, ViewVariables, ViewChanges, ViewWorkflows, ViewWorkflowRun, ViewSavedResponses, ViewHistory, ViewDependencyGraph, ViewListeners},
 		},
 		{
 			Keys:        []string{"a"},
 			Description: "Add step",
 			ShortHelp:   "a",
 			Handler:     withSelectedWorkflow(handleAddWorkflowStepKey),
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
 			Keys:        []string{"e"},
 			Description: "Edit step request",
 			ShortHelp:   "e",
 			Handler:     withSelectedWorkflow(Model.editWorkflowStepRequest),
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
 			Keys:        []string{"E"},
 			Description: "Edit step scripts",
 			ShortHelp:   "E",
 			Handler:     withSelectedWorkflow(Model.openWorkflowStepScripts),
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
 			Keys:        []string{runUpToStepKey},
 			Description: "Run workflow up to this step",
 			ShortHelp:   runUpToStepKey,
 			Handler:     withSelectedWorkflow(handleWorkflowRunUpToKey),
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 			Repeatable:  true,
 		},
 		{
@@ -559,7 +559,7 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Run workflow from this step",
 			ShortHelp:   runFromStepKey,
 			Handler:     withSelectedWorkflow(handleWorkflowRunFromKey),
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 			Repeatable:  true,
 		},
 		{
@@ -567,7 +567,7 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Run this step only",
 			ShortHelp:   runStepOnlyKey,
 			Handler:     withSelectedWorkflow(handleWorkflowRunStepKey),
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 			Repeatable:  true,
 		},
 		{
@@ -575,35 +575,35 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Reload workflows from disk",
 			ShortHelp:   refreshWorkflowsKey,
 			Handler:     handleRefreshWorkflowsKey,
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
 			Keys:        []string{"ctrl+d"},
 			Description: "Delete step",
 			ShortHelp:   "ctrl+d",
 			Handler:     withSelectedWorkflow(handleDeleteWorkflowStepKey),
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
 			Keys:        []string{"a"},
 			Description: "Add new request",
 			ShortHelp:   "a",
 			Handler:     handleAddNewRequestKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Keys:        []string{"e"},
 			Description: "Edit request",
 			ShortHelp:   "e",
 			Handler:     handleEditRequestKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Keys:        []string{"d"},
 			Description: "Delete request",
 			ShortHelp:   "d",
 			Handler:     handleDeleteRequestKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 			Repeatable:  true,
 		},
 		{
@@ -611,7 +611,7 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Duplicate request",
 			ShortHelp:   "D",
 			Handler:     handleDuplicateKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 			Repeatable:  true,
 		},
 		{
@@ -619,14 +619,14 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Edit scripts",
 			ShortHelp:   "E",
 			Handler:     handleEditScriptKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Keys:        []string{"f"},
 			Description: "Toggle favorite",
 			ShortHelp:   "f",
 			Handler:     Model.toggleFavoriteAtCursor,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 			Repeatable:  true,
 		},
 		{
@@ -634,105 +634,105 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Favorites",
 			ShortHelp:   "F",
 			Handler:     handleFavoritesKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Keys:        []string{toggleSplitViewKey},
 			Description: "Toggle split view",
 			ShortHelp:   toggleSplitViewKey,
 			Handler:     handleToggleSplitViewKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Keys:        []string{splitFocusInKey},
 			Description: "Focus split pane (← back)",
 			ShortHelp:   "→",
 			Handler:     handleSplitFocusInKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Keys:        []string{workflowPreviewKey},
 			Description: "Toggle side pane (step: logs, request, response; workflow: steps, last run)",
 			ShortHelp:   workflowPreviewKey,
 			Handler:     handleToggleWorkflowPreviewKey,
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
 			Keys:        []string{workflowPreviewDownKey},
 			Description: "Scroll side pane down",
 			ShortHelp:   workflowPreviewDownKey,
 			Handler:     handleWorkflowPreviewScrollDownKey,
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
 			Keys:        []string{workflowPreviewUpKey},
 			Description: "Scroll side pane up",
 			ShortHelp:   workflowPreviewUpKey,
 			Handler:     handleWorkflowPreviewScrollUpKey,
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
 			Keys:        []string{"d"},
 			Description: "Discard selected",
 			ShortHelp:   "d",
 			Handler:     handleDiscardSelectedKey,
-			AvailableIn: []ViewMode{ModeChanges},
+			AvailableIn: []ViewState{ViewChanges},
 		},
 		{
 			Keys:        []string{"ctrl+d"},
 			Description: "Discard all",
 			ShortHelp:   "ctrl+d",
 			Handler:     handleDiscardAllKey,
-			AvailableIn: []ViewMode{ModeChanges},
+			AvailableIn: []ViewState{ViewChanges},
 		},
 		{
 			Keys:        []string{"?"},
 			Description: "Show help",
 			ShortHelp:   "?",
 			Handler:     handleHelpKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeWorkflows, ModeResponse, ModeInfo, ModeChanges, ModeHistory, ModeDependencyGraph, ModeListeners},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewWorkflows, ViewResponse, ViewInfo, ViewChanges, ViewHistory, ViewDependencyGraph, ViewListeners},
 		},
 		{
 			Keys:        []string{"q"},
 			Description: "Close view",
 			ShortHelp:   "q",
 			Handler:     handleBackKey,
-			AvailableIn: []ViewMode{ModeResponse, ModeInfo, ModeJSON, ModeLog, ModeSavedResponses, ModeHistory, ModeHistoryDiff, ModeTiming, ModeDependencyGraph, ModeListeners, ModeListenerMessage},
+			AvailableIn: []ViewState{ViewResponse, ViewInfo, ViewJSON, ViewLog, ViewSavedResponses, ViewHistory, ViewHistoryDiff, ViewTiming, ViewDependencyGraph, ViewListeners, ViewListenerMessage},
 		},
 		{
 			Keys:        []string{goTopKey},
 			Description: "Go to top",
 			ShortHelp:   "g/G",
 			Handler:     handleGoTopKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeWorkflows, ModeListeners},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewWorkflows, ViewListeners},
 		},
 		{
 			Keys:        []string{"G"},
 			Description: "Go to bottom",
 			ShortHelp:   "g/G",
 			Handler:     handleGoBottomKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments, ModeVariables, ModeWorkflows, ModeListeners},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewWorkflows, ViewListeners},
 		},
 		{
 			Keys:        []string{"r"},
 			Description: "Refresh",
 			ShortHelp:   "r",
 			Handler:     handleRefreshKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments},
 		},
 		{
 			Keys:        []string{"H"},
 			Description: "Saved response history",
 			ShortHelp:   "H",
 			Handler:     handleSavedResponsesKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Keys:        []string{expandFolderKey},
 			Description: "Expand/collapse folder tree",
 			ShortHelp:   expandFolderKey,
 			Handler:     handleToggleExpandKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 			Repeatable:  true,
 		},
 		{
@@ -740,140 +740,140 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Expand/collapse all folders",
 			ShortHelp:   expandAllFoldersKey,
 			Handler:     handleToggleExpandAllKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Keys:        []string{abortWorkflowStepKey},
 			Description: "Abort the running step (selected, else innermost); the run carries on",
 			ShortHelp:   abortWorkflowStepKey,
 			Handler:     handleAbortWorkflowStepKey,
-			AvailableIn: []ViewMode{ModeWorkflows, ModeWorkflowRun},
+			AvailableIn: []ViewState{ViewWorkflows, ViewWorkflowRun},
 		},
 		{
 			Keys:        []string{nextFolderKey},
 			Description: "Jump to next folder",
 			ShortHelp:   "shift+↑/↓",
 			Handler:     handleNextFolderKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Keys:        []string{previousFolderKey},
 			Description: "Jump to previous folder",
 			ShortHelp:   "shift+↑/↓",
 			Handler:     handlePreviousFolderKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Keys:        []string{repeatLastActionKey},
 			Description: "Repeat last action",
 			ShortHelp:   repeatLastActionKey,
 			Handler:     handleRepeatLastActionKey,
-			AvailableIn: []ViewMode{ModeRequests, ModeWorkflows},
+			AvailableIn: []ViewState{ViewRequests, ViewWorkflows},
 		},
 		{
 			Keys:        []string{requestVariablesKey},
 			Description: "Edit the variables this request uses (on a folder: its own variables)",
 			ShortHelp:   requestVariablesKey,
 			Handler:     handleRequestVariablesKey,
-			AvailableIn: []ViewMode{ModeRequests, ModeResponse},
+			AvailableIn: []ViewState{ViewRequests, ViewResponse},
 		},
 		{
 			Keys:        []string{yankPrefixKey},
 			Description: "Yank: ya req+resp, yb body, yr curl, yy url",
 			ShortHelp:   yankPrefixKey,
 			Handler:     handleYankPrefixKey,
-			AvailableIn: []ViewMode{ModeRequests, ModeResponse, ModeInfo},
+			AvailableIn: []ViewState{ViewRequests, ViewResponse, ViewInfo},
 		},
 		{
 			Keys:        []string{keyOpenReadOnly},
 			Description: "Open request info, response and logs in editor",
 			ShortHelp:   keyOpenReadOnly,
 			Handler:     handleOpenRequestReportKey,
-			AvailableIn: []ViewMode{ModeResponse, ModeInfo},
+			AvailableIn: []ViewState{ViewResponse, ViewInfo},
 		},
 		{
 			Keys:        []string{saveResponseKey},
 			Description: "Save response",
 			ShortHelp:   saveResponseKey,
 			Handler:     handleSaveResponseKey,
-			AvailableIn: []ViewMode{ModeResponse},
+			AvailableIn: []ViewState{ViewResponse},
 		},
 		{
 			Keys:        []string{timingKey},
 			Description: "Toggle timing breakdown",
 			ShortHelp:   timingKey,
 			Handler:     handleTimingKey,
-			AvailableIn: []ViewMode{ModeResponse, ModeTiming},
+			AvailableIn: []ViewState{ViewResponse, ViewTiming},
 		},
 		{
 			Keys:        []string{"d"},
 			Description: "Delete saved response",
 			ShortHelp:   "d",
 			Handler:     handleDeleteSavedResponseKey,
-			AvailableIn: []ViewMode{ModeSavedResponses},
+			AvailableIn: []ViewState{ViewSavedResponses},
 		},
 		{
 			Keys:        []string{keyOpenEditor},
 			Description: "Open in editor (request) / bulk edit folder (folder)",
 			ShortHelp:   keyOpenEditor,
 			Handler:     handleVimEditKey,
-			AvailableIn: []ViewMode{ModeRequests},
+			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
 			Keys:        []string{keyOpenEditor},
 			Description: "Open collection file in editor",
 			ShortHelp:   keyOpenEditor,
 			Handler:     handleVimEditCollectionKey,
-			AvailableIn: []ViewMode{ModeCollections},
+			AvailableIn: []ViewState{ViewCollections},
 		},
 		{
 			Keys:        []string{keyOpenEditor},
 			Description: "Open environment file in editor",
 			ShortHelp:   keyOpenEditor,
 			Handler:     handleVimEditEnvKey,
-			AvailableIn: []ViewMode{ModeEnvironments},
+			AvailableIn: []ViewState{ViewEnvironments},
 		},
 		{
 			Keys:        []string{keyOpenLocation},
 			Description: "Open collection file location (Finder/Explorer)",
 			ShortHelp:   keyOpenLocation,
 			Handler:     handleOpenCollectionLocationKey,
-			AvailableIn: []ViewMode{ModeCollections},
+			AvailableIn: []ViewState{ViewCollections},
 		},
 		{
 			Keys:        []string{keyOpenLocation},
 			Description: "Open environment file location (Finder/Explorer)",
 			ShortHelp:   keyOpenLocation,
 			Handler:     handleOpenEnvironmentLocationKey,
-			AvailableIn: []ViewMode{ModeEnvironments},
+			AvailableIn: []ViewState{ViewEnvironments},
 		},
 		{
 			Keys:        []string{keyOpenEditor},
 			Description: "Open workflow file in editor",
 			ShortHelp:   keyOpenEditor,
 			Handler:     handleVimEditWorkflowKey,
-			AvailableIn: []ViewMode{ModeWorkflows},
+			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
 			Keys:        []string{keyOpenReadOnly},
 			Description: "Open run report (steps + logs) in editor",
 			ShortHelp:   keyOpenReadOnly,
 			Handler:     withSelectedWorkflow(Model.openRunInEditor),
-			AvailableIn: []ViewMode{ModeWorkflows, ModeWorkflowRun},
+			AvailableIn: []ViewState{ViewWorkflows, ViewWorkflowRun},
 		},
 		{
 			Keys:        []string{undoKey},
 			Description: "Undo last saved change",
 			ShortHelp:   undoKey,
 			Handler:     handleUndoKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments},
 		},
 		{
 			Keys:        []string{redoKey},
 			Description: "Redo",
 			ShortHelp:   redoKey,
 			Handler:     handleRedoKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeEnvironments},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments},
 		},
 		{
 			Keys:        []string{jumpBackKey},
@@ -894,14 +894,14 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Cancel sending request / workflow run / listeners",
 			ShortHelp:   cancelRequestKey,
 			Handler:     handleCancelKey,
-			AvailableIn: append([]ViewMode{ModeRequests, ModeResponse, ModeListeners}, workflowRunModes...),
+			AvailableIn: append([]ViewState{ViewRequests, ViewResponse, ViewListeners}, workflowRunModes...),
 		},
 		{
 			Keys:        []string{nextEnvironmentKey},
 			Description: "Next environment",
 			ShortHelp:   nextEnvironmentKey,
 			Handler:     handleNextEnvironmentKey,
-			AvailableIn: []ViewMode{ModeCollections, ModeRequests, ModeResponse, ModeVariables, ModeWorkflows, ModeWorkflowRun},
+			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewResponse, ViewVariables, ViewWorkflows, ViewWorkflowRun},
 		},
 		{
 			Keys:        []string{toggleTopBarKey},
@@ -915,14 +915,14 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Toggle active (merge multiple, Enter to view combined)",
 			ShortHelp:   "space",
 			Handler:     handleToggleActiveCollectionKey,
-			AvailableIn: []ViewMode{ModeCollections},
+			AvailableIn: []ViewState{ViewCollections},
 		},
 		{
 			Keys:        []string{" "},
 			Description: "Toggle active (merge multiple, Enter to view combined)",
 			ShortHelp:   "space",
 			Handler:     handleToggleActiveEnvironmentKey,
-			AvailableIn: []ViewMode{ModeEnvironments},
+			AvailableIn: []ViewState{ViewEnvironments},
 		},
 	}
 	// The tree's h/left must win over the back binding they also have.
@@ -1038,7 +1038,7 @@ func (cr *CommandRegistry) GenerateHelpText() string {
 	return "Commands: " + strings.Join(parts, " | ") + " | /search"
 }
 
-func (cr *CommandRegistry) GetContextualShortcuts(mode ViewMode) []string {
+func (cr *CommandRegistry) GetContextualShortcuts(mode ViewState) []string {
 	var shortcuts []string
 	seen := make(map[string]bool)
 
@@ -1059,7 +1059,7 @@ func (cr *CommandRegistry) GetContextualShortcuts(mode ViewMode) []string {
 	return shortcuts
 }
 
-func (cr *CommandRegistry) GetAutocompleteSuggestion(input string, mode ViewMode) string {
+func (cr *CommandRegistry) GetAutocompleteSuggestion(input string, mode ViewState) string {
 	input = strings.ToLower(input)
 	var matches []string
 	seen := make(map[string]bool)
@@ -1087,7 +1087,7 @@ func (cr *CommandRegistry) GetAutocompleteSuggestion(input string, mode ViewMode
 	return ""
 }
 
-func isInModes(mode ViewMode, modes []ViewMode) bool {
+func isInModes(mode ViewState, modes []ViewState) bool {
 	for _, m := range modes {
 		if m == mode {
 			return true
@@ -1097,7 +1097,7 @@ func isInModes(mode ViewMode, modes []ViewMode) bool {
 }
 
 func handleCollectionsCommand(m Model, args []string) (Model, tea.Cmd) {
-	m.mode = ModeCollections
+	m.mode = ViewCollections
 	m = m.loadCollectionsList()
 	m.statusMessage = "Showing collections"
 	return m, nil
@@ -1105,7 +1105,7 @@ func handleCollectionsCommand(m Model, args []string) (Model, tea.Cmd) {
 
 func handleRequestsCommand(m Model, args []string) (Model, tea.Cmd) {
 	if m.collection != nil {
-		m.mode = ModeRequests
+		m.mode = ViewRequests
 		m = m.loadRequestsList()
 		m.statusMessage = "Showing requests"
 	} else {
@@ -1147,14 +1147,14 @@ func handleLoadEnvCommand(m Model, args []string) (Model, tea.Cmd) {
 }
 
 func handleEnvironmentsCommand(m Model, args []string) (Model, tea.Cmd) {
-	m.mode = ModeEnvironments
+	m.mode = ViewEnvironments
 	m = m.loadEnvironmentsList()
 	m.statusMessage = "Showing environments"
 	return m, nil
 }
 
 func handleVariablesCommand(m Model, args []string) (Model, tea.Cmd) {
-	m.mode = ModeVariables
+	m.mode = ViewVariables
 	m = m.loadVariablesList()
 	m.statusMessage = "Showing all variables"
 	return m, nil
@@ -1165,7 +1165,7 @@ func handleInfoCommand(m Model, args []string) (Model, tea.Cmd) {
 }
 
 func handleEditCommand(m Model, args []string) (Model, tea.Cmd) {
-	if m.mode == ModeRequests && m.cursor < len(m.currentItems) {
+	if m.mode == ViewRequests && m.cursor < len(m.currentItems) {
 		item := m.currentItems[m.cursor]
 		if item.IsRequest() {
 			m = m.enterEditMode(item, m.folderPathForCursor())
@@ -1179,7 +1179,7 @@ func handleEditCommand(m Model, args []string) (Model, tea.Cmd) {
 }
 
 func handleWriteCommand(m Model, args []string) (Model, tea.Cmd) {
-	if m.mode == ModeEdit {
+	if m.mode == ViewEdit {
 		m, _ = m.saveEdit()
 	} else {
 		m, _ = m.saveAllModifiedRequests()
@@ -1189,7 +1189,7 @@ func handleWriteCommand(m Model, args []string) (Model, tea.Cmd) {
 
 func handleWriteQuitCommand(m Model, args []string) (Model, tea.Cmd) {
 	var err error
-	if m.mode == ModeEdit {
+	if m.mode == ViewEdit {
 		m, err = m.saveEdit()
 	} else {
 		m, err = m.saveAllModifiedRequests()
@@ -1204,7 +1204,7 @@ func handleWriteQuitCommand(m Model, args []string) (Model, tea.Cmd) {
 
 func handleChangesCommand(m Model, args []string) (Model, tea.Cmd) {
 	m.previousMode = m.mode
-	m.mode = ModeChanges
+	m.mode = ViewChanges
 	m.cursor = 0
 	m.items = []string{}
 
@@ -1255,7 +1255,7 @@ func handleDebugCommand(m Model, args []string) (Model, tea.Cmd) {
 
 func handleLogsCommand(m Model, args []string) (Model, tea.Cmd) {
 	m.previousMode = m.mode
-	m.mode = ModeLog
+	m.mode = ViewLog
 	m.scrollOffset = 0
 	m.logsViewport.Width = m.width - viewportPadding
 	m.logsViewport.Height = m.mainWindowRows() - logsHeaderLines
@@ -1282,7 +1282,7 @@ func handleBackOutKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleEnterKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeSavedResponses {
+	if m.mode == ViewSavedResponses {
 		if m.savedResponseCursor < len(m.savedResponses) {
 			sr := m.savedResponses[m.savedResponseCursor]
 			m.lastResponse = savedResponseToHTTPResponse(sr)
@@ -1291,15 +1291,15 @@ func handleEnterKey(m Model) (Model, tea.Cmd) {
 			m.responsePanelItem = nil
 			m.scrollOffset = 0
 			m.configureViewport(&m.responseViewport, strings.Join(m.responseViewLines(), "\n"))
-			m.mode = ModeResponse
+			m.mode = ViewResponse
 			m.statusMessage = fmt.Sprintf("Viewing saved: %s  %s", sr.SavedAt.Format(timestampLayout), sr.Status)
 		}
 		return m, nil
 	}
-	if m.mode == ModeWorkflows {
+	if m.mode == ViewWorkflows {
 		return handleWorkflowTreeEnterKey(m)
 	}
-	if m.mode == ModeRequests {
+	if m.mode == ViewRequests {
 		if len(m.currentItems) > 0 && m.cursor < len(m.currentItems) {
 			item := m.currentItems[m.cursor]
 			if item.IsFolder() {
@@ -1313,7 +1313,7 @@ func handleEnterKey(m Model) (Model, tea.Cmd) {
 		}
 		return m, nil
 	}
-	if m.mode == ModeChanges {
+	if m.mode == ViewChanges {
 		if m.cursor < len(m.items) {
 			itemID := m.items[m.cursor]
 			m = m.navigateToChangedRequest(itemID)
@@ -1324,7 +1324,7 @@ func handleEnterKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleExecuteKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeRequests && len(m.currentItems) > 0 && m.cursor < len(m.currentItems) {
+	if m.mode == ViewRequests && len(m.currentItems) > 0 && m.cursor < len(m.currentItems) {
 		item := m.currentItems[m.cursor]
 		if item.IsRequest() {
 			return m.executeRequest(item, m.folderPathForCursor())
@@ -1337,19 +1337,19 @@ func handleExecuteKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleResponseViewKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeWorkflows {
+	if m.mode == ViewWorkflows {
 		if wf, ok := m.selectedListWorkflow(); ok {
 			return m.startWorkflow(wf)
 		}
 		return m, nil
 	}
-	if m.mode == ModeResponse && m.previousMode == ModeWorkflows {
+	if m.mode == ViewResponse && m.previousMode == ViewWorkflows {
 		// Resend the step whose response is shown, not the requests list's
 		// selection, which this response has nothing to do with.
-		m.mode = ModeWorkflows
+		m.mode = ViewWorkflows
 		return withSelectedWorkflow(handleWorkflowRunStepKey)(m)
 	}
-	if m.mode == ModeWorkflowRun {
+	if m.mode == ViewWorkflowRun {
 		if m.workflowChan != nil {
 			return m, nil
 		}
@@ -1358,29 +1358,29 @@ func handleResponseViewKey(m Model) (Model, tea.Cmd) {
 		}
 		return m, nil
 	}
-	if m.mode == ModeResponse && m.responsePanelItem != nil {
+	if m.mode == ViewResponse && m.responsePanelItem != nil {
 		return m.executeRequest(*m.responsePanelItem, m.requestsViewFolderPath())
 	}
 	return m, nil
 }
 
 func handleInfoKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeWorkflows {
+	if m.mode == ViewWorkflows {
 		return handleWorkflowTreeInfoKey(m)
 	}
-	if item, ok := m.selectedItem(); ok && m.mode == ModeRequests && item.IsRequest() {
+	if item, ok := m.selectedItem(); ok && m.mode == ViewRequests && item.IsRequest() {
 		return m.openRequestPanel(item), nil
 	}
-	if m.mode == ModeRequests && len(m.currentItems) > 0 && m.cursor < len(m.currentItems) {
+	if m.mode == ViewRequests && len(m.currentItems) > 0 && m.cursor < len(m.currentItems) {
 		m.currentInfoItem = &m.currentItems[m.cursor]
 		m.scrollOffset = 0
 		m.previousMode = m.mode
-		m.mode = ModeInfo
+		m.mode = ViewInfo
 
 		m.configureViewport(&m.infoViewport, strings.Join(m.buildItemInfoLines(), "\n"))
 
 		m.statusMessage = "Showing item info (q to close)"
-	} else if m.mode == ModeCollections && m.cursor < len(m.items) {
+	} else if m.mode == ViewCollections && m.cursor < len(m.items) {
 		collection, exists := m.parser.GetCollection(m.items[m.cursor])
 		if !exists {
 			return m, nil
@@ -1388,19 +1388,19 @@ func handleInfoKey(m Model) (Model, tea.Cmd) {
 		m.currentInfoItem = &postman.Item{Name: collection.Info.Name, Description: collection.Info.Description, Items: collection.Items}
 		m.scrollOffset = 0
 		m.previousMode = m.mode
-		m.mode = ModeInfo
+		m.mode = ViewInfo
 		m.configureViewport(&m.infoViewport, strings.Join(m.buildItemInfoLines(), "\n"))
 		m.statusMessage = "Showing collection info (q to close)"
-	} else if m.mode == ModeEnvironments && m.environment != nil {
+	} else if m.mode == ViewEnvironments && m.environment != nil {
 		m.scrollOffset = 0
 		m.envVarCursor = 0
 		m.previousMode = m.mode
-		m.mode = ModeInfo
+		m.mode = ViewInfo
 
 		m.configureViewport(&m.infoViewport, strings.Join(m.buildEnvironmentInfoLines(), "\n"))
 
 		m.statusMessage = "Showing environment info (q to close)"
-	} else if m.mode == ModeChanges && m.cursor < len(m.items) {
+	} else if m.mode == ViewChanges && m.cursor < len(m.items) {
 		itemID := m.items[m.cursor]
 		m = m.showChangeDiff(itemID)
 	}
@@ -1408,7 +1408,7 @@ func handleInfoKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleJSONKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeRequests && len(m.currentItems) > 0 && m.cursor < len(m.currentItems) {
+	if m.mode == ViewRequests && len(m.currentItems) > 0 && m.cursor < len(m.currentItems) {
 		item := m.currentItems[m.cursor]
 		jsonData, err := json.MarshalIndent(item, "", "  ")
 		if err != nil {
@@ -1418,12 +1418,12 @@ func handleJSONKey(m Model) (Model, tea.Cmd) {
 		m.jsonContent = string(jsonData)
 		m.scrollOffset = 0
 		m.previousMode = m.mode
-		m.mode = ModeJSON
+		m.mode = ViewJSON
 
 		m.configureViewport(&m.jsonViewport, lipgloss.NewStyle().Bold(true).Render("JSON View (q: close)")+"\n\n"+m.jsonContent)
 
 		m.statusMessage = "Showing JSON view (q to close)"
-	} else if m.mode == ModeEnvironments && m.cursor < len(m.items) {
+	} else if m.mode == ViewEnvironments && m.cursor < len(m.items) {
 		envName := m.items[m.cursor]
 		if env, exists := m.parser.GetEnvironment(envName); exists {
 			jsonData, err := json.MarshalIndent(env, "", "  ")
@@ -1434,7 +1434,7 @@ func handleJSONKey(m Model) (Model, tea.Cmd) {
 			m.jsonContent = string(jsonData)
 			m.scrollOffset = 0
 			m.previousMode = m.mode
-			m.mode = ModeJSON
+			m.mode = ViewJSON
 
 			m.configureViewport(&m.jsonViewport, lipgloss.NewStyle().Bold(true).Render("JSON View (q: close)")+"\n\n"+m.jsonContent)
 
@@ -1463,77 +1463,77 @@ func handleSessionCommand(m Model, args []string) (Model, tea.Cmd) {
 }
 
 func handleBackKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeRequests && m.viewingFavorites {
+	if m.mode == ViewRequests && m.viewingFavorites {
 		return m.exitFavoritesView(), nil
 	}
-	if m.mode == ModeResponse && m.viewingSavedResponse {
+	if m.mode == ViewResponse && m.viewingSavedResponse {
 		m.viewingSavedResponse = false
-		m.mode = ModeSavedResponses
+		m.mode = ViewSavedResponses
 		m.statusMessage = ""
 		return m, nil
 	}
 
 	switch m.mode {
-	case ModeResponse:
-		if m.previousMode != modeUnset {
+	case ViewResponse:
+		if m.previousMode != viewUnset {
 			m.mode = m.previousMode
 		} else {
-			m.mode = ModeRequests
+			m.mode = ViewRequests
 		}
 		m.scrollOffset = 0
 		m.statusMessage = "Closed response view"
 		return m, nil
-	case ModeHistory:
+	case ViewHistory:
 		return m.closeRequestHistory()
-	case ModeHistoryDiff:
-		m.mode = ModeHistory
+	case ViewHistoryDiff:
+		m.mode = ViewHistory
 		m.statusMessage = "Closed history diff"
 		return m, nil
-	case ModeListeners:
+	case ViewListeners:
 		return m.closeListeners()
-	case ModeListenerMessage:
-		m.mode = ModeListeners
+	case ViewListenerMessage:
+		m.mode = ViewListeners
 		m.statusMessage = "Closed message"
 		return m, nil
-	case ModeSavedResponses:
-		m.mode = ModeRequests
+	case ViewSavedResponses:
+		m.mode = ViewRequests
 		m.savedResponseCursor = 0
 		m.statusMessage = "Closed saved responses"
 		return m, nil
-	case ModeInfo:
-		if m.previousMode != modeUnset {
+	case ViewInfo:
+		if m.previousMode != viewUnset {
 			m.mode = m.previousMode
 		} else {
-			m.mode = ModeRequests
+			m.mode = ViewRequests
 		}
 		m.currentInfoItem = nil
 		m.scrollOffset = 0
 		m.statusMessage = "Closed info view"
 		return m, nil
-	case ModeJSON:
-		if m.previousMode != modeUnset {
+	case ViewJSON:
+		if m.previousMode != viewUnset {
 			m.mode = m.previousMode
 		} else {
-			m.mode = ModeRequests
+			m.mode = ViewRequests
 		}
 		m.jsonContent = ""
 		m.scrollOffset = 0
 		m.statusMessage = "Closed JSON view"
 		return m, nil
-	case ModeLog:
-		if m.previousMode != modeUnset {
+	case ViewLog:
+		if m.previousMode != viewUnset {
 			m.mode = m.previousMode
 		} else {
-			m.mode = ModeRequests
+			m.mode = ViewRequests
 		}
 		m.scrollOffset = 0
 		m.statusMessage = "Closed logs view"
 		return m, nil
-	case ModeChanges:
+	case ViewChanges:
 		m.mode = m.previousMode
 		m.statusMessage = "Closed changes view"
 		return m, nil
-	case ModeWorkflows:
+	case ViewWorkflows:
 		if m.workflowPreviewOpen {
 			m.workflowPreviewOpen = false
 			m.statusMessage = "Closed side pane"
@@ -1547,26 +1547,26 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 		m.mode = m.previousMode
 		m.statusMessage = "Closed workflows view"
 		return m, nil
-	case ModeWorkflowRun:
-		m.mode = ModeWorkflows
+	case ViewWorkflowRun:
+		m.mode = ViewWorkflows
 		m.statusMessage = "Returned to workflows"
 		return m, nil
-	case ModeHelp:
+	case ViewHelp:
 		m.mode = m.helpReturnMode
 		m.statusMessage = ""
 		return m, nil
-	case ModeTiming:
-		m.mode = ModeResponse
+	case ViewTiming:
+		m.mode = ViewResponse
 		m.statusMessage = ""
 		return m, nil
-	case ModeDependencyGraph:
+	case ViewDependencyGraph:
 		return m.closeDependencyGraph()
 	}
 
 	if m.addingWorkflowStep {
 		m.addingWorkflowStep = false
 		m.breadcrumb = []string{}
-		m.mode = ModeWorkflows
+		m.mode = ViewWorkflows
 		m.statusMessage = "Add step cancelled"
 		return m, nil
 	}
@@ -1582,36 +1582,36 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleUpKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeWorkflows {
+	if m.mode == ViewWorkflows {
 		return m.moveWorkflowCursor(-1), nil
 	}
-	if m.mode == ModeWorkflowRun {
+	if m.mode == ViewWorkflowRun {
 		m.workflowViewport.ScrollUp(1)
 		return m, nil
 	}
-	if m.mode == ModeSavedResponses {
+	if m.mode == ViewSavedResponses {
 		if m.savedResponseCursor > 0 {
 			m.savedResponseCursor--
 		}
 		return m, nil
 	}
-	if m.mode == ModeHistory {
+	if m.mode == ViewHistory {
 		if m.requestHistoryCursor > 0 {
 			m.requestHistoryCursor--
 		}
 		return m, nil
 	}
-	if m.mode == ModeListeners {
+	if m.mode == ViewListeners {
 		return m.moveListenerCursor(-1), nil
 	}
-	if m.mode == ModeDependencyGraph {
+	if m.mode == ViewDependencyGraph {
 		return m.moveDependencyGraphCursor(-1), nil
 	}
-	if m.mode == ModeInfo && m.previousMode == ModeEnvironments && m.environment != nil {
+	if m.mode == ViewInfo && m.previousMode == ViewEnvironments && m.environment != nil {
 		if m.envVarCursor > 0 {
 			m.envVarCursor--
 		}
-	} else if m.mode == ModeInfo || m.mode == ModeResponse || m.mode == ModeJSON {
+	} else if m.mode == ViewInfo || m.mode == ViewResponse || m.mode == ViewJSON {
 		if m.scrollOffset > 0 {
 			m.scrollOffset--
 		}
@@ -1624,36 +1624,36 @@ func handleUpKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleDownKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeWorkflows {
+	if m.mode == ViewWorkflows {
 		return m.moveWorkflowCursor(1), nil
 	}
-	if m.mode == ModeWorkflowRun {
+	if m.mode == ViewWorkflowRun {
 		m.workflowViewport.ScrollDown(1)
 		return m, nil
 	}
-	if m.mode == ModeSavedResponses {
+	if m.mode == ViewSavedResponses {
 		if m.savedResponseCursor < len(m.savedResponses)-1 {
 			m.savedResponseCursor++
 		}
 		return m, nil
 	}
-	if m.mode == ModeHistory {
+	if m.mode == ViewHistory {
 		if m.requestHistoryCursor < len(m.visibleHistoryEntries())-1 {
 			m.requestHistoryCursor++
 		}
 		return m, nil
 	}
-	if m.mode == ModeListeners {
+	if m.mode == ViewListeners {
 		return m.moveListenerCursor(1), nil
 	}
-	if m.mode == ModeDependencyGraph {
+	if m.mode == ViewDependencyGraph {
 		return m.moveDependencyGraphCursor(1), nil
 	}
-	if m.mode == ModeInfo && m.previousMode == ModeEnvironments && m.environment != nil {
+	if m.mode == ViewInfo && m.previousMode == ViewEnvironments && m.environment != nil {
 		if m.envVarCursor < len(m.environment.Values)-1 {
 			m.envVarCursor++
 		}
-	} else if m.mode == ModeInfo || m.mode == ModeResponse || m.mode == ModeJSON {
+	} else if m.mode == ViewInfo || m.mode == ViewResponse || m.mode == ViewJSON {
 		m.scrollOffset++
 	} else {
 		if m.cursor < len(m.items)-1 {
@@ -1664,7 +1664,7 @@ func handleDownKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleDuplicateKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeRequests && m.cursor < len(m.currentItems) {
+	if m.mode == ViewRequests && m.cursor < len(m.currentItems) {
 		item := m.currentItems[m.cursor]
 		if item.IsRequest() {
 			m = m.duplicateRequest(item, m.folderPathForCursor())
@@ -1678,7 +1678,7 @@ func handleDuplicateKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleFavoritesKey(m Model) (Model, tea.Cmd) {
-	if m.mode != ModeRequests {
+	if m.mode != ViewRequests {
 		return m, nil
 	}
 	if m.viewingFavorites {
@@ -1713,7 +1713,7 @@ func handleToggleSplitViewKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleDiscardSelectedKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeChanges && m.cursor < len(m.items) {
+	if m.mode == ViewChanges && m.cursor < len(m.items) {
 		itemID := m.items[m.cursor]
 		parts := strings.Split(itemID, "/")
 		if len(parts) > 0 {
@@ -1751,7 +1751,7 @@ func handleDiscardSelectedKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleDiscardAllKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeChanges {
+	if m.mode == ViewChanges {
 		collectionsToReload := make(map[string]bool)
 		for collectionName := range m.modifiedCollections {
 			collectionsToReload[collectionName] = true
@@ -1832,7 +1832,7 @@ func (m Model) loadWorkflows() (Model, tea.Cmd) {
 
 	m.workflowCursor = 0
 	m.previousMode = m.mode
-	m.mode = ModeWorkflows
+	m.mode = ViewWorkflows
 
 	if len(m.workflows) == 0 {
 		m.statusMessage = "No workflows found. Create one with :wf new <id>"
@@ -1963,7 +1963,7 @@ func handleToggleExpandAllKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleDeleteRequestKey(m Model) (Model, tea.Cmd) {
-	if m.mode != ModeRequests || m.cursor >= len(m.currentItems) {
+	if m.mode != ViewRequests || m.cursor >= len(m.currentItems) {
 		return m, nil
 	}
 	item := m.currentItems[m.cursor]
@@ -1978,7 +1978,7 @@ func handleDeleteRequestKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleSavedResponsesKey(m Model) (Model, tea.Cmd) {
-	if m.mode != ModeRequests || m.cursor >= len(m.currentItems) {
+	if m.mode != ViewRequests || m.cursor >= len(m.currentItems) {
 		return m, nil
 	}
 	item := m.currentItems[m.cursor]
@@ -1998,7 +1998,7 @@ func handleSavedResponsesKey(m Model) (Model, tea.Cmd) {
 	m.savedResponseViewport.Width = m.width - viewportPadding
 	m.savedResponseViewport.Height = m.mainWindowRows()
 	m.previousMode = m.mode
-	m.mode = ModeSavedResponses
+	m.mode = ViewSavedResponses
 	m.statusMessage = fmt.Sprintf("%d saved response(s)", len(responses))
 	return m, nil
 }
@@ -2026,7 +2026,7 @@ func handleVimEditWorkflowKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleVimEditKey(m Model) (Model, tea.Cmd) {
-	if m.mode != ModeRequests {
+	if m.mode != ViewRequests {
 		return m, nil
 	}
 	if m.cursor < len(m.currentItems) && m.currentItems[m.cursor].IsRequest() {
@@ -2040,7 +2040,7 @@ func handleVimEditCollectionKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleDeleteSavedResponseKey(m Model) (Model, tea.Cmd) {
-	if m.mode != ModeSavedResponses || m.savedResponseCursor >= len(m.savedResponses) {
+	if m.mode != ViewSavedResponses || m.savedResponseCursor >= len(m.savedResponses) {
 		return m, nil
 	}
 	saved := m.savedResponses[m.savedResponseCursor]
@@ -2062,7 +2062,7 @@ func (m Model) deleteSavedResponse() (Model, tea.Cmd) {
 }
 
 func handleEditRequestKey(m Model) (Model, tea.Cmd) {
-	if m.mode == ModeRequests && m.cursor < len(m.currentItems) {
+	if m.mode == ViewRequests && m.cursor < len(m.currentItems) {
 		item := m.currentItems[m.cursor]
 		if item.IsRequest() {
 			m = m.enterEditMode(item, m.folderPathForCursor())
@@ -2113,7 +2113,7 @@ func (m Model) openHelp(showAll bool) (Model, tea.Cmd) {
 	// Kept separate from previousMode so opening help from a view (e.g. Response)
 	// does not overwrite where that view itself returns to.
 	m.helpReturnMode = m.mode
-	m.mode = ModeHelp
+	m.mode = ViewHelp
 	m.configureViewport(&m.helpViewport, m.buildHelpContent())
 	if showAll {
 		m.statusMessage = "All shortcuts  (j/k scroll, q/esc close)"
@@ -2138,7 +2138,7 @@ func handleAddNewRequestKey(m Model) (Model, tea.Cmd) {
 func (m Model) enterRequestTypeSelectionMode() Model {
 	m.requestTypeSelectionMode = true
 	m.previousMode = m.mode
-	m.mode = ModeEdit
+	m.mode = ViewEdit
 	m.cursor = 0
 	m.items = []string{"HTTP", "gRPC", "Service Bus (ASB)", "AMQP", requestTypeBash}
 	m.statusMessage = "Select request type (j/k navigate, Enter select, Esc cancel)"
@@ -2154,9 +2154,9 @@ const goTopKey = "g"
 
 func handleGoTopKey(m Model) (Model, tea.Cmd) {
 	switch m.mode {
-	case ModeWorkflows:
+	case ViewWorkflows:
 		m.workflowCursor = 0
-	case ModeListeners:
+	case ViewListeners:
 		return m.followLatestListenedMessage(), nil
 	default:
 		m.cursor = 0
@@ -2166,9 +2166,9 @@ func handleGoTopKey(m Model) (Model, tea.Cmd) {
 
 func handleGoBottomKey(m Model) (Model, tea.Cmd) {
 	switch m.mode {
-	case ModeWorkflows:
+	case ViewWorkflows:
 		m.workflowCursor = max(len(m.workflowTreeRows())-1, 0)
-	case ModeListeners:
+	case ViewListeners:
 		return m.selectOldestListenedMessage(), nil
 	default:
 		if len(m.items) > 0 {
@@ -2180,13 +2180,13 @@ func handleGoBottomKey(m Model) (Model, tea.Cmd) {
 
 func handleRefreshKey(m Model) (Model, tea.Cmd) {
 	switch m.mode {
-	case ModeCollections:
+	case ViewCollections:
 		m = m.loadCollectionsList()
 		m.statusMessage = "Refreshed collections"
-	case ModeRequests:
+	case ViewRequests:
 		m = m.refreshCurrentView()
 		m.statusMessage = "Refreshed"
-	case ModeEnvironments:
+	case ViewEnvironments:
 		m = m.loadEnvironmentsList()
 		m.statusMessage = "Refreshed environments"
 	}
@@ -2203,8 +2203,8 @@ func handleAddWorkflowStepKey(m Model) (Model, tea.Cmd) {
 		return m, nil
 	}
 	m.addingWorkflowStep = true
-	m.previousMode = ModeWorkflows
-	m.mode = ModeRequests
+	m.previousMode = ViewWorkflows
+	m.mode = ViewRequests
 	m.breadcrumb = []string{}
 	m = m.loadRequestsList()
 	m.statusMessage = fmt.Sprintf("Select a request to add to %q  (esc to cancel)", m.activeWorkflow.ID)
@@ -2233,7 +2233,7 @@ func (m Model) confirmAddWorkflowStep(item postman.Item) (Model, tea.Cmd) {
 	}
 
 	m.breadcrumb = []string{}
-	m.mode = ModeWorkflows
+	m.mode = ViewWorkflows
 	return m, nil
 }
 

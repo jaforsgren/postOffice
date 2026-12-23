@@ -39,20 +39,20 @@ func layoutTestModels() map[string]Model {
 	base.width, base.height = layoutTestWidth, layoutTestHeight
 
 	listeners := base
-	listeners.mode = ModeListeners
+	listeners.mode = ViewListeners
 	listeners.listenedMessages = overflowingListenedMessages()
 
 	listenerMessage := base
-	listenerMessage.mode = ModeListenerMessage
+	listenerMessage.mode = ViewListenerMessage
 	listenerMessage.configureViewport(&listenerMessage.listenerMessageViewport, overflowingContent())
 
 	response := base
-	response.mode = ModeResponse
+	response.mode = ViewResponse
 	response.lastResponse = &internalhttp.Response{Status: "200 OK"}
 	response.configureViewport(&response.responseViewport, overflowingContent())
 
 	json := base
-	json.mode = ModeJSON
+	json.mode = ViewJSON
 	json.jsonContent = overflowingContent()
 	json.configureViewport(&json.jsonViewport, overflowingContent())
 

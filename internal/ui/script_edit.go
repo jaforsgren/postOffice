@@ -65,7 +65,7 @@ type VimScriptsEditCompleteMsg struct {
 }
 
 func handleEditScriptKey(m Model) (Model, tea.Cmd) {
-	if m.mode != ModeRequests || m.cursor >= len(m.currentItems) {
+	if m.mode != ViewRequests || m.cursor >= len(m.currentItems) {
 		m.statusMessage = "No request selected"
 		return m, nil
 	}

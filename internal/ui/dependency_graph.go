@@ -26,7 +26,7 @@ type dependencyGraphView struct {
 	target         postman.Item
 	viewFolderPath []string
 	cursor         int
-	returnMode     ViewMode
+	returnMode     ViewState
 }
 
 func handleDependencyGraphKey(m Model) (Model, tea.Cmd) {
@@ -52,7 +52,7 @@ func (m Model) openDependencyGraph(item postman.Item, viewFolderPath []string) (
 		viewFolderPath: slices.Clone(viewFolderPath),
 		returnMode:     m.mode,
 	}
-	m.mode = ModeDependencyGraph
+	m.mode = ViewDependencyGraph
 	m.dependencyGraph.cursor = m.dependencyGraphTargetCursor()
 	m.statusMessage = "Dependency graph of " + item.Name
 	return m, nil
