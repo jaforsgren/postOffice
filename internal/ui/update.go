@@ -219,14 +219,8 @@ func (m Model) handleKeyMsg(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if msg.String() == quitKey {
 		return handleQuitKey(m)
 	}
-	if m.pendingConfirmation != nil {
-		return m.handleConfirmationKeys(msg)
-	}
-	if m.commandMode {
-		return m.handleCommandMode(msg)
-	}
-	if m.searchMode {
-		return m.handleSearchMode(msg)
+	if m.isInInputMode() {
+		return m.handleInputModeKey(msg)
 	}
 	if m.pendingYank {
 		return m.handleYankKey(msg)
@@ -245,9 +239,6 @@ func (m Model) handleKeyMsg(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.handleRequestVariablesKeys(msg)
 	}
 	if m.mode == ViewEdit {
-		if m.editFieldMode {
-			return m.handleFieldEdit(msg)
-		}
 		return m.handleEditModeKeys(msg)
 	}
 
@@ -280,6 +271,24 @@ func (m Model) handleKeyMsg(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 
 	return m.handleNormalMode(msg)
+}
+
+// isInInputMode reports whether keys go to a prompt or text field instead of the key bindings.
+func (m Model) isInInputMode() bool {
+	return m.pendingConfirmation != nil || m.commandMode || m.searchMode || m.mode == ViewEdit && m.editFieldMode
+}
+
+func (m Model) handleInputModeKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch {
+	case m.pendingConfirmation != nil:
+		return m.handleConfirmationKeys(msg)
+	case m.commandMode:
+		return m.handleCommandMode(msg)
+	case m.searchMode:
+		return m.handleSearchMode(msg)
+	default:
+		return m.handleFieldEdit(msg)
+	}
 }
 
 // runKey sends a request, resends the one on screen or runs a workflow, in
@@ -398,12 +407,6 @@ func (m Model) handleNormalMode(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.handleFileBrowserKeys(msg)
 	}
 
-	if key == ":" {
-		m.commandMode = true
-		m.commandInput.SetValue("")
-		return m, m.commandInput.Focus()
-	}
-
 	m.statusIsError = false
 	newModel, cmd, handled := m.commandRegistry.HandleKey(m, key)
 	if handled {
@@ -411,6 +414,12 @@ func (m Model) handleNormalMode(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 
 	return m, nil
+}
+
+func handleCommandModeKey(m Model) (Model, tea.Cmd) {
+	m.commandMode = true
+	m.commandInput.SetValue("")
+	return m, m.commandInput.Focus()
 }
 
 func (m Model) executeCommand() (Model, tea.Cmd) {

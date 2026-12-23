@@ -1,6 +1,10 @@
 package ui
 
-import tea "github.com/charmbracelet/bubbletea"
+import (
+	"slices"
+
+	tea "github.com/charmbracelet/bubbletea"
+)
 
 // viewSwitchKeys open the main views directly, without command mode.
 const (
@@ -18,6 +22,9 @@ var viewSwitchModes = []ViewState{
 	ViewWorkflows, ViewWorkflowRun, ViewDependencyGraph,
 	ViewListeners, ViewListenerMessage,
 }
+
+// commandModeStates are the views ":" opens command mode from.
+var commandModeStates = append(slices.Clone(viewSwitchModes), ViewHelp, ViewTiming)
 
 // viewSwitchBindings bind each view key to the command opening that view.
 func viewSwitchBindings() []*KeyBinding {

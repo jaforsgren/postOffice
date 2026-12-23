@@ -32,10 +32,9 @@ var splitPaneNames = map[splitPane]string{splitPaneInfo: "info", splitPaneRespon
 
 // handleSplitFocusInKey moves focus right: from the list into the info pane,
 // then into the response pane.
+func (m Model) isSplitViewActive() bool { return m.splitViewActive }
+
 func handleSplitFocusInKey(m Model) (Model, tea.Cmd) {
-	if !m.splitViewActive {
-		return m, nil
-	}
 	switch m.splitFocus {
 	case splitPaneNone:
 		return m.focusSplitPane(splitPaneInfo), nil

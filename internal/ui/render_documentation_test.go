@@ -8,11 +8,6 @@ import (
 	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
-const (
-	testTerminalWidth  = 160
-	testTerminalHeight = 50
-)
-
 func TestFolderInfo_leadsWithDocumentationWrappedToWidth(t *testing.T) {
 	const width = 24
 	m := Model{currentInfoItem: &postman.Item{

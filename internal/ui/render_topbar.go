@@ -420,32 +420,7 @@ func (m Model) renderCommandBar() string {
 }
 
 func (m Model) renderStatusBar() string {
-	var help string
-
-	switch m.mode {
-	case ViewResponse:
-		help = runKey + ": resend | t: timing | ya/yb/yr/yy: copy | " + keyOpenReadOnly + ": open in editor | q: close | j/k: scroll"
-	case ViewTiming:
-		help = "t/q/esc: close timing"
-	case ViewInfo:
-		help = "ya/yb/yr/yy: copy | " + keyOpenReadOnly + ": open in editor | q: close | j/k: scroll"
-	case ViewJSON, ViewLog, ViewHistoryDiff:
-		help = "q: close | j/k: scroll"
-	case ViewListenerMessage:
-		help = nextListenedMessageKey + "/" + previousListenedMessageKey + ": next/previous | " + runKey + ": resend | " + saveListenedMessageKey + ": save as request | " + copyListenedMessageKey + ": copy body | " + keyOpenReadOnly + ": open | q: close | j/k: scroll"
-	case ViewListeners:
-		help = "enter: inspect | " + runKey + ": resend | /: search | " + listenerFilterKey + ": filter | " + pauseListenersKey + ": pause | " + clearListenedMessagesKey + ": clear | " + cancelRequestKey + ": stop all | esc: back | j/k: navigate"
-	case ViewSavedResponses:
-		help = "enter: view | d: delete | esc: back | j/k: navigate"
-	case ViewCollections, ViewEnvironments:
-		help = "q: quit | ↑↓/jk: navigate | space: toggle active | enter: select | backspace/h: back | /: search | :: command"
-	case ViewHistory:
-		help = historyHelp + " | esc: back | j/k: navigate"
-	case ViewDependencyGraph:
-		help = "enter/r/" + runWithPrerequisitesKey + ": run with prerequisites | l: jump to request | esc: back | j/k: navigate"
-	default:
-		help = "q: quit | ↑↓/jk: navigate | enter: select | backspace/h: back | /: search | :: command"
-	}
+	help := m.commandRegistry.NavigationHelp(m.mode)
 
 	if m.unseenListenedMessages > 0 {
 		help = watchingStyle.Render(fmt.Sprintf(newMessagesIndicator, m.unseenListenedMessages, listenersViewKey)) + " | " + help

@@ -37,9 +37,16 @@ type KeyBinding struct {
 	ShortHelp   string
 	Handler     KeyHandler
 	AvailableIn []ViewState
+	// Navigation bindings are listed in the status bar help line instead of the top bar shortcuts.
+	Navigation bool
 	// Repeatable bindings are what repeatLastActionKey repeats, like Vim's ".".
 	Repeatable bool
+	// Available, when set, must also hold for the binding to handle its keys; otherwise the key
+	// falls through to the next binding.
+	Available func(Model) bool
 }
+
+const helpSeparator = " | "
 
 type CommandRegistry struct {
 	commands    map[string]*Command
@@ -199,7 +206,7 @@ func (cr *CommandRegistry) registerCommands() {
 			Aliases:     []string{"h", "?"},
 			Description: "Show help",
 			ShortHelp:   ":h",
-			Handler:     nil,
+			Handler:     handleHelpCommand,
 			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewResponse, ViewInfo, ViewEnvironments, ViewVariables, ViewEdit},
 		},
 		{
@@ -280,17 +287,19 @@ func (cr *CommandRegistry) registerKeyBindings() {
 	cr.keyBindings = []*KeyBinding{
 		{
 			Keys:        []string{"q"},
-			Description: "Quit application",
+			Description: "quit",
 			ShortHelp:   "q",
 			Handler:     handleQuitKey,
 			AvailableIn: []ViewState{ViewCollections},
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{"q"},
-			Description: "Back (collections at the top)",
+			Description: "back",
 			ShortHelp:   "q",
 			Handler:     handleBackOutKey,
 			AvailableIn: []ViewState{ViewRequests, ViewEnvironments, ViewVariables},
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{"ctrl+v"},
@@ -301,24 +310,43 @@ func (cr *CommandRegistry) registerKeyBindings() {
 		},
 		{
 			Keys:        []string{"enter"},
-			Description: "Select",
+			Description: "select",
 			ShortHelp:   "enter",
 			Handler:     handleEnterKey,
 			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewResponse, ViewEnvironments, ViewChanges, ViewWorkflows, ViewSavedResponses},
+			Navigation:  true,
+		},
+		{
+			Keys:        []string{" "},
+			Description: "toggle active (merge several, enter shows them combined)",
+			ShortHelp:   "space",
+			Handler:     handleToggleActiveCollectionKey,
+			AvailableIn: []ViewState{ViewCollections},
+			Navigation:  true,
+		},
+		{
+			Keys:        []string{" "},
+			Description: "toggle active (merge several, enter shows them combined)",
+			ShortHelp:   "space",
+			Handler:     handleToggleActiveEnvironmentKey,
+			AvailableIn: []ViewState{ViewEnvironments},
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{"enter"},
-			Description: "Replay request",
+			Description: "replay",
 			ShortHelp:   "enter",
 			Handler:     Model.replayHistoryEntry,
 			AvailableIn: []ViewState{ViewHistory},
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{"enter"},
-			Description: "Inspect message",
+			Description: "inspect",
 			ShortHelp:   "enter",
 			Handler:     Model.showListenedMessage,
 			AvailableIn: []ViewState{ViewListeners},
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{toggleListenerKey},
@@ -371,17 +399,19 @@ func (cr *CommandRegistry) registerKeyBindings() {
 		},
 		{
 			Keys:        []string{nextListenedMessageKey},
-			Description: "Next message",
+			Description: "next message",
 			ShortHelp:   nextListenedMessageKey,
 			Handler:     handleNextListenedMessageKey,
 			AvailableIn: []ViewState{ViewListenerMessage},
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{previousListenedMessageKey},
-			Description: "Previous message",
+			Description: "previous message",
 			ShortHelp:   previousListenedMessageKey,
 			Handler:     handlePreviousListenedMessageKey,
 			AvailableIn: []ViewState{ViewListenerMessage},
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{listenersViewKey},
@@ -492,38 +522,43 @@ func (cr *CommandRegistry) registerKeyBindings() {
 		},
 		{
 			Keys:        []string{"/"},
-			Description: "Search",
+			Description: "search",
 			ShortHelp:   "/",
 			Handler:     handleSearchKey,
 			AvailableIn: searchableModes,
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{"esc", "left", "backspace", "h"},
-			Description: "Close/Back",
+			Description: "back",
 			ShortHelp:   "esc",
 			Handler:     handleBackKey,
 			AvailableIn: []ViewState{ViewResponse, ViewInfo, ViewJSON, ViewLog, ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewChanges, ViewWorkflows, ViewWorkflowRun, ViewSavedResponses, ViewHelp, ViewHistory, ViewHistoryDiff, ViewTiming, ViewDependencyGraph, ViewListeners, ViewListenerMessage},
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{"q"},
-			Description: "Close help",
+			Description: "close",
 			ShortHelp:   "q",
 			Handler:     handleBackKey,
 			AvailableIn: []ViewState{ViewHelp},
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{"up", "k"},
-			Description: "Navigate up",
+			Description: "navigate",
 			ShortHelp:   "j/k",
 			Handler:     handleUpKey,
 			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewInfo, ViewJSON, ViewLog, ViewResponse, ViewEnvironments, ViewVariables, ViewChanges, ViewWorkflows, ViewWorkflowRun, ViewSavedResponses, ViewHistory, ViewDependencyGraph, ViewListeners},
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{"down", "j"},
-			Description: "Scroll/Navigate",
+			Description: "navigate",
 			ShortHelp:   "j/k",
 			Handler:     handleDownKey,
 			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewInfo, ViewJSON, ViewLog, ViewResponse, ViewEnvironments, ViewVariables, ViewChanges, ViewWorkflows, ViewWorkflowRun, ViewSavedResponses, ViewHistory, ViewDependencyGraph, ViewListeners},
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{"a"},
@@ -645,10 +680,12 @@ func (cr *CommandRegistry) registerKeyBindings() {
 		},
 		{
 			Keys:        []string{splitFocusInKey},
-			Description: "Focus split pane (← back)",
+			Description: "focus pane (← back)",
 			ShortHelp:   "→",
 			Handler:     handleSplitFocusInKey,
 			AvailableIn: []ViewState{ViewRequests},
+			Navigation:  true,
+			Available:   Model.isSplitViewActive,
 		},
 		{
 			Keys:        []string{workflowPreviewKey},
@@ -663,6 +700,7 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			ShortHelp:   workflowPreviewDownKey,
 			Handler:     handleWorkflowPreviewScrollDownKey,
 			AvailableIn: []ViewState{ViewWorkflows},
+			Available:   Model.isWorkflowPreviewOpen,
 		},
 		{
 			Keys:        []string{workflowPreviewUpKey},
@@ -670,6 +708,7 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			ShortHelp:   workflowPreviewUpKey,
 			Handler:     handleWorkflowPreviewScrollUpKey,
 			AvailableIn: []ViewState{ViewWorkflows},
+			Available:   Model.isWorkflowPreviewOpen,
 		},
 		{
 			Keys:        []string{"d"},
@@ -687,31 +726,35 @@ func (cr *CommandRegistry) registerKeyBindings() {
 		},
 		{
 			Keys:        []string{"?"},
-			Description: "Show help",
+			Description: "help",
 			ShortHelp:   "?",
 			Handler:     handleHelpKey,
 			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewWorkflows, ViewResponse, ViewInfo, ViewChanges, ViewHistory, ViewDependencyGraph, ViewListeners},
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{"q"},
-			Description: "Close view",
+			Description: "close",
 			ShortHelp:   "q",
 			Handler:     handleBackKey,
 			AvailableIn: []ViewState{ViewResponse, ViewInfo, ViewJSON, ViewLog, ViewSavedResponses, ViewHistory, ViewHistoryDiff, ViewTiming, ViewDependencyGraph, ViewListeners, ViewListenerMessage},
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{goTopKey},
-			Description: "Go to top",
+			Description: "top/bottom",
 			ShortHelp:   "g/G",
 			Handler:     handleGoTopKey,
 			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewWorkflows, ViewListeners},
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{"G"},
-			Description: "Go to bottom",
+			Description: "top/bottom",
 			ShortHelp:   "g/G",
 			Handler:     handleGoBottomKey,
 			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewWorkflows, ViewListeners},
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{"r"},
@@ -751,17 +794,19 @@ func (cr *CommandRegistry) registerKeyBindings() {
 		},
 		{
 			Keys:        []string{nextFolderKey},
-			Description: "Jump to next folder",
+			Description: "next/previous folder",
 			ShortHelp:   "shift+↑/↓",
 			Handler:     handleNextFolderKey,
 			AvailableIn: []ViewState{ViewRequests},
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{previousFolderKey},
-			Description: "Jump to previous folder",
+			Description: "next/previous folder",
 			ShortHelp:   "shift+↑/↓",
 			Handler:     handlePreviousFolderKey,
 			AvailableIn: []ViewState{ViewRequests},
+			Navigation:  true,
 		},
 		{
 			Keys:        []string{repeatLastActionKey},
@@ -904,25 +949,19 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			AvailableIn: []ViewState{ViewCollections, ViewRequests, ViewResponse, ViewVariables, ViewWorkflows, ViewWorkflowRun},
 		},
 		{
+			Keys:        []string{":"},
+			Description: "command",
+			ShortHelp:   ":",
+			Handler:     handleCommandModeKey,
+			AvailableIn: commandModeStates,
+			Navigation:  true,
+		},
+		{
 			Keys:        []string{toggleTopBarKey},
 			Description: "Toggle top bar",
 			ShortHelp:   toggleTopBarKey,
 			Handler:     handleToggleTopBarKey,
 			AvailableIn: viewSwitchModes,
-		},
-		{
-			Keys:        []string{" "},
-			Description: "Toggle active (merge multiple, Enter to view combined)",
-			ShortHelp:   "space",
-			Handler:     handleToggleActiveCollectionKey,
-			AvailableIn: []ViewState{ViewCollections},
-		},
-		{
-			Keys:        []string{" "},
-			Description: "Toggle active (merge multiple, Enter to view combined)",
-			ShortHelp:   "space",
-			Handler:     handleToggleActiveEnvironmentKey,
-			AvailableIn: []ViewState{ViewEnvironments},
 		},
 	}
 	// The tree's h/left must win over the back binding they also have.
@@ -978,38 +1017,33 @@ func (cr *CommandRegistry) ExecuteCommand(m Model, cmdName string, args []string
 		return m, nil
 	}
 
-	if cmdName == "help" || cmdName == "h" || cmdName == "?" {
-		return m.openHelp(true)
-	}
-
-	cmd, exists := cr.commands[cmdName]
+	cmd, exists := cr.Resolve(cmdName)
 	if !exists {
 		m.statusMessage = fmt.Sprintf("Unknown command: %s (try :help)", cmdName)
-		return m, nil
-	}
-
-	if cmd.Handler == nil {
-		m.statusMessage = fmt.Sprintf("Command not implemented: %s", cmdName)
 		return m, nil
 	}
 
 	return cmd.Handler(m, args)
 }
 
+func (cr *CommandRegistry) Resolve(name string) (*Command, bool) {
+	command, ok := cr.commands[name]
+	return command, ok
+}
+
 func (cr *CommandRegistry) HandleKey(m Model, key string) (Model, tea.Cmd, bool) {
 	for _, kb := range cr.keyBindings {
-		if !isInModes(m.mode, kb.AvailableIn) {
+		if !isInModes(m.mode, kb.AvailableIn) || !slices.Contains(kb.Keys, key) {
 			continue
 		}
-		for _, k := range kb.Keys {
-			if k == key {
-				newModel, cmd := kb.Handler(m)
-				if kb.Repeatable {
-					newModel.lastRepeatableKey = key
-				}
-				return newModel, cmd, true
-			}
+		if kb.Available != nil && !kb.Available(m) {
+			continue
 		}
+		newModel, cmd := kb.Handler(m)
+		if kb.Repeatable {
+			newModel.lastRepeatableKey = key
+		}
+		return newModel, cmd, true
 	}
 	return m, nil, false
 }
@@ -1038,25 +1072,36 @@ func (cr *CommandRegistry) GenerateHelpText() string {
 	return "Commands: " + strings.Join(parts, " | ") + " | /search"
 }
 
-func (cr *CommandRegistry) GetContextualShortcuts(mode ViewState) []string {
+// GetContextualShortcuts lists the state's action bindings for the top bar.
+func (cr *CommandRegistry) GetContextualShortcuts(state ViewState) []string {
 	var shortcuts []string
-	seen := make(map[string]bool)
+	for _, kb := range cr.visibleBindings(state, false) {
+		shortcuts = append(shortcuts, fmt.Sprintf("<%s> %s", kb.ShortHelp, kb.Description))
+	}
+	return shortcuts
+}
 
+// NavigationHelp is the state's status bar help line: its navigation bindings.
+func (cr *CommandRegistry) NavigationHelp(state ViewState) string {
+	var hints []string
+	for _, kb := range cr.visibleBindings(state, true) {
+		hints = append(hints, kb.ShortHelp+": "+kb.Description)
+	}
+	return strings.Join(hints, helpSeparator)
+}
+
+// visibleBindings are the described navigation (or action) bindings of state, one per short help.
+func (cr *CommandRegistry) visibleBindings(state ViewState, navigation bool) []*KeyBinding {
+	var bindings []*KeyBinding
+	seen := make(map[string]bool)
 	for _, kb := range cr.keyBindings {
-		if !isInModes(mode, kb.AvailableIn) {
-			continue
-		}
-		if kb.Description == "" {
-			continue
-		}
-		if seen[kb.ShortHelp] {
+		if kb.Navigation != navigation || kb.Description == "" || !isInModes(state, kb.AvailableIn) || seen[kb.ShortHelp] {
 			continue
 		}
 		seen[kb.ShortHelp] = true
-		shortcuts = append(shortcuts, fmt.Sprintf("<%s> %s", kb.ShortHelp, kb.Description))
+		bindings = append(bindings, kb)
 	}
-
-	return shortcuts
+	return bindings
 }
 
 func (cr *CommandRegistry) GetAutocompleteSuggestion(input string, mode ViewState) string {
@@ -1693,17 +1738,15 @@ func handleToggleWorkflowPreviewKey(m Model) (Model, tea.Cmd) {
 	return m, nil
 }
 
+func (m Model) isWorkflowPreviewOpen() bool { return m.workflowPreviewOpen }
+
 func handleWorkflowPreviewScrollDownKey(m Model) (Model, tea.Cmd) {
-	if m.workflowPreviewOpen {
-		m.workflowPreviewScroll = min(m.workflowPreviewScroll+1, m.maxSidePanelScroll(m.buildWorkflowSidePaneLines))
-	}
+	m.workflowPreviewScroll = min(m.workflowPreviewScroll+1, m.maxSidePanelScroll(m.buildWorkflowSidePaneLines))
 	return m, nil
 }
 
 func handleWorkflowPreviewScrollUpKey(m Model) (Model, tea.Cmd) {
-	if m.workflowPreviewOpen {
-		m.workflowPreviewScroll = max(m.workflowPreviewScroll-1, 0)
-	}
+	m.workflowPreviewScroll = max(m.workflowPreviewScroll-1, 0)
 	return m, nil
 }
 
@@ -2147,6 +2190,10 @@ func (m Model) enterRequestTypeSelectionMode() Model {
 
 func handleHelpKey(m Model) (Model, tea.Cmd) {
 	return m.openHelp(false)
+}
+
+func handleHelpCommand(m Model, args []string) (Model, tea.Cmd) {
+	return m.openHelp(true)
 }
 
 // goTopKey selects the first row; in the listeners view, the newest message.
