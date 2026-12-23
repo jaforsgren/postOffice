@@ -50,10 +50,7 @@ func (m Model) renderHistoryView() string {
 		}
 	}
 
-	return mainWindowStyle.
-		Height(m.calculateLayout().contentHeight).
-		Width(m.width - 4).
-		Render(strings.Join(lines, "\n"))
+	return m.renderInMainWindow(strings.Join(lines, "\n"))
 }
 
 func formatHistoryEntry(entry history.Entry) string {
@@ -98,8 +95,5 @@ func formatByteSize(size int) string {
 }
 
 func (m Model) renderHistoryDiffView() string {
-	return mainWindowStyle.
-		Height(m.calculateLayout().contentHeight).
-		Width(m.width - 4).
-		Render(m.historyDiffViewport.View())
+	return m.renderInMainWindow(m.historyDiffViewport.View())
 }

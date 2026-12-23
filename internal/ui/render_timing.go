@@ -58,14 +58,13 @@ func (m Model) openTiming() (Model, tea.Cmd) {
 }
 
 func (m Model) renderTimingPopup() string {
-	metrics := m.calculateLayout()
 	popup := lipgloss.NewStyle().
 		BorderStyle(lipgloss.RoundedBorder()).
 		BorderForeground(lipgloss.Color("5")).
 		Padding(1, 2).
 		Render(strings.Join(buildTimingLines(m.lastResponse, timingBarWidthFor(m.width)), "\n"))
 
-	return lipgloss.Place(m.width, metrics.contentHeight, lipgloss.Center, lipgloss.Center, popup)
+	return lipgloss.Place(m.width, m.contentHeight(), lipgloss.Center, lipgloss.Center, popup)
 }
 
 // timingBarWidthFor shrinks the waterfall to fit narrow terminals while keeping it readable.

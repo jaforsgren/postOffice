@@ -50,6 +50,8 @@ type Session struct {
 	Mode         int      `json:"mode"`
 	Breadcrumb   []string `json:"breadcrumb"`
 	Cursor       int      `json:"cursor"`
+	// TopBarHidden keeps the top bar hidden (toggled with T) across sessions.
+	TopBarHidden bool `json:"top_bar_hidden,omitempty"`
 	// Watches are the PEEK requests the TUI was watching, resumed on startup.
 	Watches []WatchedRequest `json:"watches,omitempty"`
 	// CLI is the headless commands' own selection, kept apart from the TUI's

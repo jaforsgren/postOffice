@@ -249,8 +249,5 @@ func (m Model) renderFileBrowser() string {
 	}
 
 	content := strings.Join(lines, "\n")
-	return mainWindowStyle.
-		Height(m.calculateLayout().contentHeight).
-		Width(m.width - 4).
-		Render(content)
+	return m.renderInMainWindow(content)
 }

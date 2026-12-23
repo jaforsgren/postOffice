@@ -1,29 +1,23 @@
 package ui
 
+// The screen is a top bar (topBarHeight, none while hidden), the content, a command bar and a
+// two-row status bar (message and navigation help), each with a fixed height.
 const (
-	statusHeight     = 2
 	commandBarHeight = 1
+	statusBarHeight  = 2
+	// minContentHeight keeps a bordered window drawable on a tiny terminal.
+	minContentHeight = paneBorderSize + minPaneSize
 )
 
-type layoutMetrics struct {
-	topBarHeight  int
-	statusHeight  int
-	totalOverhead int
-	contentHeight int
+// contentHeight is the rows between the top bar and the command bar.
+func (m Model) contentHeight() int {
+	return max(m.height-m.renderedTopBarHeight()-commandBarHeight-statusBarHeight, minContentHeight)
 }
 
-func (m Model) calculateLayout() layoutMetrics {
-	// Content views are bordered, and lipgloss Height excludes the border.
-	topBarRows := m.renderedTopBarHeight()
-	totalOverhead := topBarRows + statusHeight + commandBarHeight + paneBorderSize
-	contentHeight := m.height - totalOverhead
-
-	return layoutMetrics{
-		topBarHeight:  topBarRows,
-		statusHeight:  statusHeight,
-		totalOverhead: totalOverhead,
-		contentHeight: contentHeight,
-	}
+// paneHeight is the lipgloss Height of a bordered content window: lipgloss Height excludes the
+// border.
+func (m Model) paneHeight() int {
+	return m.contentHeight() - paneBorderSize
 }
 
 const (
@@ -49,19 +43,17 @@ type requestSplitLayout struct {
 // calculateRequestSplitLayout divides the single-pane main window so that the
 // bordered panes together occupy exactly the same outer size.
 func (m Model) calculateRequestSplitLayout() requestSplitLayout {
-	metrics := m.calculateLayout()
-
 	outerWidth := m.width - windowWidthInset + paneBorderSize
 	listOuterWidth := outerWidth * splitListWidthPercent / percentScale
 	rightOuterWidth := outerWidth - listOuterWidth
 
-	outerHeight := metrics.contentHeight + paneBorderSize
+	outerHeight := m.contentHeight()
 	infoOuterHeight := outerHeight / 2
 	responseOuterHeight := outerHeight - infoOuterHeight
 
 	return requestSplitLayout{
 		listWidth:      max(listOuterWidth-paneBorderSize, minPaneSize),
-		listHeight:     max(metrics.contentHeight, minPaneSize),
+		listHeight:     max(m.paneHeight(), minPaneSize),
 		rightWidth:     max(rightOuterWidth-paneBorderSize, minPaneSize),
 		infoHeight:     max(infoOuterHeight-paneBorderSize, minPaneSize),
 		responseHeight: max(responseOuterHeight-paneBorderSize, minPaneSize),
@@ -79,5 +71,5 @@ func paneInnerHeight(height int) int {
 // mainWindowRows is how many content rows fit inside the bordered, padded
 // main window.
 func (m Model) mainWindowRows() int {
-	return max(m.calculateLayout().contentHeight-2*paneVerticalPadding, minPaneSize)
+	return max(m.paneHeight()-2*paneVerticalPadding, minPaneSize)
 }

@@ -60,10 +60,7 @@ func (m Model) renderDependencyGraphView() string {
 		lines = append(lines, marker+rows[i].text)
 	}
 
-	return mainWindowStyle.
-		Height(m.calculateLayout().contentHeight).
-		Width(m.width - 4).
-		Render(strings.Join(lines, "\n"))
+	return m.renderInMainWindow(strings.Join(lines, "\n"))
 }
 
 // dependencyGraphRows lays out the graph of the target request: validation

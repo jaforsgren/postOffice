@@ -80,10 +80,7 @@ func (m Model) renderListenersView() string {
 	for i := range lines {
 		lines[i] = ansi.Truncate(lines[i], contentWidth, "…")
 	}
-	return mainWindowStyle.
-		Height(m.calculateLayout().contentHeight).
-		Width(m.width - 4).
-		Render(strings.Join(lines, "\n"))
+	return m.renderInMainWindow(strings.Join(lines, "\n"))
 }
 
 // listenerLine is a running listener: its target and request, and its count
@@ -181,10 +178,7 @@ func listenedMessageLines(listened listenedMessage) []string {
 }
 
 func (m Model) renderListenerMessageView() string {
-	return mainWindowStyle.
-		Height(m.calculateLayout().contentHeight).
-		Width(m.width - 4).
-		Render(m.listenerMessageViewport.View())
+	return m.renderInMainWindow(m.listenerMessageViewport.View())
 }
 
 // listenedMessagesJSON is messages as an indented JSON array.

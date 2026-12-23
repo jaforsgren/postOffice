@@ -409,7 +409,7 @@ func (m Model) renderStatusBar() string {
 		help = watchingStyle.Render(fmt.Sprintf(newMessagesIndicator, m.unseenListenedMessages, listenersViewKey)) + " | " + help
 	}
 
-	// Wrapping would make the status bar taller than statusHeight.
+	// Wrapping would make the status bar taller than statusBarHeight.
 	help = ansi.Truncate(help, max(m.width-statusBarPaddingCols, 0), "…")
 
 	if m.statusMessage == "" {

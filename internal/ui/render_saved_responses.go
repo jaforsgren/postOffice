@@ -43,8 +43,5 @@ func (m Model) renderSavedResponsesView() string {
 	content := header + strings.Join(lines, "\n")
 	m.savedResponseViewport.SetContent(content)
 
-	return mainWindowStyle.
-		Height(m.calculateLayout().contentHeight).
-		Width(m.width - 4).
-		Render(m.savedResponseViewport.View())
+	return m.renderInMainWindow(m.savedResponseViewport.View())
 }

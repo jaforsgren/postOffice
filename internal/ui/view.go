@@ -33,16 +33,13 @@ func (m Model) renderContent() []string {
 		return []string{m.renderJSONView()}
 
 	case ViewEdit:
-		metrics := m.calculateLayout()
-		return []string{m.renderEditPopup(metrics.contentHeight)}
+		return []string{m.renderEditPopup(m.paneHeight())}
 
 	case ViewGRPCReflect:
-		metrics := m.calculateLayout()
-		return []string{m.renderGRPCReflect(metrics.contentHeight)}
+		return []string{m.renderGRPCReflect(m.paneHeight())}
 
 	case ViewRequestVariables:
-		metrics := m.calculateLayout()
-		return []string{m.renderRequestVariables(metrics.contentHeight)}
+		return []string{m.renderRequestVariables(m.paneHeight())}
 
 	case ViewVariables:
 		return []string{m.renderVariablesView()}

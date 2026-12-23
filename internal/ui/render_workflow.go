@@ -14,7 +14,7 @@ func (m Model) renderWorkflowsList() string {
 	if m.workflowPreviewOpen {
 		return m.renderWorkflowsListWithPreview()
 	}
-	h := m.calculateLayout().contentHeight
+	h := m.paneHeight()
 	width := m.width - windowWidthInset
 	lines := m.buildWorkflowTreeLines(paneInnerWidth(width), paneInnerHeight(h))
 	return renderSplitPane(strings.Join(lines, "\n"), width, h, mainWindowBorderColor)
@@ -33,7 +33,7 @@ func (m Model) workflowRunIndicator(wf *workflow.Workflow) string {
 }
 
 func (m Model) renderWorkflowRunView() string {
-	return m.workflowViewport.View()
+	return m.renderInMainWindow(m.workflowViewport.View())
 }
 
 // refreshWorkflowRunViewport re-renders the run view, following the newest

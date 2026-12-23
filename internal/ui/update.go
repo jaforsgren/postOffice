@@ -533,7 +533,7 @@ func (m Model) viewportWidth() int {
 // resizeViewports fits the main-window viewports to the layout, which
 // changes with the terminal size and when the top bar is toggled.
 func (m Model) resizeViewports() Model {
-	for _, vp := range []*viewport.Model{&m.responseViewport, &m.infoViewport, &m.jsonViewport, &m.savedResponseViewport, &m.helpViewport, &m.historyDiffViewport, &m.listenerMessageViewport} {
+	for _, vp := range []*viewport.Model{&m.responseViewport, &m.infoViewport, &m.jsonViewport, &m.savedResponseViewport, &m.helpViewport, &m.historyDiffViewport, &m.listenerMessageViewport, &m.workflowViewport} {
 		vp.Height = m.mainWindowRows()
 	}
 	m.logsViewport.Height = m.mainWindowRows() - logsHeaderLines
@@ -2332,6 +2332,7 @@ func (m Model) saveSession() {
 		Mode:            int(m.mode),
 		Breadcrumb:      m.breadcrumb,
 		Cursor:          m.cursor,
+		TopBarHidden:    m.topBarHidden,
 		Watches:         m.watchedRequests(),
 	}
 
@@ -2382,6 +2383,7 @@ func (m Model) restoreSessionView(session *postman.Session) Model {
 		m.mergedEnvironmentActive = true
 	}
 
+	m.topBarHidden = session.TopBarHidden
 	m.mode = restorableSessionMode(ViewState(session.Mode), m.collection != nil)
 	m.breadcrumb = session.Breadcrumb
 	m.cursor = session.Cursor

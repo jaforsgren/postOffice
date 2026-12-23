@@ -45,7 +45,7 @@ func (m Model) renderLogsView() string {
 	return lipgloss.NewStyle().
 		BorderStyle(lipgloss.RoundedBorder()).
 		BorderForeground(lipgloss.Color("33")).
-		Height(m.calculateLayout().contentHeight).
+		Height(m.paneHeight()).
 		Width(m.width-4).
 		Padding(1, 2).
 		Render(fullContent)

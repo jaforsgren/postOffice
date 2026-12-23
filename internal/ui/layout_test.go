@@ -87,3 +87,42 @@ func TestLayout_WindowResizeFitsViewports(t *testing.T) {
 		t.Errorf("view is %d lines after resize, want %d", got, m.height)
 	}
 }
+
+// enterLayoutState opens state the way the app does, with the data its view needs.
+func enterLayoutState(m Model, state ViewState) Model {
+	m.lastResponse = &internalhttp.Response{Status: "200 OK"}
+	m.mode = state
+	switch state {
+	case ViewHelp:
+		m.mode = ViewCollections
+		m, _ = m.openHelp(false)
+	case ViewWorkflowRun:
+		m = m.refreshWorkflowRunViewport()
+	}
+	return m
+}
+
+// lastViewState is the last ViewState constant; extend it when a view is added.
+const lastViewState = ViewListenerMessage
+
+func TestViewFillsTerminalInEveryState(t *testing.T) {
+	for state := ViewCollections; state <= lastViewState; state++ {
+		for _, topBarHidden := range []bool{false, true} {
+			m := createTestModel()
+			m.width, m.height = layoutTestWidth, layoutTestHeight
+			m.topBarHidden = topBarHidden
+			m = enterLayoutState(m, state)
+
+			lines := strings.Split(m.View(), "\n")
+			if len(lines) != m.height {
+				t.Errorf("state %d (top bar hidden %v): %d rows, want %d", state, topBarHidden, len(lines), m.height)
+			}
+			for i, line := range lines {
+				if width := lipgloss.Width(line); width > m.width {
+					t.Errorf("state %d (top bar hidden %v): row %d is %d wide, want at most %d", state, topBarHidden, i, width, m.width)
+					break
+				}
+			}
+		}
+	}
+}

@@ -64,7 +64,7 @@ func TestWorkflowsList_ScrollsToKeepCursorVisible(t *testing.T) {
 		m.workflows = append(m.workflows, workflowWithSteps(fmt.Sprintf("wf-%03d", i), 1))
 	}
 	m.workflowCursor = manyWorkflows - 1
-	height := m.calculateLayout().contentHeight
+	height := m.paneHeight()
 
 	lines := m.buildWorkflowTreeLines(m.width, height)
 

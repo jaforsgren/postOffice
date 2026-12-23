@@ -53,7 +53,7 @@ func TestToggleSplitView_TabIgnoredInCollectionsMode(t *testing.T) {
 func TestCalculateRequestSplitLayout_PanesFillMainWindow(t *testing.T) {
 	m := createSplitTestModel()
 	layout := m.calculateRequestSplitLayout()
-	contentHeight := m.calculateLayout().contentHeight
+	contentHeight := m.paneHeight()
 
 	totalWidth := layout.listWidth + layout.rightWidth + 2*paneBorderSize
 	if want := m.width - windowWidthInset + paneBorderSize; totalWidth != want {
@@ -78,7 +78,7 @@ func TestRenderRequestSplitView_FitsMainWindow(t *testing.T) {
 	if got, want := lipgloss.Width(rendered), m.width-windowWidthInset+paneBorderSize; got != want {
 		t.Errorf("split view width %d, want %d", got, want)
 	}
-	if got, want := lipgloss.Height(rendered), m.calculateLayout().contentHeight+paneBorderSize; got != want {
+	if got, want := lipgloss.Height(rendered), m.paneHeight()+paneBorderSize; got != want {
 		t.Errorf("split view height %d, want %d", got, want)
 	}
 

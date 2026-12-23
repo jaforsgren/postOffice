@@ -21,17 +21,10 @@ func responseBorderColor(response *http.Response) lipgloss.Color {
 
 func (m Model) renderResponseView() string {
 	if m.lastResponse == nil && m.responsePanelItem == nil {
-		metrics := m.calculateLayout()
-		return mainWindowStyle.
-			Height(metrics.contentHeight).
-			Width(m.width - 4).
-			Render("No response available. Execute a request with ctrl+e first.")
+		return m.renderInMainWindow("No response available. Execute a request with ctrl+e first.")
 	}
 
-	return mainWindowStyle.
-		Height(m.calculateLayout().contentHeight).
-		Width(m.width - 4).
-		Render(m.responseViewport.View())
+	return m.renderInMainWindow(m.responseViewport.View())
 }
 
 // buildResponseLines is the exchange with what came back first: the

@@ -7,19 +7,15 @@ import (
 )
 
 func (m Model) renderVariablesView() string {
-	metrics := m.calculateLayout()
 
 	if len(m.variables) == 0 {
-		return m.renderEmptyVariables(metrics.contentHeight)
+		return m.renderEmptyVariables(m.paneHeight())
 	}
 
 	lines := m.buildVariablesLines()
 	content := strings.Join(lines, "\n")
 
-	return mainWindowStyle.
-		Height(metrics.contentHeight).
-		Width(m.width - 4).
-		Render(content)
+	return m.renderInMainWindow(content)
 }
 
 func (m Model) renderEmptyVariables(availableHeight int) string {

@@ -18,17 +18,10 @@ const noItemSelectedMessage = "No item selected"
 
 func (m Model) renderInfoView() string {
 	if m.currentInfoItem == nil && m.environment == nil {
-		metrics := m.calculateLayout()
-		return mainWindowStyle.
-			Height(metrics.contentHeight).
-			Width(m.width - 4).
-			Render(noItemSelectedMessage)
+		return m.renderInMainWindow(noItemSelectedMessage)
 	}
 
-	return mainWindowStyle.
-		Height(m.calculateLayout().contentHeight).
-		Width(m.width - 4).
-		Render(m.infoViewport.View())
+	return m.renderInMainWindow(m.infoViewport.View())
 }
 
 func (m Model) buildEnvironmentInfoLines() []string {
@@ -561,15 +554,8 @@ func (m Model) buildDocumentationSection(width int) []string {
 
 func (m Model) renderJSONView() string {
 	if m.jsonContent == "" {
-		metrics := m.calculateLayout()
-		return mainWindowStyle.
-			Height(metrics.contentHeight).
-			Width(m.width - 4).
-			Render("No JSON content available")
+		return m.renderInMainWindow("No JSON content available")
 	}
 
-	return mainWindowStyle.
-		Height(m.calculateLayout().contentHeight).
-		Width(m.width - 4).
-		Render(m.jsonViewport.View())
+	return m.renderInMainWindow(m.jsonViewport.View())
 }

@@ -15,8 +15,15 @@ const (
 )
 
 func (m Model) renderMainWindow() string {
-	metrics := m.calculateLayout()
-	return m.renderItemsList(metrics.contentHeight)
+	return m.renderItemsList(m.paneHeight())
+}
+
+// renderInMainWindow frames content in the bordered main window that fills the content area.
+func (m Model) renderInMainWindow(content string) string {
+	return mainWindowStyle.
+		Height(m.paneHeight()).
+		Width(m.width - windowWidthInset).
+		Render(content)
 }
 
 func (m Model) renderItemsList(availableHeight int) string {

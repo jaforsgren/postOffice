@@ -37,7 +37,7 @@ var (
 )
 
 func (m Model) renderHelpView() string {
-	return m.helpViewport.View()
+	return m.renderInMainWindow(m.helpViewport.View())
 }
 
 func (m Model) buildHelpContent() string {
