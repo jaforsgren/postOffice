@@ -101,39 +101,38 @@ type Model struct {
 	// runEngine sends workflow and folder run steps. Its bash scripts get no
 	// terminal: taking it over would hide the run's progress and swallow its
 	// keys (ctrl+x, X) for every step, so their prompts read EOF instead.
-	runEngine           *engine.Engine
-	terminal            *shellTerminal
-	commandRegistry     *CommandRegistry
-	mode                ViewState
-	commandMode         bool
-	commandInput        textinput.Model
-	commandHistory      []string
-	historyIndex        int
-	commandSuggestion   string
-	cursor              int
-	items               []string
-	currentItems        []postman.Item
-	currentItemPaths    [][]string
-	expandedFolders     map[string]bool
-	collection          *postman.Collection
-	breadcrumb          []string
-	width               int
-	height              int
-	statusMessage       string
-	statusIsError       bool
-	lastResponse        *http.Response
-	lastTestResult      *script.TestResult
-	currentInfoItem     *postman.Item
-	jsonContent         string
-	scrollOffset        int
-	searchMode          bool
-	searchInput         textinput.Model
-	searchActive        bool
-	filteredItems       []string
-	filteredIndices     []int
-	allItems            []string
-	allCurrentItems     []postman.Item
-	allCurrentItemPaths [][]string
+	runEngine         *engine.Engine
+	terminal          *shellTerminal
+	commandRegistry   *CommandRegistry
+	mode              ViewState
+	commandMode       bool
+	commandInput      textinput.Model
+	commandHistory    []string
+	historyIndex      int
+	commandSuggestion string
+	cursor            int
+	items             []string
+	currentItems      []postman.Item
+	currentItemPaths  [][]string
+	expandedFolders   map[string]bool
+	collection        *postman.Collection
+	breadcrumb        []string
+	width             int
+	height            int
+	statusMessage     string
+	statusIsError     bool
+	lastResponse      *http.Response
+	lastTestResult    *script.TestResult
+	currentInfoItem   *postman.Item
+	jsonContent       string
+	scrollOffset      int
+	searchMode        bool
+	searchInput       textinput.Model
+	searchActive      bool
+	filteredItems     []string
+	filteredIndices   []int
+	allItems          []string
+	allCurrentItems   []postman.Item
 	// allVariables holds the Variables list while a search filters it.
 	allVariables []postman.VariableSource
 	// workflowTreeQuery is the workflows tree search, lower case (see searchWorkflowTree).
@@ -151,8 +150,6 @@ type Model struct {
 	editType             EditType
 	editRequest          *postman.Request
 	editRequestSnapshot  *postman.Request
-	editVariable         *postman.Variable
-	editEnvVariable      *postman.EnvVariable
 	editItemName         string
 	editOriginalName     string
 	editFieldCursor      int
@@ -164,7 +161,6 @@ type Model struct {
 	modifiedEnvironments map[string]bool
 	modifiedRequests     map[string]*postman.Request
 	editItemPath         []string
-	editEnvironmentName  string
 
 	pathParams        map[string]string
 	requestPathParams map[string]map[string]string

@@ -16,20 +16,6 @@ const (
 
 const noItemSelectedMessage = "No item selected"
 
-func (m Model) renderInfoPopup(availableHeight int) string {
-	if m.currentInfoItem == nil && m.environment == nil {
-		return m.renderEmptyPopup(noItemSelectedMessage, availableHeight)
-	}
-
-	return lipgloss.NewStyle().
-		BorderStyle(lipgloss.RoundedBorder()).
-		BorderForeground(popupBorderColor).
-		Height(availableHeight).
-		Width(m.width-4).
-		Padding(1, 2).
-		Render(m.infoViewport.View())
-}
-
 func (m Model) renderInfoView() string {
 	if m.currentInfoItem == nil && m.environment == nil {
 		metrics := m.calculateLayout()
@@ -571,20 +557,6 @@ func (m Model) buildDocumentationSection(width int) []string {
 		lines = append(lines, infoIndent+line)
 	}
 	return lines
-}
-
-func (m Model) renderJSONPopup(availableHeight int) string {
-	if m.jsonContent == "" {
-		return m.renderEmptyPopup("No JSON available", availableHeight)
-	}
-
-	return lipgloss.NewStyle().
-		BorderStyle(lipgloss.RoundedBorder()).
-		BorderForeground(popupBorderColor).
-		Height(availableHeight).
-		Width(m.width-4).
-		Padding(1, 2).
-		Render(m.jsonViewport.View())
 }
 
 func (m Model) renderJSONView() string {

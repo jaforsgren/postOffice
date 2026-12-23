@@ -321,18 +321,6 @@ func (m Model) getModeString() string {
 	}
 }
 
-func (m Model) getPathString() string {
-	path := "/"
-	if len(m.breadcrumb) > 0 {
-		path = "/" + strings.Join(m.breadcrumb, "/")
-	}
-	if m.searchActive && m.searchInput.Value() != "" {
-		searchStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("11"))
-		path += searchStyle.Render(fmt.Sprintf(" [search: %s]", m.searchInput.Value()))
-	}
-	return path
-}
-
 // buildShortcutsDisplay flows the view's shortcuts into as many columns of
 // topBarSectionRows as fit in width, dropping the ones that don't fit.
 func (m Model) buildShortcutsDisplay(width int) []string {
@@ -392,11 +380,6 @@ func (m Model) countRequestsRecursive(items []postman.Item) int {
 		}
 	}
 	return count
-}
-
-func (m Model) getContextualShortcuts() string {
-	shortcuts := m.contextualShortcuts()
-	return strings.Join(shortcuts, "  ")
 }
 
 func (m Model) renderCommandBar() string {

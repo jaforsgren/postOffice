@@ -12,20 +12,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
-func (m Model) renderResponsePopup(availableHeight int) string {
-	if m.lastResponse == nil {
-		return m.renderEmptyPopup("No response available", availableHeight)
-	}
-
-	return lipgloss.NewStyle().
-		BorderStyle(lipgloss.RoundedBorder()).
-		BorderForeground(responseBorderColor(m.lastResponse)).
-		Height(availableHeight).
-		Width(m.width-4).
-		Padding(1, 2).
-		Render(m.responseViewport.View())
-}
-
 func responseBorderColor(response *http.Response) lipgloss.Color {
 	if response != nil && (response.StatusCode < 200 || response.StatusCode >= 300) {
 		return errorBorderColor
@@ -125,58 +111,6 @@ func (m Model) buildResponseSection() []string {
 	return lines
 }
 
-func (m Model) renderResponse(availableHeight int) string {
-	if m.lastResponse == nil {
-		return mainWindowStyle.
-			Height(availableHeight).
-			Width(m.width - 4).
-			Render("No response available")
-	}
-
-	var lines []string
-
-	if m.lastResponse.Error != nil {
-		lines = append(lines, requestStyle.Render("Error:"))
-		lines = append(lines, m.lastResponse.Error.Error())
-		lines = append(lines, "")
-	} else {
-		statusStyle := requestStyle
-		if m.lastResponse.StatusCode < 200 || m.lastResponse.StatusCode >= 300 {
-			statusStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("1"))
-		}
-		lines = append(lines, statusStyle.Render(fmt.Sprintf("Status: %s", m.lastResponse.Status)))
-		lines = append(lines, folderStyle.Render(fmt.Sprintf("Duration: %v", m.lastResponse.Duration)))
-		lines = append(lines, "")
-
-		if len(m.lastResponse.Headers) > 0 {
-			lines = append(lines, requestStyle.Render("Headers:"))
-			for key, values := range m.lastResponse.Headers {
-				for _, value := range values {
-					lines = append(lines, fmt.Sprintf("  %s: %s", key, value))
-				}
-			}
-			lines = append(lines, "")
-		}
-
-		if m.lastResponse.Body != "" {
-			lines = append(lines, requestStyle.Render("Body:"))
-			bodyLines := strings.Split(m.lastResponse.Body, "\n")
-			maxBodyLines := availableHeight - len(lines) - 3
-			if len(bodyLines) > maxBodyLines {
-				bodyLines = bodyLines[:maxBodyLines]
-				bodyLines = append(bodyLines, "... (truncated)")
-			}
-			lines = append(lines, bodyLines...)
-		}
-	}
-
-	content := strings.Join(lines, "\n")
-	return mainWindowStyle.
-		Height(availableHeight).
-		Width(m.width - 4).
-		Render(content)
-}
-
 func (m Model) buildTestResultsSection() []string {
 	var lines []string
 
@@ -250,12 +184,3 @@ func prettyBodyLines(body string) []string {
 	return strings.Split(body, "\n")
 }
 
-func (m Model) renderEmptyPopup(message string, availableHeight int) string {
-	return lipgloss.NewStyle().
-		BorderStyle(lipgloss.RoundedBorder()).
-		BorderForeground(popupBorderColor).
-		Height(availableHeight).
-		Width(m.width-4).
-		Padding(1, 2).
-		Render(message)
-}

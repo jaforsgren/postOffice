@@ -10,8 +10,6 @@ type layoutMetrics struct {
 	statusHeight  int
 	totalOverhead int
 	contentHeight int
-	mainHeight    int
-	popupHeight   int
 }
 
 func (m Model) calculateLayout() layoutMetrics {
@@ -26,14 +24,6 @@ func (m Model) calculateLayout() layoutMetrics {
 		totalOverhead: totalOverhead,
 		contentHeight: contentHeight,
 	}
-}
-
-func (m Model) calculateSplitLayout() layoutMetrics {
-	metrics := m.calculateLayout()
-	metrics.mainHeight = metrics.contentHeight / 2
-	metrics.popupHeight = metrics.contentHeight - metrics.mainHeight
-
-	return metrics
 }
 
 const (

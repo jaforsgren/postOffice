@@ -17,7 +17,6 @@ var (
 	treeCollapseKeyMsg = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(workflowTreeCollapseKey)}
 	treeJumpKeyMsg     = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(jumpToStepRequestKey)}
 	stepFilterKeyMsg   = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(stepFilterKey)}
-	treeEnterKeyMsg    = tea.KeyMsg{Type: tea.KeyEnter}
 )
 
 // workflowTreeTestModel lists the generated "policies/TEST" workflow (setup,
