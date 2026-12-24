@@ -183,7 +183,7 @@ func TestReplay_ResendsResolvedRequestAndShowsResponse(t *testing.T) {
 	_ = m.requestHistory.Add(historyEntryFor(server.URL))
 	m, _ = m.openRequestHistory()
 
-	m, cmd := pressKey(m, tea.KeyMsg{Type: tea.KeyEnter})
+	m, cmd := pressKey(m, tea.KeyMsg{Type: tea.KeyCtrlE})
 	if cmd == nil {
 		t.Fatal("replay returned no command")
 	}
@@ -208,8 +208,8 @@ func TestReplay_ResendsResolvedRequestAndShowsResponse(t *testing.T) {
 	if m.requestHistory.Len() != 2 {
 		t.Errorf("history length = %d, want 2", m.requestHistory.Len())
 	}
-	if replayed := m.requestHistory.Entries()[0]; replayed.EnvironmentName != "Test Environment" {
-		t.Errorf("replayed environment = %q, want original", replayed.EnvironmentName)
+	if replayed := m.requestHistory.Entries()[0]; replayed.EnvironmentName != "Test Environment" || !replayed.Replayed {
+		t.Errorf("replayed entry = %+v, want the original environment and marked replayed", replayed)
 	}
 
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyEsc})
@@ -365,6 +365,7 @@ func TestHistoryEntryResponse_RestoresError(t *testing.T) {
 
 func TestRenderHistoryView(t *testing.T) {
 	m := sizedTestModel()
+	m.width = wideTerminalWidth
 	m, _ = m.openRequestHistory()
 	if view := m.renderHistoryView(); !strings.Contains(view, "No requests executed yet") {
 		t.Errorf("empty view = %q", view)

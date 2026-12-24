@@ -7,6 +7,7 @@ import (
 	"github.com/jaforsgren/postOffice/internal/history"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 )
 
 const (
@@ -16,14 +17,31 @@ const (
 	// historyHeaderLines is the title line plus the blank line below it.
 	historyHeaderLines = 2
 
-	historyHelp = "enter: replay | " + historyDiffKey + ": diff vs current | " + deleteHistoryEntryKey + ": delete"
+	historyReplayedMarker = "↻"
+
+	historyHelp = "enter: open | " + runKey + ": replay | " + keyToggleSidePane + ": details | " +
+		jumpToHistoryRequestKey + ": jump | " + saveHistoryEntryKey + ": save response | " +
+		historyDiffKey + ": diff vs current | " + deleteHistoryEntryKey + ": delete"
+)
+
+var (
+	historyTitleStyle    = lipgloss.NewStyle().Bold(true).Foreground(ColorAccent)
+	historyDimStyle      = lipgloss.NewStyle().Foreground(ColorDim)
+	historySelectedStyle = InfoStyle.Bold(true)
+	historyErrorStyle    = lipgloss.NewStyle().Foreground(ColorErrorDim)
 )
 
 func (m Model) renderHistoryView() string {
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(ColorAccent)
-	helpStyle := lipgloss.NewStyle().Foreground(ColorDim)
-	selectedStyle := InfoStyle.Bold(true)
+	if m.historySplitActive {
+		return m.renderListWithSidePane(m.buildHistoryListLines, m.buildHistoryDetailLines, m.historyDetailScroll, m.historyDetailBorderColor())
+	}
+	width := m.width - windowWidthInset
+	return m.renderInMainWindow(strings.Join(m.buildHistoryListLines(paneInnerWidth(width), m.mainWindowRows()), "\n"))
+}
 
+// buildHistoryListLines lays out the history's heading and the entries that
+// fit in height rows, each cut to width so it takes exactly one row.
+func (m Model) buildHistoryListLines(width, height int) []string {
 	entries := m.visibleHistoryEntries()
 	scope := m.requestHistoryScope
 	heading := fmt.Sprintf("Request History (%d/%d)", len(entries), history.MaxEntries)
@@ -34,37 +52,35 @@ func (m Model) renderHistoryView() string {
 		emptyMessage = fmt.Sprintf("No history for %s.", scope.itemName)
 		helpKeys += " | " + allHistoryCommand + ": all requests"
 	}
-	lines := []string{titleStyle.Render(heading) + " " + helpStyle.Render("("+helpKeys+" | esc: back)"), ""}
+	lines := []string{historyTitleStyle.Render(heading) + " " + historyDimStyle.Render("("+helpKeys+" | esc: back)"), ""}
 
 	if len(entries) == 0 {
-		lines = append(lines, helpStyle.Render(emptyMessage))
+		lines = append(lines, historyDimStyle.Render(emptyMessage))
 	} else {
-		visibleLines := m.mainWindowRows() - historyHeaderLines
-		startIdx, endIdx := calculateVisibleWindow(m.requestHistoryCursor, len(entries), visibleLines)
+		startIdx, endIdx := calculateVisibleWindow(m.requestHistoryCursor, len(entries), height-historyHeaderLines)
 		for i := startIdx; i < endIdx; i++ {
 			marker := "  "
 			if i == m.requestHistoryCursor {
-				marker = selectedStyle.Render("▶ ")
+				marker = historySelectedStyle.Render("▶ ")
 			}
 			lines = append(lines, marker+formatHistoryEntry(entries[i]))
 		}
 	}
 
-	return m.renderInMainWindow(strings.Join(lines, "\n"))
+	for i := range lines {
+		lines[i] = ansi.Truncate(lines[i], width, "…")
+	}
+	return lines
 }
 
 func formatHistoryEntry(entry history.Entry) string {
-	dimStyle := lipgloss.NewStyle().Foreground(ColorDim)
-	okStyle := SuccessStyle
-	errStyle := lipgloss.NewStyle().Foreground(ColorErrorDim)
-
 	snapshot := entry.Snapshot
-	status := okStyle.Render(snapshot.Status)
+	status := SuccessStyle.Render(snapshot.Status)
 	switch {
 	case entry.Error != "":
-		status = errStyle.Render("Error")
+		status = historyErrorStyle.Render("Error")
 	case snapshot.StatusCode < 200 || snapshot.StatusCode >= 300:
-		status = errStyle.Render(snapshot.Status)
+		status = historyErrorStyle.Render(snapshot.Status)
 	}
 
 	environment := "-"
@@ -72,15 +88,59 @@ func formatHistoryEntry(entry history.Entry) string {
 		environment = entry.EnvironmentName
 	}
 
-	return fmt.Sprintf("%s  %-4s  %s  %s  %s  %s %s",
+	replayed := " "
+	if entry.Replayed {
+		replayed = historyReplayedMarker
+	}
+
+	return fmt.Sprintf("%s %s  %-4s  %s  %s  %s  %s %s",
+		replayed,
 		snapshot.SavedAt.Format(timestampLayout),
 		entry.Protocol,
 		status,
-		dimStyle.Render(fmt.Sprintf("(%dms, %s)", snapshot.DurationMS, formatByteSize(entry.ResponseSize()))),
-		dimStyle.Render("["+environment+"]"),
+		historyDimStyle.Render(fmt.Sprintf("(%dms, %s)", snapshot.DurationMS, formatByteSize(entry.ResponseSize()))),
+		historyDimStyle.Render("["+environment+"]"),
 		requestStyle.Render(entry.ItemName),
-		dimStyle.Render(snapshot.RequestMethod+" "+snapshot.RequestURL),
+		historyDimStyle.Render(snapshot.RequestMethod+" "+snapshot.RequestURL),
 	)
+}
+
+// buildHistoryDetailLines is the split view's side pane: the selected
+// entry's metadata, then the request it sent and the response it got,
+// wrapped to width.
+func (m Model) buildHistoryDetailLines(width int) []string {
+	entry, ok := m.selectedHistoryEntry()
+	if !ok {
+		return []string{errNoHistoryEntry.Error()}
+	}
+	lines := append(historyEntryHeaderLines(entry), "")
+	lines = append(lines, m.exchangeLines(historyEntryResponse(entry))...)
+	return wrapLines(lines, width)
+}
+
+// historyEntryHeaderLines name an entry: its request, when and where it ran,
+// and whether it was a replay.
+func historyEntryHeaderLines(entry history.Entry) []string {
+	environment := entry.EnvironmentName
+	if environment == "" {
+		environment = "no environment"
+	}
+	lines := []string{
+		historyTitleStyle.Render(entry.ItemName),
+		MutedStyle.Render(entry.ItemID),
+		MutedStyle.Render(fmt.Sprintf("%s · %s · %s", entry.Protocol, environment, entry.Snapshot.SavedAt.Format(timestampLayout))),
+	}
+	if entry.Replayed {
+		lines = append(lines, MutedStyle.Render(historyReplayedMarker+" replayed"))
+	}
+	return lines
+}
+
+func (m Model) historyDetailBorderColor() lipgloss.Color {
+	if entry, ok := m.selectedHistoryEntry(); ok {
+		return responseBorderColor(historyEntryResponse(entry))
+	}
+	return ColorPopup
 }
 
 func formatByteSize(size int) string {

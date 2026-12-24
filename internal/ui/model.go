@@ -286,6 +286,10 @@ type Model struct {
 	requestHistoryScope  requestHistoryScope
 	historyReturnMode    ViewState
 	historyDiffViewport  viewport.Model
+	// historySplitActive shows the selected entry's details beside the history;
+	// historyDetailScroll scrolls them.
+	historySplitActive  bool
+	historyDetailScroll int
 	// listeners are the background watches of PEEK requests, by item ID.
 	listeners map[string]*listener
 	// listenedMessages are every listener's messages, oldest first.

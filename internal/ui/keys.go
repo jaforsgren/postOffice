@@ -48,6 +48,9 @@ const (
 	keyPasteCurl     = "ctrl+v"
 	keyRunWorkflow   = "R"
 	keySavedResponse = "H"
+	// keySidePaneDown and keySidePaneUp scroll the side pane a split view shows beside its list.
+	keySidePaneDown = "]"
+	keySidePaneUp   = "["
 	// keyOpenReadOnly opens a read-only report (request info and response, or a workflow run) in
 	// the editor; keyOpenEditor edits the selected file and writes it back.
 	keyOpenReadOnly = "o"

@@ -2025,16 +2025,23 @@ func (m Model) buildGRPCURL() string {
 	return scheme + "://" + m.grpcEditEndpoint
 }
 
-func (m Model) navigateToChangedRequest(itemID string) Model {
+// splitRequestItemID splits an item ID (see getRequestIdentifierByPath) into
+// its collection, folder path and request name. ok is false when itemID has
+// no request name.
+func splitRequestItemID(itemID string) (collectionName string, folderPath []string, requestName string, ok bool) {
 	parts := strings.Split(itemID, "/")
 	if len(parts) < 2 {
+		return "", nil, "", false
+	}
+	return parts[0], parts[1 : len(parts)-1], parts[len(parts)-1], true
+}
+
+func (m Model) navigateToChangedRequest(itemID string) Model {
+	collectionName, folderPath, requestName, ok := splitRequestItemID(itemID)
+	if !ok {
 		m.setStatus("Invalid request ID")
 		return m
 	}
-
-	collectionName := parts[0]
-	requestName := parts[len(parts)-1]
-	folderPath := parts[1 : len(parts)-1]
 
 	m, found := m.showCollectionFolder(collectionName, folderPath)
 	if !found {
@@ -2061,15 +2068,11 @@ func (m Model) showChangeDiff(itemID string) Model {
 		return m
 	}
 
-	parts := strings.Split(itemID, "/")
-	if len(parts) < 2 {
+	collectionName, folderPath, requestName, ok := splitRequestItemID(itemID)
+	if !ok {
 		m.setStatus("Invalid request ID")
 		return m
 	}
-
-	collectionName := parts[0]
-	requestName := parts[len(parts)-1]
-	folderPath := parts[1 : len(parts)-1]
 
 	collection, exists := m.parser.GetCollection(collectionName)
 	if !exists {

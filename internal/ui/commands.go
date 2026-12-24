@@ -351,11 +351,55 @@ func (cr *CommandRegistry) registerKeyBindings() {
 		},
 		{
 			Keys:        []string{keyEnter},
-			Description: "replay",
+			Description: "open",
 			ShortHelp:   keyEnter,
-			Handler:     Model.replayHistoryEntry,
+			Handler:     Model.openHistoryEntry,
 			AvailableIn: []ViewState{ViewHistory},
 			Navigation:  true,
+		},
+		{
+			Keys:        []string{runKey},
+			Description: "Replay entry",
+			ShortHelp:   runKey,
+			Handler:     Model.replayHistoryEntry,
+			AvailableIn: []ViewState{ViewHistory},
+		},
+		{
+			Keys:        []string{keyToggleSidePane},
+			Description: "Toggle details pane",
+			ShortHelp:   keyToggleSidePane,
+			Handler:     handleToggleHistorySplitKey,
+			AvailableIn: []ViewState{ViewHistory},
+		},
+		{
+			Keys:        []string{keySidePaneDown},
+			Description: "Scroll details down",
+			ShortHelp:   keySidePaneDown,
+			Handler:     handleHistoryDetailScrollDownKey,
+			AvailableIn: []ViewState{ViewHistory},
+			Available:   Model.isHistorySplitActive,
+		},
+		{
+			Keys:        []string{keySidePaneUp},
+			Description: "Scroll details up",
+			ShortHelp:   keySidePaneUp,
+			Handler:     handleHistoryDetailScrollUpKey,
+			AvailableIn: []ViewState{ViewHistory},
+			Available:   Model.isHistorySplitActive,
+		},
+		{
+			Keys:        []string{jumpToHistoryRequestKey},
+			Description: "Jump to request",
+			ShortHelp:   jumpToHistoryRequestKey,
+			Handler:     handleJumpToHistoryRequestKey,
+			AvailableIn: []ViewState{ViewHistory},
+		},
+		{
+			Keys:        []string{saveHistoryEntryKey},
+			Description: "Save as saved response",
+			ShortHelp:   saveHistoryEntryKey,
+			Handler:     handleSaveHistoryEntryKey,
+			AvailableIn: []ViewState{ViewHistory},
 		},
 		{
 			Keys:        []string{keyEnter},
@@ -885,14 +929,14 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Description: "Yank: ya req+resp, yb body, yr curl, yy url",
 			ShortHelp:   keyYank,
 			Handler:     handleYankPrefixKey,
-			AvailableIn: []ViewState{ViewRequests, ViewResponse, ViewInfo},
+			AvailableIn: []ViewState{ViewRequests, ViewResponse, ViewInfo, ViewHistory},
 		},
 		{
 			Keys:        []string{keyOpenReadOnly},
 			Description: "Open request info, response and logs in editor",
 			ShortHelp:   keyOpenReadOnly,
 			Handler:     handleOpenRequestReportKey,
-			AvailableIn: []ViewState{ViewResponse, ViewInfo},
+			AvailableIn: []ViewState{ViewResponse, ViewInfo, ViewHistory},
 		},
 		{
 			Keys:        []string{saveResponseKey},
@@ -1450,6 +1494,11 @@ func handleResponseViewKey(m Model) (Model, tea.Cmd) {
 		// selection, which this response has nothing to do with.
 		m.mode = ViewWorkflows
 		return withSelectedWorkflow(handleWorkflowRunStepKey)(m)
+	}
+	if m.mode == ViewResponse && m.previousMode == ViewHistory {
+		// The history entry on screen is still selected in the history.
+		m.mode = ViewHistory
+		return m.replayHistoryEntry()
 	}
 	if m.mode == ViewWorkflowRun {
 		if m.workflowChan != nil {
@@ -2022,13 +2071,17 @@ func handleSaveResponseKey(m Model) (Model, tea.Cmd) {
 		m.setStatus("No response to save")
 		return m, nil
 	}
-	saved := newSavedResponse(m.lastResponse, time.Now())
-	if err := m.parser.SaveResponse(m.lastExecutedItemID, saved); err != nil {
+	return m.saveResponse(m.lastExecutedItemID, newSavedResponse(m.lastResponse, time.Now())), nil
+}
+
+// saveResponse adds saved to the saved responses of the request itemID names.
+func (m Model) saveResponse(itemID string, saved postman.SavedResponse) Model {
+	if err := m.parser.SaveResponse(itemID, saved); err != nil {
 		m.setStatus(fmt.Sprintf("Failed to save response: %v", err))
-		return m, nil
+		return m
 	}
 	m.setStatus(fmt.Sprintf("Response saved (%s)", saved.Status))
-	return m, nil
+	return m
 }
 
 func handleVimEditEnvKey(m Model) (Model, tea.Cmd) {

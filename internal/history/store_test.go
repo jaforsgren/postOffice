@@ -70,8 +70,10 @@ func TestStore_CapsAtMaxEntries(t *testing.T) {
 func TestStore_PersistsAndReloads(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "history.json")
 	store := NewStore(path)
+	replayed := newEntry("two")
+	replayed.Replayed = true
 	_ = store.Add(newEntry("one"))
-	_ = store.Add(newEntry("two"))
+	_ = store.Add(replayed)
 
 	info, err := os.Stat(path)
 	if err != nil {
@@ -243,5 +245,16 @@ func TestEntry_RequestWithoutBody(t *testing.T) {
 func TestEntry_ResponseSize(t *testing.T) {
 	if size := newEntry("x").ResponseSize(); size != len("hello") {
 		t.Errorf("ResponseSize() = %d, want %d", size, len("hello"))
+	}
+}
+
+func TestEntry_Same(t *testing.T) {
+	entry := newEntry("one")
+	later := entry
+	later.Snapshot.SavedAt = entry.Snapshot.SavedAt.Add(time.Second)
+	other := newEntry("two")
+
+	if !entry.Same(entry) || entry.Same(later) || entry.Same(other) {
+		t.Error("Same() must match the same request at the same time only")
 	}
 }

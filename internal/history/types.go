@@ -24,4 +24,6 @@ type Entry struct {
 	EnvironmentName string                `json:"environment_name,omitempty"`
 	Error           string                `json:"error,omitempty"`
 	Snapshot        postman.SavedResponse `json:"snapshot"`
+	// Replayed marks an entry recorded by re-sending an earlier entry unchanged.
+	Replayed bool `json:"replayed,omitempty"`
 }

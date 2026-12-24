@@ -25,19 +25,7 @@ var (
 // renderWorkflowsListWithPreview shows the workflows tree on the left and
 // the selected row's side pane on the right.
 func (m Model) renderWorkflowsListWithPreview() string {
-	layout := m.calculateRequestSplitLayout()
-	paneHeight := paneInnerHeight(layout.listHeight)
-
-	list := renderSplitPane(
-		strings.Join(m.buildWorkflowTreeLines(paneInnerWidth(layout.listWidth), paneHeight), "\n"),
-		layout.listWidth, layout.listHeight, ColorWindow,
-	)
-	preview := renderSplitPane(
-		scrolledContent(m.buildWorkflowSidePaneLines(paneInnerWidth(layout.rightWidth)), m.workflowPreviewScroll, paneHeight),
-		layout.rightWidth, layout.listHeight, m.stepPanelBorderColor(),
-	)
-
-	return lipgloss.JoinHorizontal(lipgloss.Top, list, preview)
+	return m.renderListWithSidePane(m.buildWorkflowTreeLines, m.buildWorkflowSidePaneLines, m.workflowPreviewScroll, m.stepPanelBorderColor())
 }
 
 // lastRunStatus is the status of wf's latest run, or pending when it has not run.

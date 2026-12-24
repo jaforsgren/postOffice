@@ -113,7 +113,11 @@ func (m Model) jumpToDependencyGraphRequest() (Model, tea.Cmd) {
 // revealRequestsItem opens the requests view at viewFolderPath with the
 // cursor on the item named name.
 func (m Model) revealRequestsItem(viewFolderPath []string, name string) Model {
-	m = m.openRequestsFolder(viewFolderPath)
+	return m.openRequestsFolder(viewFolderPath).selectRequestsItem(name)
+}
+
+// selectRequestsItem moves the requests view's cursor onto the item named name, if listed.
+func (m Model) selectRequestsItem(name string) Model {
 	if i := slices.IndexFunc(m.currentItems, func(candidate postman.Item) bool { return candidate.Name == name }); i >= 0 {
 		m.cursor = i
 	}

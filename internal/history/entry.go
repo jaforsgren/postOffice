@@ -6,6 +6,11 @@ import (
 	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
+// Same reports whether other is the same recorded execution: the same request at the same time.
+func (e Entry) Same(other Entry) bool {
+	return e.ItemID == other.ItemID && e.Snapshot.SavedAt.Equal(other.Snapshot.SavedAt)
+}
+
 // ResponseSize returns the response body size in bytes.
 func (e Entry) ResponseSize() int {
 	return len(e.Snapshot.Body)

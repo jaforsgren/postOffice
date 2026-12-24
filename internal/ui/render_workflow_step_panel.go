@@ -61,7 +61,12 @@ func stepExchangeLines(m Model, ss *workflow.StepState) []string {
 	if ss.LastResponse == nil {
 		return []string{MutedStyle.Render(stepPanelNoResponseMessage)}
 	}
-	m.lastResponse = ss.LastResponse
+	return m.exchangeLines(ss.LastResponse)
+}
+
+// exchangeLines is the request response records as sent, then response itself.
+func (m Model) exchangeLines(response *http.Response) []string {
+	m.lastResponse = response
 	lines := m.buildRequestSection()
 	lines = append(lines, "")
 	return append(lines, m.buildResponseSection()...)

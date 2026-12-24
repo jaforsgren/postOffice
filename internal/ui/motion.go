@@ -59,6 +59,7 @@ func (m Model) moveCursor(delta int) Model {
 		m.savedResponseCursor = clampCursor(m.savedResponseCursor+delta, len(m.savedResponses))
 	case ViewHistory:
 		m.requestHistoryCursor = clampCursor(m.requestHistoryCursor+delta, len(m.visibleHistoryEntries()))
+		m.historyDetailScroll = 0
 	default:
 		m.cursor = clampCursor(m.cursor+delta, len(m.items))
 	}

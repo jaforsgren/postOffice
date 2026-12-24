@@ -32,6 +32,24 @@ func (m Model) renderRequestSplitView() string {
 	return lipgloss.JoinHorizontal(lipgloss.Top, m.renderSplitListPane(layout), rightColumn)
 }
 
+// renderListWithSidePane shows the lines listLines lays out for the list
+// pane on the left and those sideLines lays out for the side pane on the
+// right, scrolled down by sideScroll.
+func (m Model) renderListWithSidePane(listLines func(width, height int) []string, sideLines func(width int) []string, sideScroll int, sideBorderColor lipgloss.Color) string {
+	layout := m.calculateRequestSplitLayout()
+	paneHeight := paneInnerHeight(layout.listHeight)
+
+	list := renderSplitPane(
+		strings.Join(listLines(paneInnerWidth(layout.listWidth), paneHeight), "\n"),
+		layout.listWidth, layout.listHeight, ColorWindow,
+	)
+	side := renderSplitPane(
+		scrolledContent(sideLines(paneInnerWidth(layout.rightWidth)), sideScroll, paneHeight),
+		layout.rightWidth, layout.listHeight, sideBorderColor,
+	)
+	return lipgloss.JoinHorizontal(lipgloss.Top, list, side)
+}
+
 // maxPaneScroll stops scrolling once the last line is on screen, so a pane
 // never scrolls into blank space.
 func maxPaneScroll(lineCount, height int) int {

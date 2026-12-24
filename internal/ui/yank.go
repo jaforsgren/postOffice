@@ -56,12 +56,14 @@ func (m Model) currentYankTarget() (yankTarget, error) {
 			}
 			return yankTarget{}, errYankNoResponse
 		}
-		return yankTarget{
-			request:    sentRequestItem(m.lastResponse),
-			response:   m.lastResponse,
-			definition: m.responsePanelItem,
-			model:      m,
-		}, nil
+		return m.responseYankTarget(m.lastResponse, m.responsePanelItem), nil
+	case ViewHistory:
+		entry, ok := m.selectedHistoryEntry()
+		if !ok {
+			return yankTarget{}, errNoHistoryEntry
+		}
+		m.lastTestResult = nil
+		return m.responseYankTarget(historyEntryResponse(entry), nil), nil
 	case ViewInfo:
 		if m.previousMode == ViewWorkflows && m.currentInfoItem != nil && m.currentInfoItem.IsRequest() {
 			return m.workflowStepYankTarget(*m.currentInfoItem), nil
@@ -78,6 +80,19 @@ func (m Model) currentYankTarget() (yankTarget, error) {
 		return yankTarget{}, errYankNoRequest
 	}
 	return m.definitionYankTarget(item), nil
+}
+
+// responseYankTarget targets the request response records as sent and
+// response itself, with definition the collection item when known.
+func (m Model) responseYankTarget(response *http.Response, definition *postman.Item) yankTarget {
+	target := yankTarget{
+		request:    sentRequestItem(response),
+		response:   response,
+		definition: definition,
+		model:      m,
+	}
+	target.model.lastResponse = response
+	return target
 }
 
 // definitionYankTarget targets a collection request and its latest response.

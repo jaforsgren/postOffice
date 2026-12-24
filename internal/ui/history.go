@@ -25,6 +25,14 @@ const (
 	historyDiffKey        = "="
 	deleteHistoryEntryKey = "d"
 	allHistoryCommand     = ":hist"
+	// jumpToHistoryRequestKey jumps to an entry's request, like the workflows tree's step jump.
+	jumpToHistoryRequestKey = jumpToStepRequestKey
+	saveHistoryEntryKey     = "S"
+)
+
+var (
+	errNoHistoryEntry       = errors.New("no history entry selected")
+	errHistoryRequestIsGone = errors.New("no longer exists in a loaded collection")
 )
 
 // requestHistoryScope limits the history view to one request. The zero value shows
@@ -71,6 +79,7 @@ func newHistoryEntry(msg requestFinishedMsg, executedAt time.Time) history.Entry
 		Protocol:        msg.Protocol,
 		EnvironmentName: msg.EnvironmentName,
 		Snapshot:        newSavedResponse(msg.Response, executedAt),
+		Replayed:        msg.Replayed,
 	}
 	if msg.Response.Error != nil {
 		entry.Error = msg.Response.Error.Error()
@@ -169,7 +178,7 @@ func (m Model) selectedHistoryEntry() (history.Entry, bool) {
 func handleDeleteHistoryEntryKey(m Model) (Model, tea.Cmd) {
 	entry, ok := m.selectedHistoryEntry()
 	if !ok {
-		m.setStatus("No history entry selected")
+		m.setStatus(errNoHistoryEntry.Error())
 		return m, nil
 	}
 	subject := fmt.Sprintf("history entry %q from %s", entry.ItemName, entry.Snapshot.SavedAt.Format(timestampLayout))
@@ -200,7 +209,7 @@ func (m Model) deleteHistoryEntry(entry history.Entry) (Model, tea.Cmd) {
 func (m Model) replayHistoryEntry() (Model, tea.Cmd) {
 	entry, ok := m.selectedHistoryEntry()
 	if !ok {
-		m.setStatus("No history entry selected")
+		m.setStatus(errNoHistoryEntry.Error())
 		return m, nil
 	}
 
@@ -228,10 +237,96 @@ func (m Model) replayHistoryEntry() (Model, tea.Cmd) {
 	}
 }
 
+// openHistoryEntry shows the selected entry's recorded exchange in the
+// response view, without sending anything.
+func (m Model) openHistoryEntry() (Model, tea.Cmd) {
+	entry, ok := m.selectedHistoryEntry()
+	if !ok {
+		m.setStatus(errNoHistoryEntry.Error())
+		return m, nil
+	}
+	m.lastResponse = historyEntryResponse(entry)
+	m.lastTestResult = nil
+	m.lastExecutedItemID = entry.ItemID
+	m.responsePanelItem = nil
+	m.viewingSavedResponse = false
+	m.previousMode = ViewHistory
+	m.mode = ViewResponse
+	m.configureViewport(&m.responseViewport, strings.Join(m.responseViewLines(), "\n"))
+	m.setStatus(fmt.Sprintf("History: %s @ %s (%s replays)", entry.ItemName, entry.Snapshot.SavedAt.Format(timestampLayout), runKey))
+	return m, nil
+}
+
+// historyEntryLocation is where in the loaded collections the request entry
+// was recorded for is.
+func (m Model) historyEntryLocation(entry history.Entry) (collectionName string, folderPath []string, err error) {
+	collectionName, folderPath, requestName, ok := splitRequestItemID(entry.ItemID)
+	if ok {
+		collection, _ := m.parser.GetCollection(collectionName)
+		ok = findRequest(collection, folderPath, requestName) != nil
+	}
+	if !ok {
+		return "", nil, fmt.Errorf("%s %w", entry.ItemName, errHistoryRequestIsGone)
+	}
+	return collectionName, folderPath, nil
+}
+
+// handleJumpToHistoryRequestKey opens the requests view on the selected
+// entry's request.
+func handleJumpToHistoryRequestKey(m Model) (Model, tea.Cmd) {
+	entry, ok := m.selectedHistoryEntry()
+	if !ok {
+		m.setStatus(errNoHistoryEntry.Error())
+		return m, nil
+	}
+	collectionName, folderPath, err := m.historyEntryLocation(entry)
+	if err != nil {
+		m.setError("Cannot jump", err)
+		return m, nil
+	}
+	m, _ = m.showCollectionFolder(collectionName, folderPath)
+	m = m.selectRequestsItem(entry.ItemName)
+	m.setStatus("Jumped to " + entry.ItemID)
+	return m, nil
+}
+
+// handleSaveHistoryEntryKey saves the selected entry's exchange as a saved
+// response of its request.
+func handleSaveHistoryEntryKey(m Model) (Model, tea.Cmd) {
+	entry, ok := m.selectedHistoryEntry()
+	if !ok {
+		m.setStatus(errNoHistoryEntry.Error())
+		return m, nil
+	}
+	if _, _, err := m.historyEntryLocation(entry); err != nil {
+		m.setError("Cannot save the response", err)
+		return m, nil
+	}
+	return m.saveResponse(entry.ItemID, entry.Snapshot), nil
+}
+
+func handleToggleHistorySplitKey(m Model) (Model, tea.Cmd) {
+	m.historySplitActive = !m.historySplitActive
+	m.historyDetailScroll = 0
+	return m, nil
+}
+
+func (m Model) isHistorySplitActive() bool { return m.historySplitActive }
+
+func handleHistoryDetailScrollDownKey(m Model) (Model, tea.Cmd) {
+	m.historyDetailScroll = min(m.historyDetailScroll+1, m.maxSidePanelScroll(m.buildHistoryDetailLines))
+	return m, nil
+}
+
+func handleHistoryDetailScrollUpKey(m Model) (Model, tea.Cmd) {
+	m.historyDetailScroll = max(m.historyDetailScroll-1, 0)
+	return m, nil
+}
+
 func (m Model) showHistoryDiff() (Model, tea.Cmd) {
 	entry, ok := m.selectedHistoryEntry()
 	if !ok {
-		m.setStatus("No history entry selected")
+		m.setStatus(errNoHistoryEntry.Error())
 		return m, nil
 	}
 	if m.lastResponse == nil {

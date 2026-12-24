@@ -13,8 +13,8 @@ const (
 	runFromStepKey         = ">"
 	runStepOnlyKey         = "x"
 	workflowPreviewKey     = keyToggleSidePane
-	workflowPreviewDownKey = "]"
-	workflowPreviewUpKey   = "["
+	workflowPreviewDownKey = keySidePaneDown
+	workflowPreviewUpKey   = keySidePaneUp
 	refreshWorkflowsKey    = "r"
 )
 

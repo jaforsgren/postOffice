@@ -93,20 +93,27 @@ func (s *Store) EntriesForItem(itemID string) []Entry {
 // entry and persists the result. It reports false when no such entry exists. Unlike Add,
 // a failed write keeps the entry, so a deleted secret never silently returns on restart.
 func (s *Store) Remove(entry Entry) (bool, error) {
-	for i := len(s.entries) - 1; i >= 0; i-- {
-		candidate := s.entries[i]
-		if candidate.ItemID != entry.ItemID || !candidate.Snapshot.SavedAt.Equal(entry.Snapshot.SavedAt) {
-			continue
-		}
-		previous := s.entries
-		s.entries = slices.Delete(slices.Clone(previous), i, i+1)
-		if err := s.save(); err != nil {
-			s.entries = previous
-			return false, err
-		}
-		return true, nil
+	i := s.indexOf(entry)
+	if i < 0 {
+		return false, nil
 	}
-	return false, nil
+	previous := s.entries
+	s.entries = slices.Delete(slices.Clone(previous), i, i+1)
+	if err := s.save(); err != nil {
+		s.entries = previous
+		return false, err
+	}
+	return true, nil
+}
+
+// indexOf is the position of the newest entry that is the Same as entry, or -1.
+func (s *Store) indexOf(entry Entry) int {
+	for i := len(s.entries) - 1; i >= 0; i-- {
+		if s.entries[i].Same(entry) {
+			return i
+		}
+	}
+	return -1
 }
 
 func (s *Store) Len() int {
