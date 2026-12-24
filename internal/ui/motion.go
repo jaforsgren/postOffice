@@ -14,7 +14,7 @@ const cursorJump = math.MaxInt32
 var motionStates = []ViewState{
 	ViewCollections, ViewRequests, ViewEnvironments, ViewVariables, ViewChanges,
 	ViewWorkflows, ViewWorkflowRun, ViewSavedResponses, ViewHistory, ViewDependencyGraph, ViewListeners,
-	ViewResponse, ViewInfo, ViewJSON, ViewLog, ViewHelp, ViewHistoryDiff, ViewListenerMessage,
+	ViewResponse, ViewInfo, ViewJSON, ViewHelp, ViewHistoryDiff, ViewListenerMessage,
 }
 
 // scrollingViewport is the viewport the current view scrolls, or nil for a list.
@@ -26,8 +26,6 @@ func (m *Model) scrollingViewport() *viewport.Model {
 		return &m.infoViewport
 	case ViewJSON:
 		return &m.jsonViewport
-	case ViewLog:
-		return &m.logsViewport
 	case ViewHelp:
 		return &m.helpViewport
 	case ViewHistoryDiff:

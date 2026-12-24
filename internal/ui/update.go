@@ -257,7 +257,11 @@ func (m Model) handleKeyMsg(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.handleEditModeKeys(msg)
 	}
 
-	if m.mode == ViewResponse || m.mode == ViewInfo || m.mode == ViewJSON || m.mode == ViewLog || m.mode == ViewHelp || m.mode == ViewHistoryDiff || m.mode == ViewListenerMessage {
+	if m.mode == ViewLog {
+		return m.handleLogViewKey(msg)
+	}
+
+	if m.mode == ViewResponse || m.mode == ViewInfo || m.mode == ViewJSON || m.mode == ViewHelp || m.mode == ViewHistoryDiff || m.mode == ViewListenerMessage {
 		key := msg.String()
 		if key == "esc" || key == "h" || key == "backspace" || key == "q" {
 			return m.handleNormalMode(msg)
@@ -273,8 +277,6 @@ func (m Model) handleKeyMsg(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.infoViewport, cmd = m.infoViewport.Update(msg)
 		case ViewJSON:
 			m.jsonViewport, cmd = m.jsonViewport.Update(msg)
-		case ViewLog:
-			m.logsViewport, cmd = m.logsViewport.Update(msg)
 		case ViewHelp:
 			m.helpViewport, cmd = m.helpViewport.Update(msg)
 		case ViewHistoryDiff:
@@ -550,7 +552,7 @@ func (m Model) resizeViewports() Model {
 	for _, vp := range []*viewport.Model{&m.responseViewport, &m.infoViewport, &m.jsonViewport, &m.savedResponseViewport, &m.helpViewport, &m.historyDiffViewport, &m.listenerMessageViewport, &m.workflowViewport} {
 		vp.Height = m.mainWindowRows()
 	}
-	m.logsViewport.Height = m.mainWindowRows() - logsHeaderLines
+	m.logView.SetSize(m.width, m.contentHeight())
 	return m
 }
 

@@ -11,6 +11,7 @@ import (
 	"github.com/jaforsgren/postOffice/internal/postman"
 	"github.com/jaforsgren/postOffice/internal/script"
 	"github.com/jaforsgren/postOffice/internal/suggest"
+	"github.com/jaforsgren/postOffice/internal/ui/kit"
 	"github.com/jaforsgren/postOffice/internal/workflow"
 
 	"github.com/charmbracelet/bubbles/textarea"
@@ -191,7 +192,7 @@ type Model struct {
 	responseViewport viewport.Model
 	infoViewport     viewport.Model
 	jsonViewport     viewport.Model
-	logsViewport     viewport.Model
+	logView          *kit.LogView
 
 	fileBrowserActive  bool
 	fileBrowserCwd     string
@@ -402,7 +403,7 @@ func NewModel(parser *postman.Parser, requestHistory *history.Store) Model {
 		responseViewport:        viewport.New(0, 0),
 		infoViewport:            viewport.New(0, 0),
 		jsonViewport:            viewport.New(0, 0),
-		logsViewport:            viewport.New(0, 0),
+		logView:                 newLogView(),
 		workflowViewport:        viewport.New(0, 0),
 		savedResponseViewport:   viewport.New(0, 0),
 		helpViewport:            viewport.New(0, 0),

@@ -1,61 +1,60 @@
 package ui
 
 import (
-	"fmt"
-	"strings"
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 
 	"github.com/jaforsgren/postOffice/internal/logger"
-
-	"github.com/charmbracelet/lipgloss"
+	"github.com/jaforsgren/postOffice/internal/ui/kit"
 )
 
-// logsHeaderLines is the title line plus the blank line above the log viewport.
-const logsHeaderLines = 2
-
-const logTimestampLayout = "2006/01/02 15:04:05"
-
-func (m Model) renderLogsView() string {
-	logs := logger.GetLogs()
-
-	var content string
-	if len(logs) == 0 {
-		content = "No logs available for this session."
-	} else {
-		lines := make([]string, len(logs))
-		for i, entry := range logs {
-			lines[i] = formatLogEntry(entry)
-		}
-		content = strings.Join(lines, "\n")
-	}
-
-	m.logsViewport.SetContent(content)
-
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(ColorAccent)
-	helpStyle := lipgloss.NewStyle().Foreground(ColorDim)
-
-	title := titleStyle.Render("Session Logs")
-	help := helpStyle.Render("(j/k to scroll, esc to close)")
-
-	header := title + " " + help
-
-	viewportContent := m.logsViewport.View()
-
-	fullContent := header + "\n\n" + viewportContent
-
-	return lipgloss.NewStyle().
-		BorderStyle(lipgloss.RoundedBorder()).
-		BorderForeground(ColorShortcut).
-		Height(m.paneHeight()).
-		Width(m.width-4).
-		Padding(1, 2).
-		Render(fullContent)
+func newLogView() *kit.LogView {
+	return kit.NewLogView(kit.LogViewStyles{
+		Box:   lipgloss.NewStyle().BorderForeground(ColorShortcut),
+		Title: AccentStyle.Bold(true),
+		Empty: MutedStyle,
+		Line:  lipgloss.NewStyle(),
+		Error: ErrorStyle,
+		Help:  lipgloss.NewStyle().Foreground(ColorDim),
+	})
 }
 
-// formatLogEntry renders one :logs line, coloured by its level.
-func formatLogEntry(entry logger.LogEntry) string {
-	line := fmt.Sprintf("%s %-5s %s", entry.Timestamp.Format(logTimestampLayout), entry.Level, entry.Message)
-	if entry.Level == logger.LevelError {
-		return ErrorStyle.Render(line)
+// logLineChromeCols is what the kit's log view adds around a message on each row: its box inset
+// and padding (8) and the "[15:04:05.000] " timestamp (15). The view wraps longer lines, which
+// would push it past the content area.
+const logLineChromeCols = 23
+
+// sessionLogLines are the session log's entries as the log view shows them, errors marked and
+// messages cut to fit a view width columns wide.
+func sessionLogLines(width int) []kit.LogLine {
+	entries := logger.GetLogs()
+	lines := make([]kit.LogLine, len(entries))
+	for i, entry := range entries {
+		lines[i] = kit.LogLine{
+			Timestamp: entry.Timestamp,
+			Message:   kit.TruncateEnd(entry.Message, width-logLineChromeCols),
+			Error:     entry.Level == logger.LevelError,
+		}
 	}
-	return line
+	return lines
+}
+
+// handleLogViewKey scrolls the log view; the keys that leave it or open command mode go to the
+// key bindings.
+func (m Model) handleLogViewKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case keyEsc, keyBack, keyLeft, keyBackspace, keyQuit, keyCommandMode, keyHelp, keyToggleTopBar:
+		return m.handleNormalMode(msg)
+	}
+	return m, m.logView.Update(msg)
+}
+
+// renderLogsView fits the log view to the content area exactly, as LGTMFaster frames its
+// overlays: the view is only as tall as its lines, and can come out taller than its size.
+func (m Model) renderLogsView() string {
+	return lipgloss.NewStyle().
+		MaxWidth(m.width).
+		MaxHeight(m.contentHeight()).
+		Height(m.contentHeight()).
+		Render(m.logView.View())
 }

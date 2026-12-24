@@ -1345,9 +1345,9 @@ func handleDebugCommand(m Model, args []string) (Model, tea.Cmd) {
 func handleLogsCommand(m Model, args []string) (Model, tea.Cmd) {
 	m.previousMode = m.mode
 	m.mode = ViewLog
-	m.logsViewport.Width = m.width - viewportPadding
-	m.logsViewport.Height = m.mainWindowRows() - logsHeaderLines
-	m.setStatus("Showing session logs (j/k to scroll, esc to close)")
+	m.logView.SetSize(m.width, m.contentHeight())
+	m.logView.Activate(sessionLogLines(m.width))
+	m.setStatus("Showing session logs")
 	return m, nil
 }
 
@@ -1600,6 +1600,7 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 		m.setStatus("Closed JSON view")
 		return m, nil
 	case ViewLog:
+		m.logView.Deactivate()
 		if m.previousMode != viewUnset {
 			m.mode = m.previousMode
 		} else {

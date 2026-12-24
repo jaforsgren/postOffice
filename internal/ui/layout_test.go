@@ -98,6 +98,8 @@ func enterLayoutState(m Model, state ViewState) Model {
 		m, _ = m.openHelp(false)
 	case ViewWorkflowRun:
 		m = m.refreshWorkflowRunViewport()
+	case ViewLog:
+		m, _ = handleLogsCommand(m, nil)
 	}
 	return m
 }

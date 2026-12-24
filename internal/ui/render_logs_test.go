@@ -1,21 +1,36 @@
 package ui
 
 import (
+	"errors"
+	"strings"
 	"testing"
-	"time"
+
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/jaforsgren/postOffice/internal/logger"
 )
 
-func TestFormatLogEntry_ColoursErrorsOnly(t *testing.T) {
-	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	info := formatLogEntry(logger.LogEntry{Timestamp: at, Level: logger.LevelInfo, Message: "read a.json"})
-	if info != "2026/01/02 03:04:05 INFO  read a.json" {
-		t.Errorf("info line = %q", info)
+func TestLogsView_ShowsTheSessionLogWithErrorsMarked(t *testing.T) {
+	if err := logger.Init(""); err != nil {
+		t.Fatal(err)
+	}
+	logger.Log("read %s", "a.json")
+	logger.LogError("Save", "a.json", errors.New("disk full"))
+
+	lines := sessionLogLines(testTerminalWidth)
+	if len(lines) != 2 || lines[0].Error || !lines[1].Error {
+		t.Fatalf("log lines = %+v, want an info line then an error line", lines)
 	}
 
-	failed := logger.LogEntry{Timestamp: at, Level: logger.LevelError, Message: "SAVE: a.json - disk full"}
-	if got := formatLogEntry(failed); got != ErrorStyle.Render("2026/01/02 03:04:05 ERROR SAVE: a.json - disk full") {
-		t.Errorf("error line = %q", got)
+	m := newTestModel(t, withState(ViewCollections))
+	m, _ = handleLogsCommand(m, nil)
+	view := ansi.Strip(m.View())
+	if !strings.Contains(view, "read a.json") || !strings.Contains(view, "disk full") {
+		t.Errorf("the logs view lacks the entries:\n%s", view)
+	}
+
+	m = pressKeys(t, m, runes(keyQuit))
+	if m.mode != ViewCollections || m.logView.IsActive() {
+		t.Errorf("q should close the logs, got mode %v active %v", m.mode, m.logView.IsActive())
 	}
 }
