@@ -81,6 +81,10 @@ func Log(format string, args ...any) {
 
 // LogError logs a failed operation on path (a file, URL or other subject; may be empty).
 func LogError(op, path string, err error) {
+	if path == "" {
+		add(LevelError, fmt.Sprintf("%s: %v", op, err))
+		return
+	}
 	add(LevelError, fmt.Sprintf("%s: %s - %v", op, path, err))
 }
 

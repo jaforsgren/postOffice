@@ -29,6 +29,16 @@ func TestLog_KeepsEntriesInOrderWithLevels(t *testing.T) {
 	}
 }
 
+func TestLogError_LeavesOutAnEmptyPath(t *testing.T) {
+	if err := Init(""); err != nil {
+		t.Fatal(err)
+	}
+	LogError("Failed to save", "", errors.New("disk full"))
+	if got := GetLogs()[0].Message; got != "Failed to save: disk full" {
+		t.Errorf("message = %q", got)
+	}
+}
+
 func TestLog_DropsTheOldestBeyondCapacity(t *testing.T) {
 	if err := Init(""); err != nil {
 		t.Fatal(err)
