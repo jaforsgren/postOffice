@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/jaforsgren/postOffice/internal/configdir"
+	"github.com/jaforsgren/postOffice/internal/fsutil"
 )
 
 // legacyHistoryJSON is a history file written before entries recorded
@@ -31,7 +31,7 @@ const legacyHistoryJSON = `[
 
 func TestStore_LoadsFilesWithoutNewerFields(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "history.json")
-	if err := os.WriteFile(path, []byte(legacyHistoryJSON), configdir.FileMode); err != nil {
+	if err := os.WriteFile(path, []byte(legacyHistoryJSON), fsutil.PrivateFileMode); err != nil {
 		t.Fatal(err)
 	}
 
