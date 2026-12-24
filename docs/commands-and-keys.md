@@ -150,10 +150,25 @@ The gRPC editor adds `enter` to toggle TLS and `ctrl+f` to browse server reflect
 
 | Key | Action |
 |---|---|
-| `j` / `k` | Navigate entries (newest first) |
-| `enter` | Replay the entry |
-| `=` | Diff the entry against the current response |
-| `esc` / `q` | Close the diff, then the history |
+| `j` / `k` | Navigate entries (newest first, under a separator per day) |
+| `enter` | Open the recorded entry in the response view without sending (`t`, `o`, `y…`, `s` work there; `ctrl+e` replays it); on a request group, list or fold its entries |
+| `ctrl+e` | Replay the entry |
+| `tab` | Toggle the details pane (request, status, duration, environment, tests, headers, body); `]` / `[` scroll it |
+| `/` | Search request names, URLs and environments |
+| `f` | Filter: all → failed → success → each protocol → each environment |
+| `J` | Jump to the entry's request in the requests view |
+| `S` | Save the entry as a saved response of its request |
+| `yr` / `yb` / `yy` / `ya` | Copy as curl / response body / URL / request and response |
+| `o` | Open the entry's report in `$EDITOR` |
+| `space` | Mark the entry (again: unmark) |
+| `=` | Diff the marked entry against the selected one; without a mark, the entry against the current response |
+| `p` | Pin / unpin the entry |
+| `Z` / `z` | Group by request / list or fold a group's entries |
+| `d` | Delete the entry |
+| `D` | Clear the listed entries, except pinned ones |
+| `esc` / `q` | Clear the search, then close the history |
+
+In a history diff, `s` switches between the request and the response side, `n` / `N` jump to the next / previous change and `esc` / `q` closes it.
 
 ## Listeners
 

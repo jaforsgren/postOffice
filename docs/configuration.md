@@ -6,7 +6,7 @@ PostOffice keeps its state in JSON files in `~/.postoffice/` (or `$POSTOFFICE_CO
 |---|---|
 | `collections.json` | Paths of loaded collections and environments, reloaded on startup |
 | `session.json` | The last view (`:session`), the hidden top bar (`top_bar_hidden`) and the CLI selection (`postOffice use`) |
-| `history.json` | [Request history](history.md), the 200 most recent entries |
+| `history.json` | [Request history](history.md), the 200 most recent entries plus pinned ones |
 | `workflow_runs.json` | The latest finished run of each workflow (steps, logs, responses, timing), shown again when the workflow is opened |
 | `saved_responses.json` | Responses saved with `s` |
 | `favorites.json` | Favorite requests (`f`) |
