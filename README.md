@@ -28,7 +28,7 @@ See [RELEASING.md](RELEASING.md) for standalone executables. To build from sourc
 
 ```bash
 make build      # build ./postOffice
-make install    # install to $GOPATH/bin
+make install    # install to $GOPATH/bin (named after cmd/postoffice: postoffice)
 ```
 
 Or build directly with Go:

@@ -1,9 +1,6 @@
 BINARY_NAME := postOffice
 MODULE := github.com/jaforsgren/postOffice
 MAIN_PACKAGE := ./cmd/postoffice
-# go install names the binary after its directory (postoffice), so install builds into GOPATH/bin
-# to keep the postOffice name.
-INSTALL_DIR := $(shell go env GOPATH)/bin
 
 VERSION ?= dev
 GIT_COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo "none")
@@ -66,7 +63,7 @@ tidy: ## Tidy go.mod and go.sum
 	go mod tidy
 
 install: ## Install the binary into $GOPATH/bin
-	go build $(LDFLAGS) -o $(INSTALL_DIR)/$(BINARY_NAME) $(MAIN_PACKAGE)
+	go install $(LDFLAGS) $(MAIN_PACKAGE)
 
 clean: ## Remove build artifacts
 	rm -f $(BINARY_NAME) coverage.out
