@@ -12,8 +12,8 @@ func handleToggleTopBarKey(m Model) (Model, tea.Cmd) {
 	return m.resizeViewports(), nil
 }
 
-// renderedTopBarHeight is the height the top bar takes, none while it is hidden.
-func (m Model) renderedTopBarHeight() int {
+// visibleTopBarHeight is 0 while the top bar is hidden with T.
+func (m Model) visibleTopBarHeight() int {
 	if m.topBarHidden {
 		return 0
 	}

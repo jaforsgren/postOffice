@@ -11,7 +11,7 @@ const (
 
 // contentHeight is the rows between the top bar and the command and status bars.
 func (m Model) contentHeight() int {
-	return kit.ContentHeight(m.height, m.renderedTopBarHeight())
+	return kit.ContentHeight(m.height, m.visibleTopBarHeight())
 }
 
 // paneHeight is the lipgloss Height of a bordered content window: lipgloss Height excludes the
