@@ -10,7 +10,6 @@ import (
 
 	"github.com/jaforsgren/postOffice/internal/ui/kit"
 
-	"github.com/atotto/clipboard"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/jaforsgren/postOffice/internal/http"
@@ -217,10 +216,15 @@ func (m Model) yank(key string) Model {
 	if err != nil {
 		return m.copyFailed(err)
 	}
-	if err := clipboard.WriteAll(text); err != nil {
+	return m.copyToClipboard(text, label)
+}
+
+// copyToClipboard reports "Copied <what>" once the text is on the clipboard, or why it is not.
+func (m Model) copyToClipboard(text, what string) Model {
+	if err := kit.CopyToClipboard(text); err != nil {
 		return m.copyFailed(err)
 	}
-	m.setStatus(fmt.Sprintf("Copied %s to clipboard", label))
+	m.setStatus(kit.CopiedMessage(what))
 	return m
 }
 

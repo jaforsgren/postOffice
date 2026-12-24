@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/jaforsgren/postOffice/internal/fsutil"
 )
 
 const content = `{"collection_paths":[]}`
@@ -202,7 +204,7 @@ func TestWriteFile_KeepsASymlinkALink(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := WriteFile(link, []byte("new"), FileMode); err != nil {
+	if err := WriteFile(link, []byte("new")); err != nil {
 		t.Fatal(err)
 	}
 
@@ -214,8 +216,8 @@ func TestWriteFile_KeepsASymlinkALink(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != FileMode {
-		t.Errorf("target mode = %v, want %v", info.Mode().Perm(), FileMode)
+	if info.Mode().Perm() != fsutil.PrivateFileMode {
+		t.Errorf("target mode = %v, want %v", info.Mode().Perm(), fsutil.PrivateFileMode)
 	}
 }
 
@@ -230,7 +232,7 @@ func TestWriteFile_CreatesTheTargetOfADanglingLink(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := WriteFile(link, []byte(content), FileMode); err != nil {
+	if err := WriteFile(link, []byte(content)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -244,7 +246,7 @@ func TestWriteFile_CreatesTheConfigDirectory(t *testing.T) {
 	home := tempHome(t)
 	path := newPath(home, Collections)
 
-	if err := WriteFile(path, []byte(content), FileMode); err != nil {
+	if err := WriteFile(path, []byte(content)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -255,7 +257,7 @@ func TestWriteFile_CreatesTheConfigDirectory(t *testing.T) {
 
 func TestWriteFile_NeedsOtherDirectoriesToExist(t *testing.T) {
 	tempHome(t)
-	if err := WriteFile(filepath.Join(t.TempDir(), "missing", "file.json"), []byte(content), FileMode); err == nil {
+	if err := WriteFile(filepath.Join(t.TempDir(), "missing", "file.json"), []byte(content)); err == nil {
 		t.Error("expected writing into a missing directory outside the config directory to fail")
 	}
 }

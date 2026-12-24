@@ -4,9 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/jaforsgren/postOffice/internal/fsutil"
 	"github.com/jaforsgren/postOffice/internal/logger"
 )
 
@@ -116,7 +116,8 @@ func (m Model) restoreSnapshot(from, to *[]fileSnapshot, verb, emptyMessage stri
 
 	current, err := os.ReadFile(snapshot.path)
 	if err == nil {
-		err = writeFileKeepingMode(snapshot.path, snapshot.data)
+		logger.Log("wrote %s", snapshot.path)
+		err = fsutil.WriteFileAtomic(snapshot.path, snapshot.data, restoredFileMode)
 	}
 	if err == nil {
 		err = m.reloadSnapshotFile(snapshot)
@@ -169,17 +170,4 @@ func (m Model) refreshAfterRestore(snapshot fileSnapshot) Model {
 		m.cursor = min(cursor, max(len(m.currentItems)-1, 0))
 	}
 	return m
-}
-
-// writeFileKeepingMode overwrites path (or the file it links to) with data.
-func writeFileKeepingMode(path string, data []byte) error {
-	if resolved, err := filepath.EvalSymlinks(path); err == nil {
-		path = resolved
-	}
-	mode := os.FileMode(restoredFileMode)
-	if info, err := os.Stat(path); err == nil {
-		mode = info.Mode().Perm()
-	}
-	logger.Log("wrote %s", path)
-	return os.WriteFile(path, data, mode)
 }

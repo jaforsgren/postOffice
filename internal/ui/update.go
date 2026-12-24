@@ -14,6 +14,7 @@ import (
 	"github.com/jaforsgren/postOffice/internal/logger"
 	"github.com/jaforsgren/postOffice/internal/postman"
 	"github.com/jaforsgren/postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/session"
 	"github.com/jaforsgren/postOffice/internal/workflow"
 
 	"github.com/charmbracelet/bubbles/key"
@@ -26,8 +27,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	generation := m.statusGeneration
 	updated, cmd := m.update(msg)
 	next, ok := updated.(Model)
-	if !ok || next.statusGeneration == generation {
+	if !ok {
 		return updated, cmd
+	}
+	if _, isKey := msg.(tea.KeyMsg); isKey {
+		next.saveSessionIfChanged(time.Now())
+	}
+	if next.statusGeneration == generation {
+		return next, cmd
 	}
 	return next, tea.Batch(cmd, scheduleStatusClear(next.statusGeneration))
 }
@@ -2343,7 +2350,8 @@ func (m Model) deleteRequest(item postman.Item, folderPath []string) Model {
 	return m
 }
 
-func (m Model) saveSession() {
+// captureSession is the session to save: where the TUI is and what it shows.
+func (m Model) captureSession() postman.Session {
 	collectionName := ""
 	if m.collection != nil && !m.isViewingMergedCollection() {
 		collectionName = m.collection.Info.Name
@@ -2354,34 +2362,65 @@ func (m Model) saveSession() {
 		environmentName = m.environment.Name
 	}
 
-	session := &postman.Session{
+	tui := postman.Session{
+		Common:          session.Common{View: sessionViewName(m.mode), TopBarHidden: m.topBarHidden},
 		CollectionName:  collectionName,
 		EnvironmentName: environmentName,
 		CombinedView:    m.isViewingMergedCollection(),
-		Mode:            int(m.mode),
 		Breadcrumb:      m.breadcrumb,
-		Cursor:          m.cursor,
-		TopBarHidden:    m.topBarHidden,
 		Watches:         m.watchedRequests(),
 	}
+	if key := m.selectedSessionKey(); key != "" {
+		tui.Select(tui.View, key)
+	}
 
-	_ = m.parser.SaveSession(session)
+	return tui
+}
+
+// saveSession writes the session, remembering it so an unchanged one is not written again.
+func (m *Model) saveSession() {
+	captured := m.captureSession()
+	if err := m.parser.SaveSession(captured); err != nil {
+		return
+	}
+	m.savedSession = captured
+	m.sessionSavedAt = time.Now()
+}
+
+// saveSessionIfChanged saves a changed view or selection, at most once per sessionSaveInterval so
+// holding j does not write the file on every row. Quitting always saves the final state.
+func (m *Model) saveSessionIfChanged(now time.Time) {
+	if now.Sub(m.sessionSavedAt) < sessionSaveInterval {
+		return
+	}
+	if reflect.DeepEqual(m.captureSession(), m.savedSession) {
+		return
+	}
+	m.saveSession()
 }
 
 // restoreSession reopens the previous session's view and resumes its
 // watches. The command waits for the listeners it started.
 func (m Model) restoreSession() (Model, tea.Cmd) {
-	session, err := m.parser.LoadSession()
-	if err != nil || session == nil {
+	saved, err := m.parser.LoadSession()
+	if err != nil || (saved.View == "" && saved.LegacyMode == nil) {
 		m.setStatus("No previous session found")
 		return m, nil
 	}
-	return m.restoreSessionView(session).resumeListeners(session.Watches)
+	return m.restoreSessionView(&saved).resumeListeners(saved.Watches)
 }
 
-// restoreSessionView reopens the collection, environment, view and position
-// session recorded.
+// restoreSessionView restores session in the shared order: view, then
+// selection, then the top bar.
 func (m Model) restoreSessionView(session *postman.Session) Model {
+	m = m.restoreSessionPlace(session)
+	m.topBarHidden = session.TopBarHidden
+	return m
+}
+
+// restoreSessionPlace reopens the collection, environment, view and selection
+// session recorded.
+func (m Model) restoreSessionPlace(session *postman.Session) Model {
 
 	collectionRestored := true
 	if session.CombinedView {
@@ -2412,10 +2451,8 @@ func (m Model) restoreSessionView(session *postman.Session) Model {
 		m.mergedEnvironmentActive = true
 	}
 
-	m.topBarHidden = session.TopBarHidden
-	m.mode = restorableSessionMode(ViewState(session.Mode), m.collection != nil)
+	m.mode = restorableSessionMode(savedViewState(session), m.collection != nil)
 	m.breadcrumb = session.Breadcrumb
-	m.cursor = session.Cursor
 
 	switch m.mode {
 	case ViewCollections:
@@ -2433,17 +2470,12 @@ func (m Model) restoreSessionView(session *postman.Session) Model {
 			m.breadcrumb = session.Breadcrumb
 			m = m.applyTreeItems(current, m.breadcrumb)
 		}
-
-		if session.Cursor >= len(m.currentItems) {
-			m.cursor = 0
-		} else {
-			m.cursor = session.Cursor
-		}
 	case ViewEnvironments:
 		m = m.loadEnvironmentsList()
 	case ViewVariables:
 		m = m.loadVariablesList()
 	}
+	m = m.restoreSessionSelection(session)
 
 	if collectionRestored {
 		m.setStatus("Session restored")

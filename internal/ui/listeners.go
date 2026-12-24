@@ -11,7 +11,6 @@ import (
 	"github.com/jaforsgren/postOffice/internal/postman"
 	"github.com/jaforsgren/postOffice/internal/servicebus"
 
-	"github.com/atotto/clipboard"
 	tea "github.com/charmbracelet/bubbletea"
 )
 
@@ -578,11 +577,7 @@ func handleCopyListenedMessageKey(m Model) (Model, tea.Cmd) {
 	if !ok {
 		return m.copyFailed(errNoListenedMessage), nil
 	}
-	if err := clipboard.WriteAll(selected.message.BodyText()); err != nil {
-		return m.copyFailed(err), nil
-	}
-	m.setStatus(fmt.Sprintf("Copied the body of #%d to clipboard", selected.message.SequenceNumber))
-	return m, nil
+	return m.copyToClipboard(selected.message.BodyText(), fmt.Sprintf("the body of #%d", selected.message.SequenceNumber)), nil
 }
 
 // handleOpenListenedMessagesKey opens the shown message (message view) or

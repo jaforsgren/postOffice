@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/jaforsgren/postOffice/internal/configdir"
+	"github.com/jaforsgren/postOffice/internal/session"
 )
 
 func TestSaveState_Success(t *testing.T) {
@@ -207,12 +208,11 @@ func TestLoadState_NonexistentPaths(t *testing.T) {
 func TestSaveSession_Success(t *testing.T) {
 	parser := NewParser()
 
-	session := &Session{
+	session := Session{
+		Common:          session.Common{View: "requests", Selections: map[string]string{"requests": "Get user"}},
 		CollectionName:  "Active Collection",
 		EnvironmentName: "Active Environment",
-		Mode:            1,
 		Breadcrumb:      []string{"Folder1", "Subfolder"},
-		Cursor:          5,
 	}
 
 	tmpHome := t.TempDir()
@@ -245,21 +245,21 @@ func TestSaveSession_Success(t *testing.T) {
 	if savedSession.EnvironmentName != "Active Environment" {
 		t.Errorf("Expected EnvironmentName 'Active Environment', got %s", savedSession.EnvironmentName)
 	}
-	if savedSession.Mode != 1 {
-		t.Errorf("Expected Mode 1, got %d", savedSession.Mode)
+	if savedSession.View != "requests" || savedSession.Selection("requests") != "Get user" {
+		t.Errorf("Expected the requests view with Get user selected, got %+v", savedSession.Common)
 	}
 	if len(savedSession.Breadcrumb) != 2 {
 		t.Errorf("Expected 2 breadcrumb items, got %d", len(savedSession.Breadcrumb))
 	}
-	if savedSession.Cursor != 5 {
-		t.Errorf("Expected Cursor 5, got %d", savedSession.Cursor)
+	if info, err := os.Stat(sessionPath); err != nil || info.Mode().Perm() != 0o600 {
+		t.Errorf("Expected an owner-only session file, got %v (%v)", info, err)
 	}
 }
 
 func TestSaveSession_EmptySession(t *testing.T) {
 	parser := NewParser()
 
-	session := &Session{}
+	session := Session{}
 
 	tmpHome := t.TempDir()
 	t.Setenv("HOME", tmpHome)
@@ -300,8 +300,8 @@ func TestLoadSession_FileNotExists(t *testing.T) {
 	if err != nil {
 		t.Errorf("Expected no error when file doesn't exist, got %v", err)
 	}
-	if session != nil {
-		t.Error("Expected nil session when file doesn't exist")
+	if session.View != "" || session.CollectionName != "" {
+		t.Errorf("Expected the zero session when the file doesn't exist, got %+v", session)
 	}
 }
 
@@ -309,17 +309,9 @@ func TestLoadSession_Success(t *testing.T) {
 	tmpHome := t.TempDir()
 	t.Setenv("HOME", tmpHome)
 
-	originalSession := Session{
-		CollectionName:  "Test Collection",
-		EnvironmentName: "Test Environment",
-		Mode:            2,
-		Breadcrumb:      []string{"Folder", "Subfolder"},
-		Cursor:          10,
-	}
-
 	sessionPath := configPathIn(t, tmpHome, configdir.Session)
-	data, _ := json.MarshalIndent(originalSession, "", "  ")
-	os.WriteFile(sessionPath, data, 0644)
+	legacy := `{"collection_name":"Test Collection","environment_name":"Test Environment","mode":2,"breadcrumb":["Folder","Subfolder"],"cursor":10,"top_bar_hidden":true}`
+	os.WriteFile(sessionPath, []byte(legacy), 0644)
 
 	parser := NewParser()
 	session, err := parser.LoadSession()
@@ -327,18 +319,14 @@ func TestLoadSession_Success(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Expected no error, got %v", err)
 	}
-	if session == nil {
-		t.Fatal("Expected session to be loaded")
-	}
-
 	if session.CollectionName != "Test Collection" {
 		t.Errorf("Expected CollectionName 'Test Collection', got %s", session.CollectionName)
 	}
 	if session.EnvironmentName != "Test Environment" {
 		t.Errorf("Expected EnvironmentName 'Test Environment', got %s", session.EnvironmentName)
 	}
-	if session.Mode != 2 {
-		t.Errorf("Expected Mode 2, got %d", session.Mode)
+	if session.LegacyMode == nil || *session.LegacyMode != 2 {
+		t.Errorf("Expected the legacy mode 2, got %v", session.LegacyMode)
 	}
 	if len(session.Breadcrumb) != 2 {
 		t.Errorf("Expected 2 breadcrumb items, got %d", len(session.Breadcrumb))
@@ -346,8 +334,11 @@ func TestLoadSession_Success(t *testing.T) {
 	if session.Breadcrumb[0] != "Folder" || session.Breadcrumb[1] != "Subfolder" {
 		t.Error("Expected correct breadcrumb values")
 	}
-	if session.Cursor != 10 {
-		t.Errorf("Expected Cursor 10, got %d", session.Cursor)
+	if session.LegacyCursor == nil || *session.LegacyCursor != 10 {
+		t.Errorf("Expected the legacy cursor 10, got %v", session.LegacyCursor)
+	}
+	if !session.TopBarHidden {
+		t.Error("Expected the top bar state kept")
 	}
 }
 
@@ -383,32 +374,6 @@ func TestPersistenceConfig_Structure(t *testing.T) {
 	}
 	if len(config.EnvironmentPaths) != 1 {
 		t.Errorf("Expected 1 environment path, got %d", len(config.EnvironmentPaths))
-	}
-}
-
-func TestSession_Structure(t *testing.T) {
-	session := Session{
-		CollectionName:  "My Collection",
-		EnvironmentName: "My Environment",
-		Mode:            3,
-		Breadcrumb:      []string{"A", "B", "C"},
-		Cursor:          7,
-	}
-
-	if session.CollectionName != "My Collection" {
-		t.Error("Expected correct CollectionName")
-	}
-	if session.EnvironmentName != "My Environment" {
-		t.Error("Expected correct EnvironmentName")
-	}
-	if session.Mode != 3 {
-		t.Error("Expected correct Mode")
-	}
-	if len(session.Breadcrumb) != 3 {
-		t.Error("Expected correct Breadcrumb length")
-	}
-	if session.Cursor != 7 {
-		t.Error("Expected correct Cursor")
 	}
 }
 
@@ -473,12 +438,11 @@ func TestSaveAndLoadSession_RoundTrip(t *testing.T) {
 	tmpHome := t.TempDir()
 	t.Setenv("HOME", tmpHome)
 
-	originalSession := &Session{
+	originalSession := Session{
+		Common:          session.Common{View: "environments", Selections: map[string]string{"environments": "Dev"}, TopBarHidden: true},
 		CollectionName:  "RT Collection",
 		EnvironmentName: "RT Environment",
-		Mode:            4,
 		Breadcrumb:      []string{"RT Folder"},
-		Cursor:          15,
 	}
 
 	err := parser.SaveSession(originalSession)
@@ -497,14 +461,14 @@ func TestSaveAndLoadSession_RoundTrip(t *testing.T) {
 	if loadedSession.EnvironmentName != originalSession.EnvironmentName {
 		t.Error("EnvironmentName mismatch in round trip")
 	}
-	if loadedSession.Mode != originalSession.Mode {
-		t.Error("Mode mismatch in round trip")
+	if loadedSession.View != originalSession.View || loadedSession.Selection("environments") != "Dev" || !loadedSession.TopBarHidden {
+		t.Errorf("Common mismatch in round trip: %+v", loadedSession.Common)
 	}
 	if len(loadedSession.Breadcrumb) != len(originalSession.Breadcrumb) {
 		t.Error("Breadcrumb length mismatch in round trip")
 	}
-	if loadedSession.Cursor != originalSession.Cursor {
-		t.Error("Cursor mismatch in round trip")
+	if loadedSession.LegacyMode != nil || loadedSession.LegacyCursor != nil {
+		t.Error("Expected no legacy fields written")
 	}
 }
 
@@ -552,19 +516,6 @@ func TestLoadState_PartialFailure(t *testing.T) {
 	_, exists := parser.GetCollection("Valid Collection")
 	if !exists {
 		t.Error("Expected valid collection to be loaded despite other failures")
-	}
-}
-
-func TestSaveSession_NilSession(t *testing.T) {
-	parser := NewParser()
-
-	tmpHome := t.TempDir()
-	t.Setenv("HOME", tmpHome)
-
-	err := parser.SaveSession(nil)
-
-	if err != nil {
-		t.Error("Expected to handle nil session gracefully")
 	}
 }
 
@@ -691,7 +642,7 @@ func TestSaveSession_KeepsTheCLISelection(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := parser.SaveSession(&Session{CollectionName: "TUI", Mode: 1}); err != nil {
+	if err := parser.SaveSession(Session{CollectionName: "TUI", Common: session.Common{View: "requests"}}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -703,7 +654,7 @@ func TestSaveSession_KeepsTheCLISelection(t *testing.T) {
 func TestSaveCLISelection_KeepsTheTUISession(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	parser := NewParser()
-	if err := parser.SaveSession(&Session{CollectionName: "TUI", Breadcrumb: []string{"Users"}}); err != nil {
+	if err := parser.SaveSession(Session{CollectionName: "TUI", Breadcrumb: []string{"Users"}}); err != nil {
 		t.Fatal(err)
 	}
 

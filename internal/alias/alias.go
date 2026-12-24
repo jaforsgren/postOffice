@@ -61,7 +61,7 @@ func (c *Config) Save() error {
 		return err
 	}
 
-	return configdir.WriteFile(path, data, configdir.FileMode)
+	return configdir.WriteFile(path, data)
 }
 
 func (c *Config) Set(name string, a Alias) {

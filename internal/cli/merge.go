@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/jaforsgren/postOffice/internal/fsutil"
 	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
@@ -42,6 +43,9 @@ type mergeOptions struct {
 
 // parseMergeArgs parses the arguments following "-m"/"--merge", e.g.
 // "a.json b.json --forceMerge" or "a.json b.json --keep-original -o out.json".
+// mergedFileMode is the mode of a new merge output file; an existing one keeps its own.
+const mergedFileMode = 0o644
+
 func parseMergeArgs(args []string) (*mergeOptions, error) {
 	var positional []string
 	var output string
@@ -142,7 +146,7 @@ func runMerge(out io.Writer, args []string) error {
 		return fmt.Errorf("failed to marshal merged result: %w", err)
 	}
 
-	if err := os.WriteFile(output, bytes, 0644); err != nil {
+	if err := fsutil.WriteFileAtomic(output, bytes, mergedFileMode); err != nil {
 		return fmt.Errorf("failed to write %s: %w", output, err)
 	}
 
