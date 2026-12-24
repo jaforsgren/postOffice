@@ -62,7 +62,7 @@ func (m Model) showLatestWorkflowRun() Model {
 // persist it is reported in the status bar, after the run's outcome.
 func (m Model) recordWorkflowRun() Model {
 	if err := m.workflowRuns.Record(m.workflowRunKey, m.workflowState); err != nil {
-		m.statusMessage += fmt.Sprintf(" (run not saved: %v)", err)
+		m.setStatus(m.statusMessage + fmt.Sprintf(" (run not saved: %v)", err))
 	}
 	return m
 }

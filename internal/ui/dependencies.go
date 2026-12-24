@@ -234,7 +234,7 @@ func (r *prerequisiteRun) atTarget() bool                { return r.current == l
 func handleRunWithPrerequisitesKey(m Model) (Model, tea.Cmd) {
 	item, ok := m.selectedItem()
 	if !ok || !item.IsRequest() {
-		m.statusMessage = "Select a request to run with its prerequisites"
+		m.setStatus("Select a request to run with its prerequisites")
 		return m, nil
 	}
 	return m.runWithPrerequisites(item, m.folderPathForCursor())
@@ -248,25 +248,25 @@ func handleEditDependenciesKey(m Model) (Model, tea.Cmd) {
 // then item itself. Without stale prerequisites it is a plain execution.
 func (m Model) runWithPrerequisites(item postman.Item, viewFolderPath []string) (Model, tea.Cmd) {
 	if m.prerequisiteRun != nil {
-		m.statusMessage = fmt.Sprintf("Prerequisites for %q are still running", m.prerequisiteRun.target().path)
+		m.setStatus(fmt.Sprintf("Prerequisites for %q are still running", m.prerequisiteRun.target().path))
 		return m, nil
 	}
 
 	scope, err := m.dependencyScopeAt(viewFolderPath)
 	if err != nil {
-		m.statusMessage = "Cannot run prerequisites: " + err.Error()
+		m.setStatus("Cannot run prerequisites: " + err.Error())
 		return m, nil
 	}
 	graph, err := scope.loadValidGraph()
 	if err != nil {
-		m.statusMessage = "Cannot run prerequisites: " + singleLineError(err)
+		m.setStatus("Cannot run prerequisites: " + singleLineError(err))
 		return m, nil
 	}
 
 	targetPath := scope.requestPath(viewFolderPath, item.Name)
 	stale, err := graph.StalePrerequisites(targetPath, m.dependencyState(scope))
 	if err != nil {
-		m.statusMessage = "Cannot run prerequisites: " + err.Error()
+		m.setStatus("Cannot run prerequisites: " + err.Error())
 		return m, nil
 	}
 	if len(stale) == 0 && !hasRefreshRules(graph.Node(targetPath)) {
@@ -275,7 +275,7 @@ func (m Model) runWithPrerequisites(item postman.Item, viewFolderPath []string) 
 
 	steps, err := m.prerequisiteSteps(scope, stale)
 	if err != nil {
-		m.statusMessage = "Cannot run prerequisites: " + err.Error()
+		m.setStatus("Cannot run prerequisites: " + err.Error())
 		return m, nil
 	}
 	steps = append(steps, m.newPrerequisiteStep(targetPath, item, viewFolderPath))
@@ -319,7 +319,7 @@ func (m Model) startPrerequisiteStep() (Model, tea.Cmd) {
 		return m.stopPrerequisiteRun(fmt.Sprintf("Cannot execute %q (%s)", step.path, m.statusMessage)), nil
 	}
 	if !run.atTarget() {
-		m.statusMessage = fmt.Sprintf("Running prerequisite %d/%d: %s (for %s)", run.current+1, run.prerequisiteCount(), step.path, run.target().path)
+		m.setStatus(fmt.Sprintf("Running prerequisite %d/%d: %s (for %s)", run.current+1, run.prerequisiteCount(), step.path, run.target().path))
 	}
 	return m, cmd
 }
@@ -351,7 +351,7 @@ func (m Model) continuePrerequisiteRun(msg RequestCompleteMsg) (Model, tea.Cmd) 
 	if run.atTarget() {
 		m.prerequisiteRun = nil
 		if count := run.prerequisiteCount(); count > 0 {
-			m.statusMessage += fmt.Sprintf(" (after %d prerequisite(s))", count)
+			m.setStatus(m.statusMessage + fmt.Sprintf(" (after %d prerequisite(s))", count))
 		}
 		return m, nil
 	}
@@ -387,13 +387,13 @@ func (m Model) refreshPrerequisiteRun(scope dependencyScope, refreshPaths []stri
 
 	m, cmd := m.startPrerequisiteStep()
 	if cmd != nil {
-		m.statusMessage = fmt.Sprintf("%q answered %d, refreshing %s; %s", step.path, status, strings.Join(refreshPaths, ", "), m.statusMessage)
+		m.setStatus(fmt.Sprintf("%q answered %d, refreshing %s; %s", step.path, status, strings.Join(refreshPaths, ", "), m.statusMessage))
 	}
 	return m, cmd
 }
 
 func (m Model) stopPrerequisiteRun(reason string) Model {
-	m.statusMessage = fmt.Sprintf("%s; stopped before %q", reason, m.prerequisiteRun.target().path)
+	m.setStatus(fmt.Sprintf("%s; stopped before %q", reason, m.prerequisiteRun.target().path))
 	m.prerequisiteRun = nil
 	return m
 }

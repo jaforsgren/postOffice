@@ -32,7 +32,7 @@ type dependencyGraphView struct {
 func handleDependencyGraphKey(m Model) (Model, tea.Cmd) {
 	item, ok := m.selectedItem()
 	if !ok || !item.IsRequest() {
-		m.statusMessage = "Select a request to show its dependency graph"
+		m.setStatus("Select a request to show its dependency graph")
 		return m, nil
 	}
 	return m.openDependencyGraph(item, m.folderPathForCursor())
@@ -44,7 +44,7 @@ func handleDependencyGraphCommand(m Model, _ []string) (Model, tea.Cmd) {
 
 func (m Model) openDependencyGraph(item postman.Item, viewFolderPath []string) (Model, tea.Cmd) {
 	if _, err := m.dependencyScopeAt(viewFolderPath); err != nil {
-		m.statusMessage = "Cannot show dependencies: " + err.Error()
+		m.setStatus("Cannot show dependencies: " + err.Error())
 		return m, nil
 	}
 	m.dependencyGraph = dependencyGraphView{
@@ -54,7 +54,7 @@ func (m Model) openDependencyGraph(item postman.Item, viewFolderPath []string) (
 	}
 	m.mode = ViewDependencyGraph
 	m.dependencyGraph.cursor = m.dependencyGraphTargetCursor()
-	m.statusMessage = "Dependency graph of " + item.Name
+	m.setStatus("Dependency graph of " + item.Name)
 	return m, nil
 }
 
@@ -77,7 +77,7 @@ func (m Model) dependencyGraphTargetCursor() int {
 
 func (m Model) closeDependencyGraph() (Model, tea.Cmd) {
 	m.mode = m.dependencyGraph.returnMode
-	m.statusMessage = "Closed dependency graph"
+	m.setStatus("Closed dependency graph")
 	return m, nil
 }
 
@@ -91,7 +91,7 @@ func (m Model) moveDependencyGraphCursor(delta int) Model {
 func (m Model) runDependencyGraphRequest() (Model, tea.Cmd) {
 	selected, err := m.selectedDependencyGraphRequest()
 	if err != nil {
-		m.statusMessage = "Cannot run: " + err.Error()
+		m.setStatus("Cannot run: " + err.Error())
 		return m, nil
 	}
 	return m.runWithPrerequisites(selected.item, selected.viewFolderPath)
@@ -101,12 +101,12 @@ func (m Model) runDependencyGraphRequest() (Model, tea.Cmd) {
 func (m Model) jumpToDependencyGraphRequest() (Model, tea.Cmd) {
 	selected, err := m.selectedDependencyGraphRequest()
 	if err != nil {
-		m.statusMessage = "Cannot jump: " + err.Error()
+		m.setStatus("Cannot jump: " + err.Error())
 		return m, nil
 	}
 
 	m = m.revealRequestsItem(selected.viewFolderPath, selected.item.Name)
-	m.statusMessage = "Jumped to " + selected.path
+	m.setStatus("Jumped to " + selected.path)
 	return m, nil
 }
 

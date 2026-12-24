@@ -122,7 +122,7 @@ func handleToggleListenerKey(m Model) (Model, tea.Cmd) {
 	case ok && item.IsFolder():
 		return m.toggleFolderListeners(item, folderPath)
 	case !ok || !item.IsServiceBusPeek():
-		m.statusMessage = fmt.Sprintf("Select a %s asb:// request, or a folder holding some, to watch", postman.MethodServiceBusPeek)
+		m.setStatus(fmt.Sprintf("Select a %s asb:// request, or a folder holding some, to watch", postman.MethodServiceBusPeek))
 		return m, nil
 	}
 	itemID := m.requestItemID(folderPath, item.Name)
@@ -131,11 +131,10 @@ func handleToggleListenerKey(m Model) (Model, tea.Cmd) {
 	}
 	m, cmd, err := m.startListener(m.listenerSourceAt(item, folderPath, itemID), m.variablesAt(folderPath))
 	if err != nil {
-		m.statusMessage = err.Error()
-		m.statusIsError = true
+		m.setError("Cannot watch "+item.Name, err)
 		return m, nil
 	}
-	m.statusMessage = fmt.Sprintf("Watching %s (%s): %s shows messages", m.listeners[itemID].target, item.Name, listenersViewKey)
+	m.setStatus(fmt.Sprintf("Watching %s (%s): %s shows messages", m.listeners[itemID].target, item.Name, listenersViewKey))
 	return m, cmd
 }
 
@@ -174,7 +173,7 @@ func peekRequestsIn(items []postman.Item, folderPath []string) []peekRequestAt {
 func (m Model) toggleFolderListeners(folder postman.Item, parentPath []string) (Model, tea.Cmd) {
 	requests := peekRequestsIn(folder.Items, append(slices.Clone(parentPath), folder.Name))
 	if len(requests) == 0 {
-		m.statusMessage = fmt.Sprintf("No %s requests in %s", postman.MethodServiceBusPeek, folder.Name)
+		m.setStatus(fmt.Sprintf("No %s requests in %s", postman.MethodServiceBusPeek, folder.Name))
 		return m, nil
 	}
 	itemIDs := make([]string, len(requests))
@@ -188,7 +187,7 @@ func (m Model) toggleFolderListeners(folder postman.Item, parentPath []string) (
 		for _, itemID := range itemIDs {
 			m = m.stopListener(itemID)
 		}
-		m.statusMessage = fmt.Sprintf("Stopped watching %d request(s) in %s", len(itemIDs), folder.Name)
+		m.setStatus(fmt.Sprintf("Stopped watching %d request(s) in %s", len(itemIDs), folder.Name))
 		return m, nil
 	}
 
@@ -206,10 +205,9 @@ func (m Model) toggleFolderListeners(folder postman.Item, parentPath []string) (
 		}
 		cmds = append(cmds, cmd)
 	}
-	m.statusMessage = fmt.Sprintf("Watching %d more request(s) in %s: %s shows messages", len(cmds), folder.Name, listenersViewKey)
+	m.setStatus(fmt.Sprintf("Watching %d more request(s) in %s: %s shows messages", len(cmds), folder.Name, listenersViewKey))
 	if len(failures) > 0 {
-		m.statusMessage = fmt.Sprintf("Watching %d more request(s) in %s; %s", len(cmds), folder.Name, strings.Join(failures, "; "))
-		m.statusIsError = true
+		m.setError(fmt.Sprintf("Watching %d more request(s) in %s", len(cmds), folder.Name), errors.New(strings.Join(failures, "; ")))
 	}
 	return m, tea.Batch(cmds...)
 }
@@ -243,7 +241,7 @@ func (m Model) stopListener(itemID string) Model {
 	if active, ok := m.listeners[itemID]; ok {
 		active.cancel()
 		delete(m.listeners, itemID)
-		m.statusMessage = fmt.Sprintf("Stopped watching %s", active.target)
+		m.setStatus(fmt.Sprintf("Stopped watching %s", active.target))
 	}
 	return m
 }
@@ -251,14 +249,14 @@ func (m Model) stopListener(itemID string) Model {
 // stopAllListeners stops every listener; their messages stay listed.
 func (m Model) stopAllListeners() Model {
 	if len(m.listeners) == 0 {
-		m.statusMessage = "No listener is running"
+		m.setStatus("No listener is running")
 		return m
 	}
 	count := len(m.listeners)
 	for itemID := range m.listeners {
 		m = m.stopListener(itemID)
 	}
-	m.statusMessage = fmt.Sprintf("Stopped %d listener(s)", count)
+	m.setStatus(fmt.Sprintf("Stopped %d listener(s)", count))
 	return m
 }
 
@@ -298,8 +296,7 @@ func (m Model) resumeListeners(watched []postman.WatchedRequest) (Model, tea.Cmd
 		cmds = append(cmds, cmd)
 	}
 	if len(failures) > 0 {
-		m.statusMessage = "Not resuming every watch: " + strings.Join(failures, "; ")
-		m.statusIsError = true
+		m.setError("Not resuming every watch", errors.New(strings.Join(failures, "; ")))
 	}
 	return m, tea.Batch(cmds...)
 }
@@ -437,7 +434,7 @@ func (m Model) openListeners() (Model, tea.Cmd) {
 	}
 	m.mode = ViewListeners
 	m.unseenListenedMessages = 0
-	m.statusMessage = fmt.Sprintf("%d listener(s), %d message(s)", len(m.listeners), len(m.listenedMessages))
+	m.setStatus(fmt.Sprintf("%d listener(s), %d message(s)", len(m.listeners), len(m.listenedMessages)))
 	return m, nil
 }
 
@@ -446,14 +443,14 @@ func (m Model) openListeners() (Model, tea.Cmd) {
 func (m Model) closeListeners() (Model, tea.Cmd) {
 	if m.listenerQuery != "" {
 		m = m.clearSearch()
-		m.statusMessage = "Search cleared"
+		m.setStatus("Search cleared")
 		return m, nil
 	}
 	m.mode = m.listenersReturnMode
 	if m.mode == viewUnset {
 		m.mode = ViewRequests
 	}
-	m.statusMessage = "Closed listeners"
+	m.setStatus("Closed listeners")
 	return m, nil
 }
 
@@ -469,7 +466,7 @@ func handleClearListenedMessagesKey(m Model) (Model, tea.Cmd) {
 	m.listenedMessages = nil
 	m.heldListenedMessages = nil
 	m = m.followLatestListenedMessage()
-	m.statusMessage = "Cleared listened messages"
+	m.setStatus("Cleared listened messages")
 	return m, nil
 }
 
@@ -478,14 +475,14 @@ func handleClearListenedMessagesKey(m Model) (Model, tea.Cmd) {
 func handlePauseListenersKey(m Model) (Model, tea.Cmd) {
 	if !m.listenersPaused {
 		m.listenersPaused = true
-		m.statusMessage = fmt.Sprintf("Paused: new messages are held until %s", pauseListenersKey)
+		m.setStatus(fmt.Sprintf("Paused: new messages are held until %s", pauseListenersKey))
 		return m, nil
 	}
 	held := len(m.heldListenedMessages)
 	m.listenersPaused = false
 	m = m.addListenedMessages(m.heldListenedMessages)
 	m.heldListenedMessages = nil
-	m.statusMessage = fmt.Sprintf("Resumed: %d held message(s) added", held)
+	m.setStatus(fmt.Sprintf("Resumed: %d held message(s) added", held))
 	return m, nil
 }
 
@@ -493,7 +490,7 @@ func handlePauseListenersKey(m Model) (Model, tea.Cmd) {
 func handleListenerFilterKey(m Model) (Model, tea.Cmd) {
 	sources := m.listenedSources()
 	if len(sources) == 0 {
-		m.statusMessage = "No messages to filter"
+		m.setStatus("No messages to filter")
 		return m, nil
 	}
 	next := 0
@@ -503,11 +500,11 @@ func handleListenerFilterKey(m Model) (Model, tea.Cmd) {
 	m = m.followLatestListenedMessage()
 	if next >= len(sources) {
 		m.listenerFilter = ""
-		m.statusMessage = "Showing every listener's messages"
+		m.setStatus("Showing every listener's messages")
 		return m, nil
 	}
 	m.listenerFilter = sources[next].itemID
-	m.statusMessage = fmt.Sprintf("Showing messages from %s (%s) only; %s for the next listener", sources[next].target, sources[next].name, listenerFilterKey)
+	m.setStatus(fmt.Sprintf("Showing messages from %s (%s) only; %s for the next listener", sources[next].target, sources[next].name, listenerFilterKey))
 	return m, nil
 }
 
@@ -537,12 +534,12 @@ func (m Model) selectedListenedMessage() (listenedMessage, bool) {
 func (m Model) showListenedMessage() (Model, tea.Cmd) {
 	selected, ok := m.selectedListenedMessage()
 	if !ok {
-		m.statusMessage = errNoListenedMessage.Error()
+		m.setStatus(errNoListenedMessage.Error())
 		return m, nil
 	}
 	m.mode = ViewListenerMessage
 	m.configureViewport(&m.listenerMessageViewport, strings.Join(listenedMessageLines(selected), "\n"))
-	m.statusMessage = fmt.Sprintf("Message #%d from %s", selected.message.SequenceNumber, selected.source.target)
+	m.setStatus(fmt.Sprintf("Message #%d from %s", selected.message.SequenceNumber, selected.source.target))
 	return m, nil
 }
 
@@ -584,7 +581,7 @@ func handleCopyListenedMessageKey(m Model) (Model, tea.Cmd) {
 	if err := clipboard.WriteAll(selected.message.BodyText()); err != nil {
 		return m.copyFailed(err), nil
 	}
-	m.statusMessage = fmt.Sprintf("Copied the body of #%d to clipboard", selected.message.SequenceNumber)
+	m.setStatus(fmt.Sprintf("Copied the body of #%d to clipboard", selected.message.SequenceNumber))
 	return m, nil
 }
 
@@ -600,12 +597,12 @@ func handleOpenListenedMessagesKey(m Model) (Model, tea.Cmd) {
 		}
 	}
 	if len(messages) == 0 {
-		m.statusMessage = errNoListenedMessage.Error()
+		m.setStatus(errNoListenedMessage.Error())
 		return m, nil
 	}
 	content, err := listenedMessagesJSON(messages)
 	if err != nil {
-		m.statusMessage = err.Error()
+		m.setStatus(err.Error())
 		return m, nil
 	}
 	return m.openReadOnlyReport(listenedMessagesFilePattern, content, listenedMessagesLabel)

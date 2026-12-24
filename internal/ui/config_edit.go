@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"os/exec"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -20,8 +19,7 @@ type configEditFinishedMsg struct {
 func handleConfigCommand(m Model, args []string) (Model, tea.Cmd) {
 	path, err := postman.StateFilePath()
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Cannot locate the config: %v", err)
-		m.statusIsError = true
+		m.setError("Cannot locate the config", err)
 		return m, nil
 	}
 	return m, tea.ExecProcess(exec.Command(editorBin(), path), func(err error) tea.Msg {
@@ -31,13 +29,11 @@ func handleConfigCommand(m Model, args []string) (Model, tea.Cmd) {
 
 func (m Model) applyConfigEdit(msg configEditFinishedMsg) Model {
 	if msg.err != nil {
-		m.statusMessage = fmt.Sprintf("Editor error: %v", msg.err)
-		m.statusIsError = true
+		m.setError("Editor error", msg.err)
 		return m
 	}
 	if err := m.parser.LoadState(); err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to reload %s: %v", msg.path, err)
-		m.statusIsError = true
+		m.setError("Failed to reload "+msg.path, err)
 		return m
 	}
 	m.environment = m.parser.MergedEnvironment()
@@ -48,6 +44,6 @@ func (m Model) applyConfigEdit(msg configEditFinishedMsg) Model {
 	case ViewEnvironments:
 		m = m.loadEnvironmentsList()
 	}
-	m.statusMessage = "Reloaded " + msg.path
+	m.setStatus("Reloaded " + msg.path)
 	return m
 }

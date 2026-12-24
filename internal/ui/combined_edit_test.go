@@ -164,7 +164,7 @@ func TestCombinedView_TopLevelRefusesNewItems(t *testing.T) {
 
 	m, _ = handleAddNewRequestKey(m)
 
-	if m.statusMessage != combinedRootEditMessage || m.requestTypeSelectionMode {
+	if m.statusMessage != openCollectionFirst+": "+errCombinedRootEdit.Error() || m.requestTypeSelectionMode {
 		t.Errorf("expected adding at the combined root to be refused, got %q", m.statusMessage)
 	}
 	if _, cmd := m.openVimForCurrentLevel(); cmd != nil {

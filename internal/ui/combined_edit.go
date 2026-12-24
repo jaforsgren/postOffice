@@ -1,12 +1,15 @@
 package ui
 
 import (
+	"errors"
 	"slices"
 
 	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
-const combinedRootEditMessage = "Open a collection first: the combined view's top level holds one folder per collection"
+const openCollectionFirst = "Open a collection first"
+
+var errCombinedRootEdit = errors.New("the combined view's top level holds one folder per collection")
 
 // owningCollectionName is the collection whose file holds folderPath. In the
 // combined view every path starts at the group folder named after its
@@ -53,8 +56,7 @@ func (m Model) isCombinedRoot(folderPath []string) bool {
 }
 
 func (m Model) blockCombinedRootEdit() Model {
-	m.statusMessage = combinedRootEditMessage
-	m.statusIsError = true
+	m.setError(openCollectionFirst, errCombinedRootEdit)
 	return m
 }
 

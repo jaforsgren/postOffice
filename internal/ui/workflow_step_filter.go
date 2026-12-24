@@ -80,7 +80,7 @@ func handleStepFilterKey(m Model) (Model, tea.Cmd) {
 	m.workflowStepFilter = m.workflowStepFilter.next()
 	m.workflowCursor = min(m.workflowCursor, max(len(m.workflowTreeRows())-1, 0))
 	m.workflowPreviewScroll = 0
-	m.statusMessage = fmt.Sprintf("Steps: %s  (%s for next)", m.workflowStepFilter, stepFilterKey)
+	m.setStatus(fmt.Sprintf("Steps: %s  (%s for next)", m.workflowStepFilter, stepFilterKey))
 	return m, nil
 }
 

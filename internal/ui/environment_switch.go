@@ -15,7 +15,7 @@ const nextEnvironmentKey = "ctrl+n"
 func handleNextEnvironmentKey(m Model) (Model, tea.Cmd) {
 	names := m.parser.ListEnvironments()
 	if len(names) == 0 {
-		m.statusMessage = "No environments loaded"
+		m.setStatus("No environments loaded")
 		return m, nil
 	}
 
@@ -31,9 +31,9 @@ func handleNextEnvironmentKey(m Model) (Model, tea.Cmd) {
 	if m.mode == ViewVariables {
 		m = m.loadVariablesList()
 	}
-	m.statusMessage = fmt.Sprintf("Environment: %s (%d/%d)", environment.Name, next+1, len(names))
+	m.setStatus(fmt.Sprintf("Environment: %s (%d/%d)", environment.Name, next+1, len(names)))
 	if err := m.parser.SaveState(); err != nil {
-		m.statusMessage += " (warning: failed to save state)"
+		m.setStatus(m.statusMessage + " (warning: failed to save state)")
 	}
 	return m, nil
 }

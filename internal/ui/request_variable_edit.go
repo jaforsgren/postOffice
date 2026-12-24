@@ -171,27 +171,27 @@ func (m Model) startRequestVariableEdit(row requestVariableRow) (Model, tea.Cmd)
 	if row.variableValue().IsChoice() {
 		m.requestVarEdit = requestVarEditChoices
 		m.requestVarChoiceCursor = row.variableValue().ChoiceIndex()
-		m.statusMessage = fmt.Sprintf("Choose {{%s}}", row.Key)
+		m.setStatus(fmt.Sprintf("Choose {{%s}}", row.Key))
 		return m, nil
 	}
 	m.editFieldInput.SetValue(row.Value)
 	m.editFieldInput.CursorEnd()
 	m.requestVarEdit = requestVarEditText
-	m.statusMessage = fmt.Sprintf("Editing {{%s}}", row.Key)
+	m.setStatus(fmt.Sprintf("Editing {{%s}}", row.Key))
 	return m, m.editFieldInput.Focus()
 }
 
 func (m Model) startNewChoice(row requestVariableRow) (Model, tea.Cmd) {
 	m.editFieldInput.SetValue("")
 	m.requestVarEdit = requestVarEditNewChoice
-	m.statusMessage = fmt.Sprintf("New choice for {{%s}}", row.Key)
+	m.setStatus(fmt.Sprintf("New choice for {{%s}}", row.Key))
 	return m, m.editFieldInput.Focus()
 }
 
 func (m Model) stopRequestVariableEdit(status string) Model {
 	m.requestVarEdit = requestVarEditNone
 	m.editFieldInput.Blur()
-	m.statusMessage = status
+	m.setStatus(status)
 	return m
 }
 
@@ -253,7 +253,7 @@ func (m Model) startChoiceNote(row requestVariableRow) (Model, tea.Cmd) {
 	m.editFieldInput.SetValue(row.variableValue().ChoiceNote(m.requestVarChoiceCursor))
 	m.editFieldInput.CursorEnd()
 	m.requestVarEdit = requestVarEditChoiceNote
-	m.statusMessage = fmt.Sprintf("Note for {{%s}} = %s", row.Key, row.Choices[m.requestVarChoiceCursor])
+	m.setStatus(fmt.Sprintf("Note for {{%s}} = %s", row.Key, row.Choices[m.requestVarChoiceCursor]))
 	return m, m.editFieldInput.Focus()
 }
 

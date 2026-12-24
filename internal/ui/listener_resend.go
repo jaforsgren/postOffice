@@ -37,7 +37,7 @@ func listenedSendItem(listened listenedMessage) (postman.Item, error) {
 func handleResendListenedMessageKey(m Model) (Model, tea.Cmd) {
 	selected, ok := m.selectedListenedMessage()
 	if !ok {
-		m.statusMessage = errNoListenedMessage.Error()
+		m.setStatus(errNoListenedMessage.Error())
 		return m, nil
 	}
 	item, err := listenedSendItem(selected)
@@ -65,7 +65,7 @@ func handleResendListenedMessageKey(m Model) (Model, tea.Cmd) {
 	itemID := selected.source.itemID + resentItemSuffix
 	m.requestExecutions[itemID] = &RequestExecution{Status: statusSending, Timestamp: time.Now()}
 	environmentName := m.environmentName()
-	m.statusMessage = fmt.Sprintf("Resending #%d to %s", selected.message.SequenceNumber, item.Request.URL.Raw)
+	m.setStatus(fmt.Sprintf("Resending #%d to %s", selected.message.SequenceNumber, item.Request.URL.Raw))
 	return m, func() tea.Msg {
 		result := execution.Run(context.Background())
 		return RequestCompleteMsg{
@@ -86,7 +86,7 @@ func handleResendListenedMessageKey(m Model) (Model, tea.Cmd) {
 func handleSaveListenedMessageKey(m Model) (Model, tea.Cmd) {
 	selected, ok := m.selectedListenedMessage()
 	if !ok {
-		m.statusMessage = errNoListenedMessage.Error()
+		m.setStatus(errNoListenedMessage.Error())
 		return m, nil
 	}
 	item, err := listenedSendItem(selected)
@@ -107,12 +107,11 @@ func handleSaveListenedMessageKey(m Model) (Model, tea.Cmd) {
 		return m.listenedMessageFailed("save", err), nil
 	}
 	m = m.reloadMergedCollection().refreshCurrentView()
-	m.statusMessage = fmt.Sprintf("Saved request %q in %s", item.Name, postman.JoinItemPath(append([]string{source.collectionName}, source.folderPath...)...))
+	m.setStatus(fmt.Sprintf("Saved request %q in %s", item.Name, postman.JoinItemPath(append([]string{source.collectionName}, source.folderPath...)...)))
 	return m, nil
 }
 
 func (m Model) listenedMessageFailed(action string, err error) Model {
-	m.statusMessage = fmt.Sprintf("Cannot %s the message: %v", action, err)
-	m.statusIsError = true
+	m.setError(fmt.Sprintf("Cannot %s the message", action), err)
 	return m
 }

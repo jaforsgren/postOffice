@@ -37,7 +37,7 @@ func folderRunPrompt(folderPath []string, settings runSettings) string {
 // requestFolderRun asks for confirmation before running the folder at the cursor as a workflow.
 func (m Model) requestFolderRun(folder postman.Item, parentPath []string) Model {
 	if m.workflowChan != nil {
-		m.statusMessage = "Workflow already running"
+		m.setStatus("Workflow already running")
 		return m
 	}
 	run := folderRun{
@@ -55,7 +55,7 @@ func (m Model) requestFolderRun(folder postman.Item, parentPath []string) Model 
 // folder has none yet (or its requests changed and the saved one was never hand-edited).
 func (m Model) runFolderAsWorkflow(run folderRun) (Model, tea.Cmd) {
 	if m.collection == nil {
-		m.statusMessage = "Load a collection first"
+		m.setStatus("Load a collection first")
 		return m, nil
 	}
 	collection, folderPath := m.collectionScope(run.folderPath)
@@ -86,14 +86,13 @@ func (m Model) runFolderAsWorkflow(run folderRun) (Model, tea.Cmd) {
 
 	m, cmd := m.startWorkflow(wf)
 	if cmd != nil {
-		m.statusMessage = folderRunStatus(wf, resolution)
+		m.setStatus(folderRunStatus(wf, resolution))
 	}
 	return m, cmd
 }
 
 func (m Model) folderRunError(err error) Model {
-	m.statusMessage = fmt.Sprintf("Cannot run folder as workflow: %v", err)
-	m.statusIsError = true
+	m.setError("Cannot run folder as workflow", err)
 	return m
 }
 

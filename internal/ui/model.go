@@ -121,17 +121,19 @@ type Model struct {
 	height            int
 	statusMessage     string
 	statusIsError     bool
-	lastResponse      *http.Response
-	lastTestResult    *script.TestResult
-	currentInfoItem   *postman.Item
-	jsonContent       string
-	searchMode        bool
-	searchInput       textinput.Model
-	searchActive      bool
-	filteredItems     []string
-	filteredIndices   []int
-	allItems          []string
-	allCurrentItems   []postman.Item
+	// statusGeneration counts status messages, so a clear scheduled for an older one is ignored.
+	statusGeneration int
+	lastResponse     *http.Response
+	lastTestResult   *script.TestResult
+	currentInfoItem  *postman.Item
+	jsonContent      string
+	searchMode       bool
+	searchInput      textinput.Model
+	searchActive     bool
+	filteredItems    []string
+	filteredIndices  []int
+	allItems         []string
+	allCurrentItems  []postman.Item
 	// allVariables holds the Variables list while a search filters it.
 	allVariables []postman.VariableSource
 	// workflowTreeQuery is the workflows tree search, lower case (see searchWorkflowTree).

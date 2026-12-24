@@ -102,18 +102,17 @@ func (m Model) runConfig() (*postman.Environment, workflow.ExecutionOptions, err
 
 func handleRunOptsCommand(m Model, args []string) (Model, tea.Cmd) {
 	if len(args) == 0 {
-		m.statusMessage = "Run options: " + m.runSettings.describe()
+		m.setStatus("Run options: " + m.runSettings.describe())
 		return m, nil
 	}
 
 	updated, err := m.applyRunOption(args[0])
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("%v. %s", err, runOptsUsage)
-		m.statusIsError = true
+		m.setError("Invalid run options", fmt.Errorf("%w. %s", err, runOptsUsage))
 		return m, nil
 	}
 	m.runSettings = updated
-	m.statusMessage = "Run options: " + updated.describe()
+	m.setStatus("Run options: " + updated.describe())
 	return m, nil
 }
 

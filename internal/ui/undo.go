@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -8,6 +9,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/jaforsgren/postOffice/internal/logger"
 )
+
+var errUnsavedEdits = errors.New("save or discard its unsaved changes first (:w or :changes)")
 
 const (
 	undoKey = "u"
@@ -102,13 +105,12 @@ func handleRedoKey(m Model) (Model, tea.Cmd) {
 // would lose.
 func (m Model) restoreSnapshot(from, to *[]fileSnapshot, verb, emptyMessage string) Model {
 	if len(*from) == 0 {
-		m.statusMessage = emptyMessage
+		m.setStatus(emptyMessage)
 		return m
 	}
 	snapshot := (*from)[len(*from)-1]
 	if m.hasUnsavedEdits(snapshot) {
-		m.statusMessage = fmt.Sprintf("Save or discard the unsaved changes to %s first (:w or :changes)", snapshot.name)
-		m.statusIsError = true
+		m.setError("Cannot restore "+snapshot.name, errUnsavedEdits)
 		return m
 	}
 
@@ -120,15 +122,14 @@ func (m Model) restoreSnapshot(from, to *[]fileSnapshot, verb, emptyMessage stri
 		err = m.reloadSnapshotFile(snapshot)
 	}
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to restore %s: %v", snapshot.name, err)
-		m.statusIsError = true
+		m.setError("Failed to restore "+snapshot.name, err)
 		return m
 	}
 
 	*from = (*from)[:len(*from)-1]
 	*to = pushSnapshot(*to, fileSnapshot{kind: snapshot.kind, name: snapshot.name, path: snapshot.path, data: current})
 	m = m.refreshAfterRestore(snapshot)
-	m.statusMessage = fmt.Sprintf("%s last change to %s %s", verb, snapshot.kind, snapshot.name)
+	m.setStatus(fmt.Sprintf("%s last change to %s %s", verb, snapshot.kind, snapshot.name))
 	return m
 }
 

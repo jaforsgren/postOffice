@@ -28,7 +28,7 @@ func (m Model) openRequestPanel(item postman.Item) Model {
 	m.mode = ViewResponse
 
 	m.configureViewport(&m.responseViewport, strings.Join(m.responseViewLines(), "\n"))
-	m.statusMessage = requestPanelStatusMessage
+	m.setStatus(requestPanelStatusMessage)
 	return m
 }
 

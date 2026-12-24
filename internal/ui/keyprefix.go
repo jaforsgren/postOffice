@@ -11,7 +11,7 @@ func (m Model) handlePrefixKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch prefix {
 	case keyYank:
 		if key == keyEsc {
-			m.statusMessage = ""
+			m.setStatus("")
 			return m, nil
 		}
 		return m.yank(key), nil

@@ -44,11 +44,11 @@ func handleRequestVariablesKey(m Model) (Model, tea.Cmd) {
 		return m.openScopeVariables(append(slices.Clone(folderPath), item.Name)), nil
 	}
 	if !ok || !item.IsRequest() {
-		m.statusMessage = "Select a request or folder to edit its variables"
+		m.setStatus("Select a request or folder to edit its variables")
 		return m, nil
 	}
 	if len(postman.ReferencedItemVariables(item)) == 0 {
-		m.statusMessage = fmt.Sprintf("%s uses no {{variables}}", item.Name)
+		m.setStatus(fmt.Sprintf("%s uses no {{variables}}", item.Name))
 		return m, nil
 	}
 
@@ -59,7 +59,7 @@ func handleRequestVariablesKey(m Model) (Model, tea.Cmd) {
 	m.requestVarEdit = requestVarEditNone
 	m.requestVarsReturnMode = m.mode
 	m.mode = ViewRequestVariables
-	m.statusMessage = fmt.Sprintf("Variables used by %s", item.Name)
+	m.setStatus(fmt.Sprintf("Variables used by %s", item.Name))
 	return m, nil
 }
 
@@ -94,7 +94,7 @@ func firstUndefinedRow(rows []requestVariableRow) int {
 // refreshing the request info panel so it shows the new values.
 func (m Model) closeRequestVariables() Model {
 	m.mode = m.requestVarsReturnMode
-	m.statusMessage = ""
+	m.setStatus("")
 	if m.mode == ViewResponse && m.responsePanelItem != nil {
 		m.configureViewport(&m.responseViewport, strings.Join(m.responseViewLines(), "\n"))
 	}
@@ -179,11 +179,10 @@ func (m Model) saveRequestVariable(key string, value postman.VariableValue) Mode
 		m = m.reloadMergedCollection()
 	}
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Set {{%s}} but failed to save %s: %v", key, owner.Name, err)
-		m.statusIsError = true
+		m.setError(fmt.Sprintf("Set {{%s}} but failed to save %s", key, owner.Name), err)
 		return m
 	}
-	m.statusMessage = fmt.Sprintf("Saved {{%s}} to %s", key, owner.Name)
+	m.setStatus(fmt.Sprintf("Saved {{%s}} to %s", key, owner.Name))
 	return m
 }
 

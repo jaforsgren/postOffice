@@ -32,11 +32,11 @@ func handleCancelKey(m Model) (Model, tea.Cmd) {
 
 func handleCancelWorkflowRunKey(m Model) (Model, tea.Cmd) {
 	if m.cancelWorkflowRun == nil {
-		m.statusMessage = "No workflow is running"
+		m.setStatus("No workflow is running")
 		return m, nil
 	}
 	m.cancelWorkflowRun()
-	m.statusMessage = fmt.Sprintf("Cancelling workflow %q...", m.workflowState.WorkflowName)
+	m.setStatus(fmt.Sprintf("Cancelling workflow %q...", m.workflowState.WorkflowName))
 	return m, nil
 }
 
@@ -54,19 +54,19 @@ func (m Model) forgetWorkflowRun() Model {
 // folder step, and lets the run carry on with the next step.
 func handleAbortWorkflowStepKey(m Model) (Model, tea.Cmd) {
 	if m.abortWorkflowStep == nil {
-		m.statusMessage = "No workflow is running"
+		m.setStatus("No workflow is running")
 		return m, nil
 	}
 	runID, ok := m.abortableWorkflowStepID()
 	if !ok {
-		m.statusMessage = "No step is running"
+		m.setStatus("No step is running")
 		return m, nil
 	}
 	if !m.abortWorkflowStep(runID) {
-		m.statusMessage = fmt.Sprintf("Step %q already finished", runID)
+		m.setStatus(fmt.Sprintf("Step %q already finished", runID))
 		return m, nil
 	}
-	m.statusMessage = fmt.Sprintf("Aborting step %q, the run carries on...", runID)
+	m.setStatus(fmt.Sprintf("Aborting step %q, the run carries on...", runID))
 	return m, nil
 }
 
@@ -94,14 +94,14 @@ func handleCancelRequestKey(m Model) (Model, tea.Cmd) {
 	itemID, ok := m.cancellableRequestID()
 	if !ok {
 		if len(m.inFlightRequests) == 0 {
-			m.statusMessage = "No request is being sent"
+			m.setStatus("No request is being sent")
 		} else {
-			m.statusMessage = "Select the request to cancel"
+			m.setStatus("Select the request to cancel")
 		}
 		return m, nil
 	}
 	m.inFlightRequests[itemID]()
-	m.statusMessage = fmt.Sprintf("Cancelling %s...", itemID)
+	m.setStatus(fmt.Sprintf("Cancelling %s...", itemID))
 	return m, nil
 }
 
@@ -134,6 +134,6 @@ func (m Model) forgetInFlightRequest(itemID string) Model {
 func (m Model) completeCancelledRequest(msg RequestCompleteMsg) Model {
 	m = m.forgetInFlightRequest(msg.ItemID)
 	m.requestExecutions[msg.ItemID] = &RequestExecution{Status: statusCancelled, Duration: msg.Response.Duration}
-	m.statusMessage = fmt.Sprintf("Cancelled: %s", msg.ItemName)
+	m.setStatus(fmt.Sprintf("Cancelled: %s", msg.ItemName))
 	return m
 }

@@ -93,7 +93,7 @@ func handleJumpBackKey(m Model) (Model, tea.Cmd) {
 		}
 	}
 	if m.jumpIndex == 0 {
-		m.statusMessage = "Already at the oldest jump"
+		m.setStatus("Already at the oldest jump")
 		return m, nil
 	}
 	return m.jumpTo(m.jumpIndex - 1)
@@ -101,7 +101,7 @@ func handleJumpBackKey(m Model) (Model, tea.Cmd) {
 
 func handleJumpForwardKey(m Model) (Model, tea.Cmd) {
 	if m.jumpIndex >= len(m.jumps)-1 {
-		m.statusMessage = "Already at the newest jump"
+		m.setStatus("Already at the newest jump")
 		return m, nil
 	}
 	return m.jumpTo(m.jumpIndex + 1)
@@ -112,7 +112,7 @@ func (m Model) jumpTo(index int) (Model, tea.Cmd) {
 	if !m.showJumpCollection(location) {
 		m.jumps = slices.Delete(m.jumps, index, index+1)
 		m.jumpIndex = min(index, len(m.jumps))
-		m.statusMessage = fmt.Sprintf("Collection %s is no longer loaded", location.collectionName)
+		m.setStatus(fmt.Sprintf("Collection %s is no longer loaded", location.collectionName))
 		return m, nil
 	}
 
@@ -123,7 +123,7 @@ func (m Model) jumpTo(index int) (Model, tea.Cmd) {
 	if i := slices.IndexFunc(m.currentItems, func(item postman.Item) bool { return item.Name == location.itemName }); i >= 0 {
 		m.cursor = i
 	}
-	m.statusMessage = fmt.Sprintf("Jump %d/%d", index+1, len(m.jumps))
+	m.setStatus(fmt.Sprintf("Jump %d/%d", index+1, len(m.jumps)))
 	return m, nil
 }
 

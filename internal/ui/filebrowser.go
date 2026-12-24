@@ -67,7 +67,7 @@ func (m Model) enterFileBrowser(command string) Model {
 func (m Model) loadDirectoryContents() Model {
 	entries, err := listDirectory(m.fileBrowserCwd)
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Error reading directory: %v", err)
+		m.setStatus(fmt.Sprintf("Error reading directory: %v", err))
 		return m
 	}
 
@@ -86,9 +86,9 @@ func (m Model) loadDirectoryContents() Model {
 	m.currentItems = []postman.Item{}
 
 	if len(m.items) == 0 {
-		m.statusMessage = "No .json files or directories found"
+		m.setStatus("No .json files or directories found")
 	} else {
-		m.statusMessage = fmt.Sprintf("%d items", len(m.items))
+		m.setStatus(fmt.Sprintf("%d items", len(m.items)))
 	}
 
 	return m
@@ -99,12 +99,12 @@ func (m Model) navigateIntoDirectory(dirName string) Model {
 
 	fileInfo, err := os.Stat(newPath)
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Error accessing directory: %v", err)
+		m.setStatus(fmt.Sprintf("Error accessing directory: %v", err))
 		return m
 	}
 
 	if !fileInfo.IsDir() {
-		m.statusMessage = "Not a directory"
+		m.setStatus("Not a directory")
 		return m
 	}
 
@@ -117,7 +117,7 @@ func (m Model) navigateUpDirectory() Model {
 	if len(m.fileBrowserPath) == 0 {
 		parent := filepath.Dir(m.fileBrowserCwd)
 		if parent == m.fileBrowserCwd {
-			m.statusMessage = "Already at root directory"
+			m.setStatus("Already at root directory")
 			return m
 		}
 		m.fileBrowserCwd = parent
@@ -163,7 +163,7 @@ func (m Model) exitFileBrowser() Model {
 	m.mode = m.previousMode
 	m.fileBrowserCwd = ""
 	m.fileBrowserPath = []string{}
-	m.statusMessage = "File browser cancelled"
+	m.setStatus("File browser cancelled")
 	return m
 }
 

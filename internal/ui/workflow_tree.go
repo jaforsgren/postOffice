@@ -314,17 +314,16 @@ func enclosingRunIDs(runID string) []string {
 func handleJumpToStepRequestKey(m Model) (Model, tea.Cmd) {
 	step, owner, ok := m.selectedStepWithOwner()
 	if !ok {
-		m.statusMessage = "Select a step to jump to its request"
+		m.setStatus("Select a step to jump to its request")
 		return m, nil
 	}
 	item, folderPath, err := resolveItemPath(m.collectionOwning(owner), step.Target())
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Cannot find %q: %v", step.Target(), err)
-		m.statusIsError = true
+		m.setError(fmt.Sprintf("Cannot find %q", step.Target()), err)
 		return m, nil
 	}
 	m = m.revealRequestsItem(m.workflowViewPathIn(owner, folderPath), item.Name)
-	m.statusMessage = "Jumped to " + step.Target()
+	m.setStatus("Jumped to " + step.Target())
 	return m, nil
 }
 
@@ -396,7 +395,7 @@ func withSelectedWorkflow(handler KeyHandler) KeyHandler {
 		}
 		wf, ok := m.selectedListWorkflow()
 		if !ok {
-			m.statusMessage = "No workflow selected"
+			m.setStatus("No workflow selected")
 			return m, nil
 		}
 		if m.activeWorkflow != wf {

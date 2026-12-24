@@ -109,7 +109,7 @@ type VimEditCompleteMsg struct {
 
 func (m Model) openVimForItem(item postman.Item, folderPath []string) (Model, tea.Cmd) {
 	if item.Request == nil {
-		m.statusMessage = "No request data to edit"
+		m.setStatus("No request data to edit")
 		return m, nil
 	}
 
@@ -134,7 +134,7 @@ func (m Model) openVimForItem(item postman.Item, folderPath []string) (Model, te
 
 func (m Model) openVimForEditState() (Model, tea.Cmd) {
 	if m.editRequest == nil {
-		m.statusMessage = "No request in edit state"
+		m.setStatus("No request in edit state")
 		return m, nil
 	}
 
@@ -200,23 +200,23 @@ func (m Model) applyVimEdit(msg VimEditCompleteMsg) Model {
 	defer os.Remove(msg.TempFile)
 
 	if msg.Err != nil {
-		m.statusMessage = fmt.Sprintf("Editor error: %v", msg.Err)
+		m.setStatus(fmt.Sprintf("Editor error: %v", msg.Err))
 		return m
 	}
 
 	data, changed, err := readEditedFile(msg.TempFile, msg.OriginalContent)
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to read edited file: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to read edited file: %v", err))
 		return m
 	}
 	if !changed {
-		m.statusMessage = noEditorChangesMessage
+		m.setStatus(noEditorChangesMessage)
 		return m
 	}
 
 	var payload vimEditPayload
 	if err := json.Unmarshal(data, &payload); err != nil {
-		m.statusMessage = fmt.Sprintf("Invalid JSON in edited file: %v", err)
+		m.setStatus(fmt.Sprintf("Invalid JSON in edited file: %v", err))
 		return m
 	}
 
@@ -237,7 +237,7 @@ func (m Model) applyVimEditToEditState(payload vimEditPayload) Model {
 	}
 	m.editRequest.Body.Raw = decodeVimBody(payload.Body)
 
-	m.statusMessage = fmt.Sprintf("Updated from editor: %s (use :w to save to file)", payload.Name)
+	m.setStatus(fmt.Sprintf("Updated from editor: %s (use :w to save to file)", payload.Name))
 	return m
 }
 
@@ -268,7 +268,7 @@ func (m Model) applyVimEditToCollection(msg VimEditCompleteMsg, payload vimEditP
 	}
 
 	if !m.updateRequestInCollection(msg.FolderPath, msg.OriginalName, newName, updatedReq) {
-		m.statusMessage = "Failed to update request in collection"
+		m.setStatus("Failed to update request in collection")
 		return m
 	}
 
@@ -279,7 +279,7 @@ func (m Model) applyVimEditToCollection(msg VimEditCompleteMsg, payload vimEditP
 	}
 
 	m = m.refreshCurrentView()
-	m.statusMessage = fmt.Sprintf("Updated from editor: %s (use :w to save to file)", newName)
+	m.setStatus(fmt.Sprintf("Updated from editor: %s (use :w to save to file)", newName))
 	return m
 }
 
@@ -324,14 +324,14 @@ type VimRunViewCompleteMsg struct {
 // snapshot: a run still in progress keeps going and is not re-exported.
 func (m Model) openRunInEditor() (Model, tea.Cmd) {
 	if len(m.workflowState.Steps) == 0 && len(m.workflowState.Logs) == 0 {
-		m.statusMessage = "Nothing to show yet: start a run first"
+		m.setStatus("Nothing to show yet: start a run first")
 		return m, nil
 	}
 
 	report := strings.Join(runReportLines(m.workflowState, plainRunStyler), "\n") + "\n"
 	tempFilePath, err := writeTempFile("postoffice-run-*.log", report)
 	if err != nil {
-		m.statusMessage = err.Error()
+		m.setStatus(err.Error())
 		return m, nil
 	}
 
@@ -342,7 +342,7 @@ func (m Model) openRunInEditor() (Model, tea.Cmd) {
 		syntaxFilePath, err = writeTempFile("postoffice-run-*.vim", runReportVimScript)
 		if err != nil {
 			os.Remove(tempFilePath)
-			m.statusMessage = err.Error()
+			m.setStatus(err.Error())
 			return m, nil
 		}
 		args = append(args, "-S", syntaxFilePath)
@@ -359,10 +359,10 @@ func (m Model) applyVimRunView(msg VimRunViewCompleteMsg) Model {
 		os.Remove(msg.SyntaxFile)
 	}
 	if msg.Err != nil {
-		m.statusMessage = fmt.Sprintf("Editor error: %v", msg.Err)
+		m.setStatus(fmt.Sprintf("Editor error: %v", msg.Err))
 		return m
 	}
-	m.statusMessage = "Closed run report"
+	m.setStatus("Closed run report")
 	return m
 }
 
@@ -383,13 +383,13 @@ func (m Model) openVimForEnvironment() (Model, tea.Cmd) {
 	}
 
 	if envName == "" {
-		m.statusMessage = "No environment selected"
+		m.setStatus("No environment selected")
 		return m, nil
 	}
 
 	path, exists := m.parser.GetEnvironmentPath(envName)
 	if !exists {
-		m.statusMessage = fmt.Sprintf("Path not found for environment: %s", envName)
+		m.setStatus(fmt.Sprintf("Path not found for environment: %s", envName))
 		return m, nil
 	}
 
@@ -400,19 +400,19 @@ func (m Model) openVimForEnvironment() (Model, tea.Cmd) {
 
 func (m Model) applyVimEnvEdit(msg VimEnvEditCompleteMsg) Model {
 	if msg.Err != nil {
-		m.statusMessage = fmt.Sprintf("Editor error: %v", msg.Err)
+		m.setStatus(fmt.Sprintf("Editor error: %v", msg.Err))
 		return m
 	}
 
 	path, exists := m.parser.GetEnvironmentPath(msg.EnvName)
 	if !exists {
-		m.statusMessage = fmt.Sprintf("Cannot reload environment: path not found for %s", msg.EnvName)
+		m.setStatus(fmt.Sprintf("Cannot reload environment: path not found for %s", msg.EnvName))
 		return m
 	}
 
 	env, err := m.parser.LoadEnvironment(path)
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to reload environment: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to reload environment: %v", err))
 		return m
 	}
 
@@ -421,7 +421,7 @@ func (m Model) applyVimEnvEdit(msg VimEnvEditCompleteMsg) Model {
 		m.mergedEnvironmentActive = false
 	}
 
-	m.statusMessage = fmt.Sprintf("Reloaded environment: %s", env.Name)
+	m.setStatus(fmt.Sprintf("Reloaded environment: %s", env.Name))
 	return m
 }
 
@@ -444,19 +444,19 @@ func (m Model) openVimForWorkflow() (Model, tea.Cmd) {
 	}
 
 	if wf == nil {
-		m.statusMessage = "No workflow selected"
+		m.setStatus("No workflow selected")
 		return m, nil
 	}
 
 	if m.collection == nil {
-		m.statusMessage = "No collection loaded"
+		m.setStatus("No collection loaded")
 		return m, nil
 	}
 
 	collectionName := m.workflowCollectionName()
 	collectionPath, exists := m.parser.GetCollectionPath(collectionName)
 	if !exists {
-		m.statusMessage = "Collection path not found"
+		m.setStatus("Collection path not found")
 		return m, nil
 	}
 
@@ -473,14 +473,14 @@ func (m Model) openVimForWorkflow() (Model, tea.Cmd) {
 
 func (m Model) applyVimWorkflowEdit(msg VimWorkflowEditCompleteMsg) Model {
 	if msg.Err != nil {
-		m.statusMessage = fmt.Sprintf("Editor error: %v", msg.Err)
+		m.setStatus(fmt.Sprintf("Editor error: %v", msg.Err))
 		return m
 	}
 
 	wfPath := workflow.WorkflowPath(msg.CollectionPath, msg.WorkflowID)
 	wf, err := workflow.LoadWorkflow(wfPath)
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to reload workflow: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to reload workflow: %v", err))
 		return m
 	}
 
@@ -494,7 +494,7 @@ func (m Model) applyVimWorkflowEdit(msg VimWorkflowEditCompleteMsg) Model {
 		m.activeWorkflow = wf
 	}
 
-	m.statusMessage = fmt.Sprintf("Reloaded workflow: %s", wf.Name)
+	m.setStatus(fmt.Sprintf("Reloaded workflow: %s", wf.Name))
 	return m
 }
 
@@ -510,7 +510,7 @@ type VimBulkEditCompleteMsg struct {
 
 func (m Model) openVimForCurrentLevel() (Model, tea.Cmd) {
 	if m.collection == nil {
-		m.statusMessage = "No collection loaded"
+		m.setStatus("No collection loaded")
 		return m, nil
 	}
 	if m.isCombinedRoot(m.breadcrumb) {
@@ -519,23 +519,23 @@ func (m Model) openVimForCurrentLevel() (Model, tea.Cmd) {
 	folderPath := append([]string{}, m.breadcrumb...)
 	items := traverseToDepth(m.collection.Items, folderPath)
 	if items == nil {
-		m.statusMessage = "Cannot resolve current folder in collection"
+		m.setStatus("Cannot resolve current folder in collection")
 		return m, nil
 	}
 	data, err := json.MarshalIndent(items, "", "  ")
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to serialize items: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to serialize items: %v", err))
 		return m, nil
 	}
 	tmpFile, err := os.CreateTemp("", "postoffice-bulk-*.json")
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to create temp file: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to create temp file: %v", err))
 		return m, nil
 	}
 	if _, err := tmpFile.Write(data); err != nil {
 		tmpFile.Close()
 		os.Remove(tmpFile.Name())
-		m.statusMessage = fmt.Sprintf("Failed to write temp file: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to write temp file: %v", err))
 		return m, nil
 	}
 	tmpFile.Close()
@@ -554,29 +554,29 @@ func (m Model) applyVimBulkEdit(msg VimBulkEditCompleteMsg) Model {
 	defer os.Remove(msg.TempFile)
 
 	if msg.Err != nil {
-		m.statusMessage = fmt.Sprintf("Editor error: %v", msg.Err)
+		m.setStatus(fmt.Sprintf("Editor error: %v", msg.Err))
 		return m
 	}
 
 	data, changed, err := readEditedFile(msg.TempFile, msg.OriginalContent)
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to read edited file: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to read edited file: %v", err))
 		return m
 	}
 	if !changed {
-		m.statusMessage = noEditorChangesMessage
+		m.setStatus(noEditorChangesMessage)
 		return m
 	}
 
 	var items []postman.Item
 	if err := json.Unmarshal(data, &items); err != nil {
-		m.statusMessage = fmt.Sprintf("Invalid JSON in edited file: %v", err)
+		m.setStatus(fmt.Sprintf("Invalid JSON in edited file: %v", err))
 		return m
 	}
 
 	target := traverseToDepthPtr(&m.collection.Items, msg.FolderPath)
 	if target == nil {
-		m.statusMessage = "Cannot resolve folder path in collection"
+		m.setStatus("Cannot resolve folder path in collection")
 		return m
 	}
 	*target = items
@@ -588,7 +588,7 @@ func (m Model) applyVimBulkEdit(msg VimBulkEditCompleteMsg) Model {
 	if len(msg.FolderPath) > 0 {
 		depth = strings.Join(msg.FolderPath, "/")
 	}
-	m.statusMessage = fmt.Sprintf("Updated items at %s (use :w to save)", depth)
+	m.setStatus(fmt.Sprintf("Updated items at %s (use :w to save)", depth))
 	return m
 }
 
@@ -603,13 +603,13 @@ type VimCollectionEditCompleteMsg struct {
 
 func (m Model) openVimForCollection() (Model, tea.Cmd) {
 	if m.cursor >= len(m.items) {
-		m.statusMessage = "No collection selected"
+		m.setStatus("No collection selected")
 		return m, nil
 	}
 	collectionName := m.items[m.cursor]
 	path, exists := m.parser.GetCollectionPath(collectionName)
 	if !exists {
-		m.statusMessage = fmt.Sprintf("Path not found for collection: %s", collectionName)
+		m.setStatus(fmt.Sprintf("Path not found for collection: %s", collectionName))
 		return m, nil
 	}
 	return m, tea.ExecProcess(exec.Command(editorBin(), path), func(err error) tea.Msg {
@@ -623,13 +623,13 @@ func (m Model) openVimForCollection() (Model, tea.Cmd) {
 
 func (m Model) applyVimCollectionEdit(msg VimCollectionEditCompleteMsg) Model {
 	if msg.Err != nil {
-		m.statusMessage = fmt.Sprintf("Editor error: %v", msg.Err)
+		m.setStatus(fmt.Sprintf("Editor error: %v", msg.Err))
 		return m
 	}
 
 	newCollection, err := m.parser.LoadCollection(msg.FilePath)
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to reload collection: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to reload collection: %v", err))
 		return m
 	}
 
@@ -638,7 +638,7 @@ func (m Model) applyVimCollectionEdit(msg VimCollectionEditCompleteMsg) Model {
 		m = m.refreshCurrentView()
 	}
 
-	m.statusMessage = fmt.Sprintf("Reloaded collection: %s", newCollection.Info.Name)
+	m.setStatus(fmt.Sprintf("Reloaded collection: %s", newCollection.Info.Name))
 	return m
 }
 
@@ -658,13 +658,13 @@ func (m Model) openVimForDependencies() (Model, tea.Cmd) {
 	viewFolderPath := m.folderPathForCursor()
 	scope, err := m.dependencyScopeAt(viewFolderPath)
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Cannot edit dependencies: %v", err)
+		m.setStatus(fmt.Sprintf("Cannot edit dependencies: %v", err))
 		return m, nil
 	}
 
 	if item, ok := m.selectedItem(); ok && item.IsRequest() {
 		if err := dependency.AddRequest(scope.filePath, scope.requestPath(viewFolderPath, item.Name)); err != nil {
-			m.statusMessage = fmt.Sprintf("Cannot edit dependencies: %v", err)
+			m.setStatus(fmt.Sprintf("Cannot edit dependencies: %v", err))
 			return m, nil
 		}
 	}
@@ -676,21 +676,21 @@ func (m Model) openVimForDependencies() (Model, tea.Cmd) {
 
 func (m Model) applyVimDependenciesEdit(msg VimDependenciesEditCompleteMsg) Model {
 	if msg.Err != nil {
-		m.statusMessage = fmt.Sprintf("Editor error: %v", msg.Err)
+		m.setStatus(fmt.Sprintf("Editor error: %v", msg.Err))
 		return m
 	}
 
 	scope, err := m.dependencyScopeAt(msg.ViewFolderPath)
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Cannot reload dependencies: %v", err)
+		m.setStatus(fmt.Sprintf("Cannot reload dependencies: %v", err))
 		return m
 	}
 	graph, err := scope.loadValidGraph()
 	if err != nil {
-		m.statusMessage = "Dependencies saved with problems: " + singleLineError(err)
+		m.setStatus("Dependencies saved with problems: " + singleLineError(err))
 		return m
 	}
 
-	m.statusMessage = fmt.Sprintf("Reloaded dependencies: %d request(s) declared", len(graph.Requests))
+	m.setStatus(fmt.Sprintf("Reloaded dependencies: %d request(s) declared", len(graph.Requests)))
 	return m
 }

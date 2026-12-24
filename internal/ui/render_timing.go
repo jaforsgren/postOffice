@@ -45,15 +45,15 @@ func handleTimingCommand(m Model, _ []string) (Model, tea.Cmd) {
 
 func (m Model) openTiming() (Model, tea.Cmd) {
 	if m.mode != ViewResponse {
-		m.statusMessage = "Timing is available from the response view (" + runKey + ")"
+		m.setStatus("Timing is available from the response view (" + runKey + ")")
 		return m, nil
 	}
 	if m.lastResponse == nil {
-		m.statusMessage = "No response available. Execute a request with ctrl+e first."
+		m.setStatus("No response available. Execute a request with ctrl+e first.")
 		return m, nil
 	}
 	m.mode = ViewTiming
-	m.statusMessage = fmt.Sprintf("Request timing  (%s/q/esc close)", timingKey)
+	m.setStatus(fmt.Sprintf("Request timing  (%s/q/esc close)", timingKey))
 	return m, nil
 }
 

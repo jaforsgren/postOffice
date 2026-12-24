@@ -33,7 +33,7 @@ func (m Model) askConfirmation(prompt, cancelledStatus string, action confirmedA
 		cancelledStatus: cancelledStatus,
 		action:          action,
 	}
-	m.statusMessage = prompt
+	m.setStatus(prompt)
 	return m
 }
 
@@ -52,7 +52,7 @@ func (m Model) handleConfirmationKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	pending := *m.pendingConfirmation
 	m.pendingConfirmation = nil
 	if msg.String() != confirmKey {
-		m.statusMessage = pending.cancelledStatus
+		m.setStatus(pending.cancelledStatus)
 		return m, nil
 	}
 	return pending.action(m)

@@ -21,10 +21,24 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
+// Update handles msg and schedules the clearing of any status message set while doing so.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	generation := m.statusGeneration
+	updated, cmd := m.update(msg)
+	next, ok := updated.(Model)
+	if !ok || next.statusGeneration == generation {
+		return updated, cmd
+	}
+	return next, tea.Batch(cmd, scheduleStatusClear(next.statusGeneration))
+}
+
+func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds []tea.Cmd
 
 	switch msg := msg.(type) {
+	case statusClearMsg:
+		return m.clearStatus(msg), nil
+
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
@@ -58,14 +72,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		if msg.Collection != nil && msg.TestResult != nil {
 			if err := m.parser.SaveCollection(msg.Collection.Info.Name); err != nil {
-				m.statusMessage = fmt.Sprintf("Warning: failed to save collection variables: %v", err)
+				m.setStatus(fmt.Sprintf("Warning: failed to save collection variables: %v", err))
 			}
 			m = m.reloadMergedCollection()
 		}
 
 		if msg.Environment != nil && msg.TestResult != nil {
 			if err := m.saveScriptEnvironment(msg.Environment); err != nil {
-				m.statusMessage = fmt.Sprintf("Warning: failed to save environment variables: %v", err)
+				m.setStatus(fmt.Sprintf("Warning: failed to save environment variables: %v", err))
 			}
 			m = m.reloadActiveEnvironment()
 		}
@@ -76,17 +90,16 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 		if msg.Response.Skipped {
-			m.statusMessage = fmt.Sprintf("Skipped by pre-request script: %s (see console log)", msg.ItemName)
+			m.setStatus(fmt.Sprintf("Skipped by pre-request script: %s (see console log)", msg.ItemName))
 			logger.Log("[REQUEST] SKIPPED %s", msg.ItemName)
 		} else if msg.Response.Error != nil {
-			m.statusMessage = fmt.Sprintf("Request failed: %s - %v", msg.ItemName, msg.Response.Error)
-			logger.LogError("REQUEST", msg.ItemName, msg.Response.Error)
+			m.setError("Request failed: "+msg.ItemName, msg.Response.Error)
 		} else {
 			statusSuffix := ""
 			if msg.IsModified {
 				statusSuffix = " [unsaved changes]"
 			}
-			m.statusMessage = fmt.Sprintf("Response: %s - %s (%v)%s", msg.ItemName, msg.Response.Status, msg.Response.Duration, statusSuffix)
+			m.setStatus(fmt.Sprintf("Response: %s - %s (%v)%s", msg.ItemName, msg.Response.Status, msg.Response.Duration, statusSuffix))
 			logger.Log("[REQUEST] %s %s (%v)", msg.Response.Status, msg.ItemName, msg.Response.Duration)
 		}
 
@@ -121,13 +134,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.Done {
 			runLabel := fmt.Sprintf("Workflow %q", msg.State.WorkflowName)
 			if msg.State.Status == workflow.StatusSuccess {
-				m.statusMessage = fmt.Sprintf("%s completed — %s", runLabel, msg.State.Summary)
+				m.setStatus(fmt.Sprintf("%s completed — %s", runLabel, msg.State.Summary))
 			} else {
 				errMsg := msg.State.Error
 				if errMsg == "" {
 					errMsg = msg.State.Status
 				}
-				m.statusMessage = fmt.Sprintf("%s %s: %s — %s", runLabel, msg.State.Status, errMsg, msg.State.Summary)
+				m.setStatus(fmt.Sprintf("%s %s: %s — %s", runLabel, msg.State.Status, errMsg, msg.State.Summary))
 			}
 			m.workflowChan = nil
 			m.partialRunBase = nil
@@ -153,7 +166,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case GRPCReflectMsg:
 		if msg.Err != nil {
-			m.statusMessage = fmt.Sprintf("gRPC reflection failed: %v", msg.Err)
+			m.setStatus(fmt.Sprintf("gRPC reflection failed: %v", msg.Err))
 			return m, nil
 		}
 		m.grpcReflectServices = msg.Services
@@ -162,10 +175,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.previousMode = ViewEdit
 		m.mode = ViewGRPCReflect
 		if len(msg.Services) == 0 {
-			m.statusMessage = "No services found via reflection"
+			m.setStatus("No services found via reflection")
 			m.mode = ViewEdit
 		} else {
-			m.statusMessage = fmt.Sprintf("Found %d service(s) — navigate with j/k, Enter to select", len(msg.Services))
+			m.setStatus(fmt.Sprintf("Found %d service(s) — navigate with j/k, Enter to select", len(msg.Services)))
 		}
 		return m, nil
 
@@ -377,7 +390,7 @@ func (m Model) handleSearchMode(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.searchMode = false
 		m.searchInput.Blur()
 		m = m.clearSearch()
-		m.statusMessage = "Search cancelled"
+		m.setStatus("Search cancelled")
 		return m, nil
 
 	case tea.KeyEnter:
@@ -386,9 +399,9 @@ func (m Model) handleSearchMode(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		results := m.searchResultCount()
 		m.searchActive = results > 0 && m.searchInput.Value() != ""
 		if results > 0 {
-			m.statusMessage = fmt.Sprintf("Found %d results (press Esc to clear search)", results)
+			m.setStatus(fmt.Sprintf("Found %d results (press Esc to clear search)", results))
 		} else {
-			m.statusMessage = "No results found"
+			m.setStatus("No results found")
 		}
 		return m, nil
 
@@ -406,6 +419,7 @@ func (m Model) handleNormalMode(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.handleFileBrowserKeys(msg)
 	}
 
+	// The next key keeps the message but no longer shows it as an error.
 	m.statusIsError = false
 	newModel, cmd, handled := m.commandRegistry.HandleKey(m, key)
 	if handled {
@@ -464,7 +478,7 @@ func (m Model) loadCollectionsList() Model {
 	m.currentItems = []postman.Item{}
 
 	if len(m.items) == 0 {
-		m.statusMessage = "No collections loaded yet. Use :load <path> to load a collection"
+		m.setStatus("No collections loaded yet. Use :load <path> to load a collection")
 	}
 	return m
 }
@@ -625,7 +639,7 @@ func (m Model) toggleExpandAtCursor() Model {
 	}
 	item := m.currentItems[m.cursor]
 	if !item.IsFolder() {
-		m.statusMessage = "Only folders can be expanded"
+		m.setStatus("Only folders can be expanded")
 		return m
 	}
 
@@ -635,10 +649,10 @@ func (m Model) toggleExpandAtCursor() Model {
 
 	if m.expandedFolders[key] {
 		delete(m.expandedFolders, key)
-		m.statusMessage = fmt.Sprintf("Collapsed: %s", item.Name)
+		m.setStatus(fmt.Sprintf("Collapsed: %s", item.Name))
 	} else {
 		m.expandedFolders[key] = true
-		m.statusMessage = fmt.Sprintf("Expanded: %s", item.Name)
+		m.setStatus(fmt.Sprintf("Expanded: %s", item.Name))
 	}
 
 	current := m.currentRequestsBase()
@@ -682,7 +696,7 @@ func (m Model) toggleExpandAllAtCurrentLevel() Model {
 	collectFolderKeys(base, m.breadcrumb, allKeys)
 
 	if len(allKeys) == 0 {
-		m.statusMessage = "No folders to expand"
+		m.setStatus("No folders to expand")
 		return m
 	}
 
@@ -698,12 +712,12 @@ func (m Model) toggleExpandAllAtCurrentLevel() Model {
 		for key := range allKeys {
 			delete(m.expandedFolders, key)
 		}
-		m.statusMessage = "Collapsed all folders"
+		m.setStatus("Collapsed all folders")
 	} else {
 		for key := range allKeys {
 			m.expandedFolders[key] = true
 		}
-		m.statusMessage = "Expanded all folders"
+		m.setStatus("Expanded all folders")
 	}
 
 	m = m.applyTreeItems(base, m.breadcrumb)
@@ -744,7 +758,7 @@ func (m Model) itemDisplayPrefix(item postman.Item) string {
 func (m Model) loadRequestsList() Model {
 	if m.collection == nil {
 		m.items = []string{}
-		m.statusMessage = "No collection loaded"
+		m.setStatus("No collection loaded")
 		return m
 	}
 
@@ -770,10 +784,10 @@ func (m Model) loadRequestsList() Model {
 	m.cursor = 0
 
 	if len(m.items) == 0 {
-		m.statusMessage = "Collection loaded but contains no items"
+		m.setStatus("Collection loaded but contains no items")
 	} else {
-		m.statusMessage = fmt.Sprintf("Loaded %d items (folders: %d, requests: %d, other: %d)",
-			len(m.items), folderCount, requestCount, otherCount)
+		m.setStatus(fmt.Sprintf("Loaded %d items (folders: %d, requests: %d, other: %d)",
+			len(m.items), folderCount, requestCount, otherCount))
 	}
 	return m
 }
@@ -781,14 +795,14 @@ func (m Model) loadRequestsList() Model {
 func (m Model) loadCollection(path string) Model {
 	collection, err := m.parser.LoadCollection(path)
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to load collection: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to load collection: %v", err))
 		return m
 	}
 
 	if err := m.parser.SaveState(); err != nil {
-		m.statusMessage = fmt.Sprintf("Loaded collection: %s (warning: failed to save state)", collection.Info.Name)
+		m.setStatus(fmt.Sprintf("Loaded collection: %s (warning: failed to save state)", collection.Info.Name))
 	} else {
-		m.statusMessage = fmt.Sprintf("Loaded collection: %s", collection.Info.Name)
+		m.setStatus(fmt.Sprintf("Loaded collection: %s", collection.Info.Name))
 	}
 
 	m.collection = collection
@@ -812,7 +826,7 @@ func (m Model) handleSelection() Model {
 				m.mergedCollectionActive = true
 				m.mode = ViewRequests
 				m = m.loadRequestsList()
-				m.statusMessage = fmt.Sprintf("Combined view: %d collections merged (edits are saved to each request's own collection)", m.parser.ActiveCollectionCount())
+				m.setStatus(fmt.Sprintf("Combined view: %d collections merged (edits are saved to each request's own collection)", m.parser.ActiveCollectionCount()))
 			}
 		} else if m.cursor < len(m.items) {
 			collectionName := m.items[m.cursor]
@@ -822,9 +836,9 @@ func (m Model) handleSelection() Model {
 				m.mergedCollectionActive = false
 				m.mode = ViewRequests
 				m = m.loadRequestsList()
-				m.statusMessage = fmt.Sprintf("Switched to collection: %s", collectionName)
+				m.setStatus(fmt.Sprintf("Switched to collection: %s", collectionName))
 			} else {
-				m.statusMessage = fmt.Sprintf("Collection not found: %s", collectionName)
+				m.setStatus(fmt.Sprintf("Collection not found: %s", collectionName))
 			}
 		}
 
@@ -837,7 +851,7 @@ func (m Model) handleSelection() Model {
 		}
 	case ViewResponse:
 		m.mode = ViewRequests
-		m.statusMessage = "Returned to request list"
+		m.setStatus("Returned to request list")
 
 	case ViewEnvironments:
 		if m.parser.ActiveEnvironmentCount() >= 1 {
@@ -852,7 +866,7 @@ func (m Model) handleSelection() Model {
 				m.configureViewport(&m.infoViewport, strings.Join(m.buildEnvironmentInfoLines(), "\n"))
 
 				names := strings.Join(m.parser.ActiveEnvironments(), ", ")
-				m.statusMessage = fmt.Sprintf("Showing active environment(s): %s (q to close)", names)
+				m.setStatus(fmt.Sprintf("Showing active environment(s): %s (q to close)", names))
 			}
 		} else if m.cursor < len(m.items) {
 			envName := m.items[m.cursor]
@@ -866,9 +880,9 @@ func (m Model) handleSelection() Model {
 
 				m.configureViewport(&m.infoViewport, strings.Join(m.buildEnvironmentInfoLines(), "\n"))
 
-				m.statusMessage = fmt.Sprintf("Showing environment: %s (q to close)", envName)
+				m.setStatus(fmt.Sprintf("Showing environment: %s (q to close)", envName))
 			} else {
-				m.statusMessage = fmt.Sprintf("Environment not found: %s", envName)
+				m.setStatus(fmt.Sprintf("Environment not found: %s", envName))
 			}
 		}
 	}
@@ -915,10 +929,10 @@ func (m Model) executeRequest(item postman.Item, folderPath []string) (Model, te
 		},
 	})
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Cannot execute: %v", err)
+		m.setStatus(fmt.Sprintf("Cannot execute: %v", err))
 		return m, nil
 	}
-	m.statusMessage = fmt.Sprintf("%s: %s %s", sendingStatus, execution.Label(), item.Name)
+	m.setStatus(fmt.Sprintf("%s: %s %s", sendingStatus, execution.Label(), item.Name))
 
 	m.requestExecutions[itemID] = &RequestExecution{
 		Status:     statusSending,
@@ -1085,12 +1099,12 @@ func (m Model) applyFavoritesView() Model {
 // request in the current collection as a flat list.
 func (m Model) enterFavoritesView() (Model, tea.Cmd) {
 	if m.collection == nil {
-		m.statusMessage = "No collection loaded"
+		m.setStatus("No collection loaded")
 		return m, nil
 	}
 	items, _ := m.collectFavoriteItems()
 	if len(items) == 0 {
-		m.statusMessage = "No favorited requests — press f on a request to favorite it"
+		m.setStatus("No favorited requests — press f on a request to favorite it")
 		return m, nil
 	}
 
@@ -1099,7 +1113,7 @@ func (m Model) enterFavoritesView() (Model, tea.Cmd) {
 	m.mode = ViewRequests
 	m.cursor = 0
 	m = m.applyFavoritesView()
-	m.statusMessage = fmt.Sprintf("Favorites (%d) — f to unfavorite, esc to close", len(items))
+	m.setStatus(fmt.Sprintf("Favorites (%d) — f to unfavorite, esc to close", len(items)))
 	return m, nil
 }
 
@@ -1114,7 +1128,7 @@ func (m Model) exitFavoritesView() Model {
 	} else {
 		m.cursor = 0
 	}
-	m.statusMessage = "Closed favorites view"
+	m.setStatus("Closed favorites view")
 	return m
 }
 
@@ -1127,7 +1141,7 @@ func (m Model) toggleFavoriteAtCursor() (Model, tea.Cmd) {
 	}
 	item := m.currentItems[m.cursor]
 	if !item.IsRequest() {
-		m.statusMessage = "Can only favorite requests, not folders"
+		m.setStatus("Can only favorite requests, not folders")
 		return m, nil
 	}
 
@@ -1138,14 +1152,14 @@ func (m Model) toggleFavoriteAtCursor() (Model, tea.Cmd) {
 
 	if m.favorites[itemID] {
 		delete(m.favorites, itemID)
-		m.statusMessage = fmt.Sprintf("Unfavorited: %s", item.Name)
+		m.setStatus(fmt.Sprintf("Unfavorited: %s", item.Name))
 	} else {
 		m.favorites[itemID] = true
-		m.statusMessage = fmt.Sprintf("Favorited: %s", item.Name)
+		m.setStatus(fmt.Sprintf("Favorited: %s", item.Name))
 	}
 
 	if err := postman.SaveFavorites(favoriteItemIDs(m.favorites)); err != nil {
-		m.statusMessage = fmt.Sprintf("%s (failed to persist: %v)", m.statusMessage, err)
+		m.setStatus(fmt.Sprintf("%s (failed to persist: %v)", m.statusMessage, err))
 	}
 
 	if m.viewingFavorites {
@@ -1253,7 +1267,7 @@ func (m Model) loadEnvironmentsList() Model {
 	m.currentItems = []postman.Item{}
 
 	if len(m.items) == 0 {
-		m.statusMessage = "No environments loaded yet. Use :loadenv <path> to load an environment"
+		m.setStatus("No environments loaded yet. Use :loadenv <path> to load an environment")
 	}
 	return m
 }
@@ -1261,14 +1275,14 @@ func (m Model) loadEnvironmentsList() Model {
 func (m Model) loadEnvironment(path string) Model {
 	environment, err := m.parser.LoadEnvironment(path)
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to load environment: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to load environment: %v", err))
 		return m
 	}
 
 	if err := m.parser.SaveState(); err != nil {
-		m.statusMessage = fmt.Sprintf("Loaded environment: %s (warning: failed to save state)", environment.Name)
+		m.setStatus(fmt.Sprintf("Loaded environment: %s (warning: failed to save state)", environment.Name))
 	} else {
-		m.statusMessage = fmt.Sprintf("Loaded environment: %s", environment.Name)
+		m.setStatus(fmt.Sprintf("Loaded environment: %s", environment.Name))
 	}
 
 	m.environment = environment
@@ -1287,9 +1301,9 @@ func (m Model) loadVariablesList() Model {
 	m.currentItems = []postman.Item{}
 
 	if len(m.items) == 0 {
-		m.statusMessage = "No variables defined. Load a collection or environment with variables."
+		m.setStatus("No variables defined. Load a collection or environment with variables.")
 	} else {
-		m.statusMessage = fmt.Sprintf("Showing %d variables", len(m.variables))
+		m.setStatus(fmt.Sprintf("Showing %d variables", len(m.variables)))
 	}
 	return m
 }
@@ -1310,7 +1324,7 @@ func (m Model) isViewingMergedEnvironment() bool {
 
 func (m Model) enterEditMode(item postman.Item, folderPath []string) Model {
 	if !item.IsRequest() || item.Request == nil {
-		m.statusMessage = "Cannot edit: not a request"
+		m.setStatus("Cannot edit: not a request")
 		return m
 	}
 
@@ -1346,10 +1360,10 @@ func (m Model) enterEditMode(item postman.Item, folderPath []string) Model {
 			m.grpcEditMethod = ""
 		}
 		m.editType = EditTypeGRPCRequest
-		m.statusMessage = "Edit gRPC request: j/k navigate, Enter edit field, Ctrl+F reflect, :w save"
+		m.setStatus("Edit gRPC request: j/k navigate, Enter edit field, Ctrl+F reflect, :w save")
 	} else {
 		m.editType = EditTypeRequest
-		m.statusMessage = "Edit mode: Use j/k to navigate, Enter to edit field, :w to save, :wq to save & exit"
+		m.setStatus("Edit mode: Use j/k to navigate, Enter to edit field, :w to save, :wq to save & exit")
 	}
 
 	return m
@@ -1357,7 +1371,7 @@ func (m Model) enterEditMode(item postman.Item, folderPath []string) Model {
 
 func (m Model) saveEdit() (Model, error) {
 	if m.editType == EditTypeNone {
-		m.statusMessage = "Nothing to save"
+		m.setStatus("Nothing to save")
 		return m, nil
 	}
 
@@ -1365,7 +1379,7 @@ func (m Model) saveEdit() (Model, error) {
 	case EditTypeRequest, EditTypeGRPCRequest:
 		if m.collection == nil {
 			err := fmt.Errorf("no collection loaded")
-			m.statusMessage = "Error: " + err.Error()
+			m.setStatus("Error: " + err.Error())
 			return m, err
 		}
 
@@ -1373,7 +1387,7 @@ func (m Model) saveEdit() (Model, error) {
 			items := traverseToDepthPtr(&m.collection.Items, m.editItemPath)
 			if items == nil {
 				err := fmt.Errorf("failed to find folder in collection")
-				m.statusMessage = "Error: " + err.Error()
+				m.setStatus("Error: " + err.Error())
 				return m, err
 			}
 			*items = append(*items, postman.Item{
@@ -1384,7 +1398,7 @@ func (m Model) saveEdit() (Model, error) {
 			m.editOriginalName = m.editItemName
 		} else if !m.updateRequestInCollection(m.editItemPath, m.editOriginalName, m.editItemName, m.editRequest) {
 			err := fmt.Errorf("failed to update request in collection")
-			m.statusMessage = "Error: " + err.Error()
+			m.setStatus("Error: " + err.Error())
 			return m, err
 		}
 
@@ -1395,11 +1409,11 @@ func (m Model) saveEdit() (Model, error) {
 		m = m.saveCurrentPathParams()
 
 		if err := m.saveOwningCollection(m.editItemPath); err != nil {
-			m.statusMessage = fmt.Sprintf("Failed to save collection: %v", err)
+			m.setStatus(fmt.Sprintf("Failed to save collection: %v", err))
 			return m, err
 		}
 
-		m.statusMessage = "Saved changes to collection file"
+		m.setStatus("Saved changes to collection file")
 		delete(m.modifiedItems, itemID)
 		if len(m.modifiedItems) == 0 {
 			delete(m.modifiedCollections, m.owningCollectionName(m.editItemPath))
@@ -1417,7 +1431,7 @@ func (m Model) editStateChanged() bool {
 
 func (m Model) saveAllModifiedRequests() (Model, error) {
 	if len(m.modifiedCollections) == 0 {
-		m.statusMessage = "No unsaved changes"
+		m.setStatus("No unsaved changes")
 		return m, nil
 	}
 
@@ -1435,11 +1449,11 @@ func (m Model) saveAllModifiedRequests() (Model, error) {
 
 	if len(errs) > 0 {
 		msg := fmt.Sprintf("Saved %d collections, %d errors: %s", savedCount, len(errs), strings.Join(errs, "; "))
-		m.statusMessage = msg
+		m.setStatus(msg)
 		return m, fmt.Errorf("%s", msg)
 	}
 
-	m.statusMessage = fmt.Sprintf("Saved %d collection(s) to file", savedCount)
+	m.setStatus(fmt.Sprintf("Saved %d collection(s) to file", savedCount))
 	m.modifiedCollections = make(map[string]bool)
 	m.modifiedItems = make(map[string]bool)
 	return m, nil
@@ -1457,7 +1471,7 @@ func (m Model) handleEditModeKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.editType = EditTypeNone
 			m.editFieldMode = false
 			m = m.refreshCurrentView()
-			m.statusMessage = "New request discarded"
+			m.setStatus("New request discarded")
 			return m, nil
 		}
 
@@ -1467,12 +1481,12 @@ func (m Model) handleEditModeKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.editType = EditTypeNone
 			m.editFieldMode = false
 			m = m.refreshCurrentView()
-			m.statusMessage = "No changes"
+			m.setStatus("No changes")
 			return m, nil
 		}
 
 		if !m.updateRequestInCollection(m.editItemPath, m.editOriginalName, m.editItemName, m.editRequest) {
-			m.statusMessage = "Error: Failed to update request in collection"
+			m.setStatus("Error: Failed to update request in collection")
 			return m, nil
 		}
 
@@ -1485,7 +1499,7 @@ func (m Model) handleEditModeKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.editType = EditTypeNone
 		m.editFieldMode = false
 		m = m.refreshCurrentView()
-		m.statusMessage = "Changes saved to memory (use :w to write to file)"
+		m.setStatus("Changes saved to memory (use :w to write to file)")
 		return m, nil
 
 	case ":":
@@ -1522,7 +1536,7 @@ func (m Model) handleEditModeKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		// TLS field is a boolean toggle, not a text field.
 		if m.editType == EditTypeGRPCRequest && m.editFieldCursor == grpcFieldInjectDefaults {
 			m.editRequest.InjectDefaults = !m.editRequest.InjectDefaults
-			m.statusMessage = fmt.Sprintf("Inject defaults %s (use :w to save)", onOffLabel(m.editRequest.InjectDefaults))
+			m.setStatus(fmt.Sprintf("Inject defaults %s (use :w to save)", onOffLabel(m.editRequest.InjectDefaults)))
 			return m, nil
 		}
 		if m.editType == EditTypeGRPCRequest && m.editFieldCursor == grpcFieldTLS {
@@ -1533,10 +1547,10 @@ func (m Model) handleEditModeKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				tlsLabel = "Enabled"
 			}
 			if len(m.grpcReflectServices) > 0 && m.grpcEditEndpoint != "" {
-				m.statusMessage = fmt.Sprintf("TLS %s — reloading reflection…", tlsLabel)
+				m.setStatus(fmt.Sprintf("TLS %s — reloading reflection…", tlsLabel))
 				return m.startGRPCReflection()
 			}
-			m.statusMessage = fmt.Sprintf("TLS %s (use :w to save)", tlsLabel)
+			m.setStatus(fmt.Sprintf("TLS %s (use :w to save)", tlsLabel))
 			return m, nil
 		}
 
@@ -1556,12 +1570,12 @@ func (m Model) handleEditModeKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if isMultiLine {
 			m.editFieldTextArea.SetValue(fieldValue)
 			m.editFieldTextArea.Focus()
-			m.statusMessage = fmt.Sprintf("Editing %s... (Ctrl+S to save, Esc to cancel)", fieldName)
+			m.setStatus(fmt.Sprintf("Editing %s... (Ctrl+S to save, Esc to cancel)", fieldName))
 			return m, m.editFieldTextArea.Focus()
 		} else {
 			m.editFieldInput.SetValue(fieldValue)
 			m.editFieldInput.Focus()
-			m.statusMessage = fmt.Sprintf("Editing %s... (Enter to save, Tab for {{var}}, Esc to cancel)", fieldName)
+			m.setStatus(fmt.Sprintf("Editing %s... (Enter to save, Tab for {{var}}, Esc to cancel)", fieldName))
 			return m, m.editFieldInput.Focus()
 		}
 	}
@@ -1571,10 +1585,10 @@ func (m Model) handleEditModeKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 func (m Model) startGRPCReflection() (Model, tea.Cmd) {
 	if m.grpcEditEndpoint == "" {
-		m.statusMessage = "Set the Endpoint field before reflecting"
+		m.setStatus("Set the Endpoint field before reflecting")
 		return m, nil
 	}
-	m.statusMessage = "Connecting to gRPC server…"
+	m.setStatus("Connecting to gRPC server…")
 	endpoint := m.grpcEditEndpoint
 	tlsEnabled := m.grpcEditTLS
 
@@ -1597,7 +1611,7 @@ func (m Model) handleGRPCReflectKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case reflectKey:
 		if m.grpcEditEndpoint != "" {
-			m.statusMessage = "Reloading reflection…"
+			m.setStatus("Reloading reflection…")
 			return m.startGRPCReflection()
 		}
 		return m, nil
@@ -1605,11 +1619,11 @@ func (m Model) handleGRPCReflectKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "esc":
 		if m.grpcReflectPhase == GRPCPhaseMethods {
 			m.grpcReflectPhase = GRPCPhaseServices
-			m.statusMessage = "Navigate services with j/k, Enter to view methods, Esc to return to edit"
+			m.setStatus("Navigate services with j/k, Enter to view methods, Esc to return to edit")
 			return m, nil
 		}
 		m.mode = ViewEdit
-		m.statusMessage = "Returned to edit mode"
+		m.setStatus("Returned to edit mode")
 		return m, nil
 
 	case "j", "down":
@@ -1645,7 +1659,7 @@ func (m Model) handleGRPCReflectKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.grpcReflectPhase = GRPCPhaseMethods
 			m.cursor = 0
 			svc := m.grpcReflectServices[m.grpcSelectedService]
-			m.statusMessage = fmt.Sprintf("%s — %d method(s), Enter to use, Esc to go back", svc.Name, len(svc.Methods))
+			m.setStatus(fmt.Sprintf("%s — %d method(s), Enter to use, Esc to go back", svc.Name, len(svc.Methods)))
 			return m, nil
 		}
 
@@ -1665,7 +1679,7 @@ func (m Model) handleGRPCReflectKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		m.editRequest.Body.Raw = selected.InputTemplate
 		m.mode = ViewEdit
-		m.statusMessage = "Method selected — edit message body, then :w to save"
+		m.setStatus("Method selected — edit message body, then :w to save")
 		return m, nil
 	}
 
@@ -1677,7 +1691,7 @@ func (m Model) handleRequestTypeSelectionKeys(msg tea.KeyMsg) (tea.Model, tea.Cm
 	case "esc":
 		m.requestTypeSelectionMode = false
 		m.mode = m.previousMode
-		m.statusMessage = "Add request cancelled"
+		m.setStatus("Add request cancelled")
 		return m, nil
 
 	case "j", "down":
@@ -1764,9 +1778,9 @@ func (m Model) enterNewItemEditMode(requestType string) Model {
 		m.grpcEditEndpoint = ""
 		m.grpcEditMethod = ""
 		m.grpcEditTLS = false
-		m.statusMessage = "New gRPC request: set fields, :w to save, Esc to discard"
+		m.setStatus("New gRPC request: set fields, :w to save, Esc to discard")
 	} else {
-		m.statusMessage = "New request: set fields, :w to save, Esc to discard"
+		m.setStatus("New request: set fields, :w to save, Esc to discard")
 	}
 
 	return m
@@ -1847,7 +1861,7 @@ func (m Model) handleFieldEdit(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		m.editFieldMode = false
 		m.fieldCompletion = fieldCompletion{}
-		m.statusMessage = "Field updated (use :w to save to file)"
+		m.setStatus("Field updated (use :w to save to file)")
 		return m, nil
 
 	case tea.KeyCtrlS:
@@ -1878,7 +1892,7 @@ func (m Model) handleFieldEdit(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.editFieldMode = false
 			m.fieldCompletion = fieldCompletion{}
 			m.editFieldTextArea.Blur()
-			m.statusMessage = "Field updated (use :w to save to file)"
+			m.setStatus("Field updated (use :w to save to file)")
 			return m, nil
 		}
 		return m, nil
@@ -1928,7 +1942,7 @@ func (m Model) handleFieldEdit(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.editFieldMode = false
 			m.fieldCompletion = fieldCompletion{}
 			m.editFieldInput.Blur()
-			m.statusMessage = "Field updated (use :w to save to file)"
+			m.setStatus("Field updated (use :w to save to file)")
 			return m, nil
 		}
 		m.editFieldTextArea, cmd = m.editFieldTextArea.Update(msg)
@@ -2008,7 +2022,7 @@ func (m Model) buildGRPCURL() string {
 func (m Model) navigateToChangedRequest(itemID string) Model {
 	parts := strings.Split(itemID, "/")
 	if len(parts) < 2 {
-		m.statusMessage = "Invalid request ID"
+		m.setStatus("Invalid request ID")
 		return m
 	}
 
@@ -2018,32 +2032,32 @@ func (m Model) navigateToChangedRequest(itemID string) Model {
 
 	m, found := m.showCollectionFolder(collectionName, folderPath)
 	if !found {
-		m.statusMessage = fmt.Sprintf("Collection not found: %s", collectionName)
+		m.setStatus(fmt.Sprintf("Collection not found: %s", collectionName))
 		return m
 	}
 
 	for i, item := range m.currentItems {
 		if item.Name == requestName {
 			m.cursor = i
-			m.statusMessage = fmt.Sprintf("Navigated to: %s", requestName)
+			m.setStatus(fmt.Sprintf("Navigated to: %s", requestName))
 			return m
 		}
 	}
 
-	m.statusMessage = fmt.Sprintf("Request not found: %s", requestName)
+	m.setStatus(fmt.Sprintf("Request not found: %s", requestName))
 	return m
 }
 
 func (m Model) showChangeDiff(itemID string) Model {
 	modifiedReq, hasModified := m.modifiedRequests[itemID]
 	if !hasModified {
-		m.statusMessage = "No modified request found"
+		m.setStatus("No modified request found")
 		return m
 	}
 
 	parts := strings.Split(itemID, "/")
 	if len(parts) < 2 {
-		m.statusMessage = "Invalid request ID"
+		m.setStatus("Invalid request ID")
 		return m
 	}
 
@@ -2053,13 +2067,13 @@ func (m Model) showChangeDiff(itemID string) Model {
 
 	collection, exists := m.parser.GetCollection(collectionName)
 	if !exists {
-		m.statusMessage = "Collection not found"
+		m.setStatus("Collection not found")
 		return m
 	}
 
 	originalReq := m.findOriginalRequest(collection.Items, folderPath, requestName)
 	if originalReq == nil {
-		m.statusMessage = "Original request not found"
+		m.setStatus("Original request not found")
 		return m
 	}
 
@@ -2072,7 +2086,7 @@ func (m Model) showChangeDiff(itemID string) Model {
 
 	m.configureViewport(&m.infoViewport, strings.Join(m.buildItemInfoLines(), "\n"))
 
-	m.statusMessage = "Showing diff (original → modified) (q to close)"
+	m.setStatus("Showing diff (original → modified) (q to close)")
 
 	return m
 }
@@ -2209,7 +2223,7 @@ func (m Model) updateRequestInCollection(path []string, originalName string, new
 // search is active or the list is empty), saves the collection, and refreshes the view.
 func (m Model) insertItemAtCursor(item postman.Item) Model {
 	if m.collection == nil {
-		m.statusMessage = "No collection loaded"
+		m.setStatus("No collection loaded")
 		return m
 	}
 
@@ -2219,7 +2233,7 @@ func (m Model) insertItemAtCursor(item postman.Item) Model {
 
 	items := traverseToDepthPtr(&m.collection.Items, m.breadcrumb)
 	if items == nil {
-		m.statusMessage = "Error: Could not find folder"
+		m.setStatus("Error: Could not find folder")
 		return m
 	}
 
@@ -2235,19 +2249,19 @@ func (m Model) insertItemAtCursor(item postman.Item) Model {
 	m.markCollectionModified(m.breadcrumb)
 
 	if err := m.saveOwningCollection(m.breadcrumb); err != nil {
-		m.statusMessage = fmt.Sprintf("Added %q but failed to save: %v", item.Name, err)
+		m.setStatus(fmt.Sprintf("Added %q but failed to save: %v", item.Name, err))
 		return m
 	}
 
 	m = m.refreshCurrentView()
 	m.cursor = insertIdx
-	m.statusMessage = fmt.Sprintf("Added: %s", item.Name)
+	m.setStatus(fmt.Sprintf("Added: %s", item.Name))
 	return m
 }
 
 func (m Model) duplicateRequest(item postman.Item, folderPath []string) Model {
 	if m.collection == nil || !item.IsRequest() || item.Request == nil {
-		m.statusMessage = "Error: Cannot duplicate request"
+		m.setStatus("Error: Cannot duplicate request")
 		return m
 	}
 
@@ -2259,7 +2273,7 @@ func (m Model) duplicateRequest(item postman.Item, folderPath []string) Model {
 
 	items := traverseToDepthPtr(&m.collection.Items, folderPath)
 	if items == nil {
-		m.statusMessage = "Error: Could not find folder in breadcrumb"
+		m.setStatus("Error: Could not find folder in breadcrumb")
 		return m
 	}
 
@@ -2268,26 +2282,26 @@ func (m Model) duplicateRequest(item postman.Item, folderPath []string) Model {
 	m.markCollectionModified(folderPath)
 
 	if err := m.saveOwningCollection(folderPath); err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to save collection: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to save collection: %v", err))
 		return m
 	}
 
 	m = m.refreshCurrentView()
 	m.cursor = len(m.currentItems) - 1
-	m.statusMessage = fmt.Sprintf("Duplicated request: %s", duplicatedItem.Name)
+	m.setStatus(fmt.Sprintf("Duplicated request: %s", duplicatedItem.Name))
 
 	return m
 }
 
 func (m Model) deleteRequest(item postman.Item, folderPath []string) Model {
 	if m.collection == nil || !item.IsRequest() {
-		m.statusMessage = "Error: Cannot delete request"
+		m.setStatus("Error: Cannot delete request")
 		return m
 	}
 
 	items := traverseToDepthPtr(&m.collection.Items, folderPath)
 	if items == nil {
-		m.statusMessage = "Error: Could not find folder in breadcrumb"
+		m.setStatus("Error: Could not find folder in breadcrumb")
 		return m
 	}
 
@@ -2301,7 +2315,7 @@ func (m Model) deleteRequest(item postman.Item, folderPath []string) Model {
 	m.markCollectionModified(folderPath)
 
 	if err := m.saveOwningCollection(folderPath); err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to save collection: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to save collection: %v", err))
 		return m
 	}
 
@@ -2309,7 +2323,7 @@ func (m Model) deleteRequest(item postman.Item, folderPath []string) Model {
 	if m.cursor >= len(m.currentItems) && m.cursor > 0 {
 		m.cursor = len(m.currentItems) - 1
 	}
-	m.statusMessage = fmt.Sprintf("Deleted request: %s", item.Name)
+	m.setStatus(fmt.Sprintf("Deleted request: %s", item.Name))
 
 	return m
 }
@@ -2344,7 +2358,7 @@ func (m Model) saveSession() {
 func (m Model) restoreSession() (Model, tea.Cmd) {
 	session, err := m.parser.LoadSession()
 	if err != nil || session == nil {
-		m.statusMessage = "No previous session found"
+		m.setStatus("No previous session found")
 		return m, nil
 	}
 	return m.restoreSessionView(session).resumeListeners(session.Watches)
@@ -2397,7 +2411,7 @@ func (m Model) restoreSessionView(session *postman.Session) Model {
 		} else {
 			current := traverseToDepth(m.collection.Items, session.Breadcrumb)
 			if current == nil {
-				m.statusMessage = "Could not restore folder path"
+				m.setStatus("Could not restore folder path")
 				m = m.loadRequestsList()
 				return m
 			}
@@ -2417,9 +2431,9 @@ func (m Model) restoreSessionView(session *postman.Session) Model {
 	}
 
 	if collectionRestored {
-		m.statusMessage = "Session restored"
+		m.setStatus("Session restored")
 	} else {
-		m.statusMessage = "Session restored (previous collection not found)"
+		m.setStatus("Session restored (previous collection not found)")
 	}
 	return m
 }
@@ -2563,16 +2577,16 @@ func resolveItemPath(collection *postman.Collection, requestPath string) (*postm
 func (m Model) editWorkflowStepRequest() (Model, tea.Cmd) {
 	step, ok := m.selectedWorkflowStep()
 	if !ok {
-		m.statusMessage = "No step selected"
+		m.setStatus("No step selected")
 		return m, nil
 	}
 	item, folderPath, err := m.resolveStepItem(step.Target())
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Cannot find request %q: %v", step.Target(), err)
+		m.setStatus(fmt.Sprintf("Cannot find request %q: %v", step.Target(), err))
 		return m, nil
 	}
 	if !item.IsRequest() {
-		m.statusMessage = fmt.Sprintf("%q is a folder, not a request", step.Target())
+		m.setStatus(fmt.Sprintf("%q is a folder, not a request", step.Target()))
 		return m, nil
 	}
 
@@ -2587,12 +2601,12 @@ func (m Model) editWorkflowStepRequest() (Model, tea.Cmd) {
 func (m Model) showWorkflowStepInfo() (Model, tea.Cmd) {
 	step, ok := m.selectedWorkflowStep()
 	if !ok {
-		m.statusMessage = "No step selected"
+		m.setStatus("No step selected")
 		return m, nil
 	}
 	item, folderPath, err := m.resolveStepItem(step.Target())
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Cannot find %q: %v", step.Target(), err)
+		m.setStatus(fmt.Sprintf("Cannot find %q: %v", step.Target(), err))
 		return m, nil
 	}
 
@@ -2612,7 +2626,7 @@ func (m Model) showWorkflowStepInfo() (Model, tea.Cmd) {
 		lines = append(lines, stepExchangeLines(m, ss)...)
 	}
 	m.configureViewport(&m.infoViewport, strings.Join(lines, "\n"))
-	m.statusMessage = fmt.Sprintf("Inspecting: %s  (esc to return to workflow)", step.Target())
+	m.setStatus(fmt.Sprintf("Inspecting: %s  (esc to return to workflow)", step.Target()))
 	return m, nil
 }
 
@@ -2631,17 +2645,17 @@ func (m Model) openWorkflowStep() (Model, tea.Cmd) {
 func (m Model) showWorkflowStepResponse() (Model, tea.Cmd) {
 	step, ok := m.selectedWorkflowStep()
 	if !ok {
-		m.statusMessage = "No step selected"
+		m.setStatus("No step selected")
 		return m, nil
 	}
 	if m.collection == nil {
-		m.statusMessage = "No collection loaded"
+		m.setStatus("No collection loaded")
 		return m, nil
 	}
 
 	response, execution := m.selectedStepResponse()
 	if response == nil {
-		m.statusMessage = "No response for this step. Run the workflow first."
+		m.setStatus("No response for this step. Run the workflow first.")
 		return m, nil
 	}
 
@@ -2656,7 +2670,7 @@ func (m Model) showWorkflowStepResponse() (Model, tea.Cmd) {
 	m.mode = ViewResponse
 
 	m.configureViewport(&m.responseViewport, strings.Join(m.responseViewLines(), "\n"))
-	m.statusMessage = fmt.Sprintf("Response for %s (esc to return, %s to resend the step)", step.ID, runKey)
+	m.setStatus(fmt.Sprintf("Response for %s (esc to return, %s to resend the step)", step.ID, runKey))
 	return m, nil
 }
 
@@ -2674,16 +2688,16 @@ func handleDeleteWorkflowStepKey(m Model) (Model, tea.Cmd) {
 // deleteWorkflowStep removes the currently selected step and saves the workflow.
 func (m Model) deleteWorkflowStep() (Model, tea.Cmd) {
 	if m.activeWorkflow == nil || len(m.activeWorkflow.Steps) == 0 {
-		m.statusMessage = "No step to delete"
+		m.setStatus("No step to delete")
 		return m, nil
 	}
 	index, err := m.selectedTopLevelStepIndex()
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Cannot delete step: %v", err)
+		m.setStatus(fmt.Sprintf("Cannot delete step: %v", err))
 		return m, nil
 	}
 	if m.collection == nil {
-		m.statusMessage = "No collection loaded"
+		m.setStatus("No collection loaded")
 		return m, nil
 	}
 
@@ -2696,11 +2710,11 @@ func (m Model) deleteWorkflowStep() (Model, tea.Cmd) {
 	m.workflowCursor = min(m.workflowCursor, max(len(m.workflowTreeRows())-1, 0))
 
 	if m, err = m.saveActiveWorkflow(); err != nil {
-		m.statusMessage = fmt.Sprintf("Deleted step %q but failed to save: %v", deletedID, err)
+		m.setStatus(fmt.Sprintf("Deleted step %q but failed to save: %v", deletedID, err))
 		return m, nil
 	}
 
-	m.statusMessage = fmt.Sprintf("Deleted step %q", deletedID)
+	m.setStatus(fmt.Sprintf("Deleted step %q", deletedID))
 	return m, nil
 }
 
@@ -2713,11 +2727,11 @@ func (m Model) startWorkflow(wf *workflow.Workflow) (Model, tea.Cmd) {
 // script that later runs and saves use.
 func (m Model) runWorkflowScript(wf *workflow.Workflow, script, runLabel string) (Model, tea.Cmd) {
 	if m.workflowCollection() == nil {
-		m.statusMessage = "Load a collection first"
+		m.setStatus("Load a collection first")
 		return m, nil
 	}
 	if m.workflowChan != nil {
-		m.statusMessage = "Workflow already running"
+		m.setStatus("Workflow already running")
 		return m, nil
 	}
 
@@ -2738,8 +2752,7 @@ func (m Model) runWorkflowScript(wf *workflow.Workflow, script, runLabel string)
 
 	environment, opts, err := m.runConfig()
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Cannot run %s: %v", runLabel, err)
-		m.statusIsError = true
+		m.setError("Cannot run "+runLabel, err)
 		return m, nil
 	}
 
@@ -2748,9 +2761,9 @@ func (m Model) runWorkflowScript(wf *workflow.Workflow, script, runLabel string)
 		m.mode = ViewWorkflows
 	}
 	m = m.revealWorkflowInTree(wf)
-	m.statusMessage = "Running " + runLabel
+	m.setStatus("Running " + runLabel)
 	if !m.runSettings.isDefault() {
-		m.statusMessage += " (" + m.runSettings.describe() + ")"
+		m.setStatus(m.statusMessage + " (" + m.runSettings.describe() + ")")
 	}
 
 	runWf := *wf

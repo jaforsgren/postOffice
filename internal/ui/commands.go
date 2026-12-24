@@ -1019,14 +1019,14 @@ func handleToggleActiveCollectionKey(m Model) (Model, tea.Cmd) {
 	m.parser.ToggleActiveCollection(name)
 
 	if err := m.parser.SaveState(); err != nil {
-		m.statusMessage = fmt.Sprintf("Toggled active: %s (warning: failed to save state)", name)
+		m.setStatus(fmt.Sprintf("Toggled active: %s (warning: failed to save state)", name))
 		return m, nil
 	}
 
 	if m.parser.IsCollectionActive(name) {
-		m.statusMessage = fmt.Sprintf("Activated: %s (%d active — Enter for combined view)", name, m.parser.ActiveCollectionCount())
+		m.setStatus(fmt.Sprintf("Activated: %s (%d active — Enter for combined view)", name, m.parser.ActiveCollectionCount()))
 	} else {
-		m.statusMessage = fmt.Sprintf("Deactivated: %s", name)
+		m.setStatus(fmt.Sprintf("Deactivated: %s", name))
 	}
 	return m, nil
 }
@@ -1039,16 +1039,16 @@ func handleToggleActiveEnvironmentKey(m Model) (Model, tea.Cmd) {
 	m.parser.ToggleActiveEnvironment(name)
 
 	if err := m.parser.SaveState(); err != nil {
-		m.statusMessage = fmt.Sprintf("Toggled active: %s (warning: failed to save state)", name)
+		m.setStatus(fmt.Sprintf("Toggled active: %s (warning: failed to save state)", name))
 		return m, nil
 	}
 
 	m.environment = m.parser.MergedEnvironment()
 	m.mergedEnvironmentActive = m.environment != nil
 	if m.parser.IsEnvironmentActive(name) {
-		m.statusMessage = fmt.Sprintf("Activated: %s (%d active, merged)", name, m.parser.ActiveEnvironmentCount())
+		m.setStatus(fmt.Sprintf("Activated: %s (%d active, merged)", name, m.parser.ActiveEnvironmentCount()))
 	} else {
-		m.statusMessage = fmt.Sprintf("Deactivated: %s", name)
+		m.setStatus(fmt.Sprintf("Deactivated: %s", name))
 	}
 	return m, nil
 }
@@ -1061,7 +1061,7 @@ func (cr *CommandRegistry) ExecuteCommand(m Model, cmdName string, args []string
 
 	cmd, exists := cr.Resolve(cmdName)
 	if !exists {
-		m.statusMessage = fmt.Sprintf("Unknown command: %s (try :help)", cmdName)
+		m.setStatus(fmt.Sprintf("Unknown command: %s (try :help)", cmdName))
 		return m, nil
 	}
 
@@ -1186,7 +1186,7 @@ func isInModes(mode ViewState, modes []ViewState) bool {
 func handleCollectionsCommand(m Model, args []string) (Model, tea.Cmd) {
 	m.mode = ViewCollections
 	m = m.loadCollectionsList()
-	m.statusMessage = "Showing collections"
+	m.setStatus("Showing collections")
 	return m, nil
 }
 
@@ -1194,9 +1194,9 @@ func handleRequestsCommand(m Model, args []string) (Model, tea.Cmd) {
 	if m.collection != nil {
 		m.mode = ViewRequests
 		m = m.loadRequestsList()
-		m.statusMessage = "Showing requests"
+		m.setStatus("Showing requests")
 	} else {
-		m.statusMessage = "No collection loaded. Load a collection first."
+		m.setStatus("No collection loaded. Load a collection first.")
 	}
 	return m, nil
 }
@@ -1208,7 +1208,7 @@ func handleLoadCommand(m Model, args []string) (Model, tea.Cmd) {
 	} else {
 		cwd, err := os.Getwd()
 		if err != nil {
-			m.statusMessage = fmt.Sprintf("Failed to get working directory: %v", err)
+			m.setStatus(fmt.Sprintf("Failed to get working directory: %v", err))
 			return m, nil
 		}
 		m.fileBrowserCwd = cwd
@@ -1224,7 +1224,7 @@ func handleLoadEnvCommand(m Model, args []string) (Model, tea.Cmd) {
 	} else {
 		cwd, err := os.Getwd()
 		if err != nil {
-			m.statusMessage = fmt.Sprintf("Failed to get working directory: %v", err)
+			m.setStatus(fmt.Sprintf("Failed to get working directory: %v", err))
 			return m, nil
 		}
 		m.fileBrowserCwd = cwd
@@ -1236,14 +1236,14 @@ func handleLoadEnvCommand(m Model, args []string) (Model, tea.Cmd) {
 func handleEnvironmentsCommand(m Model, args []string) (Model, tea.Cmd) {
 	m.mode = ViewEnvironments
 	m = m.loadEnvironmentsList()
-	m.statusMessage = "Showing environments"
+	m.setStatus("Showing environments")
 	return m, nil
 }
 
 func handleVariablesCommand(m Model, args []string) (Model, tea.Cmd) {
 	m.mode = ViewVariables
 	m = m.loadVariablesList()
-	m.statusMessage = "Showing all variables"
+	m.setStatus("Showing all variables")
 	return m, nil
 }
 
@@ -1257,10 +1257,10 @@ func handleEditCommand(m Model, args []string) (Model, tea.Cmd) {
 		if item.IsRequest() {
 			m = m.enterEditMode(item, m.folderPathForCursor())
 		} else {
-			m.statusMessage = "Can only edit requests, not folders"
+			m.setStatus("Can only edit requests, not folders")
 		}
 	} else {
-		m.statusMessage = "No editable item selected"
+		m.setStatus("No editable item selected")
 	}
 	return m, nil
 }
@@ -1300,10 +1300,10 @@ func handleChangesCommand(m Model, args []string) (Model, tea.Cmd) {
 	}
 
 	if len(m.items) == 0 {
-		m.statusMessage = "No unsaved changes"
+		m.setStatus("No unsaved changes")
 		m.mode = m.previousMode
 	} else {
-		m.statusMessage = fmt.Sprintf("%d unsaved change(s) - <"+keyDelete+"> discard selected, <"+keyDiscardAll+"> discard all, <esc> close", len(m.items))
+		m.setStatus(fmt.Sprintf("%d unsaved change(s) - <"+keyDelete+"> discard selected, <"+keyDiscardAll+"> discard all, <esc> close", len(m.items)))
 	}
 
 	return m, nil
@@ -1333,9 +1333,9 @@ func handleDebugCommand(m Model, args []string) (Model, tea.Cmd) {
 			itemInfo += fmt.Sprintf(" | First item: name='%s', hasRequest=%v, hasItems=%v, itemsLen=%d",
 				first.Name, first.Request != nil, first.Items != nil, len(first.Items))
 		}
-		m.statusMessage = itemInfo
+		m.setStatus(itemInfo)
 	} else {
-		m.statusMessage = "No collection loaded"
+		m.setStatus("No collection loaded")
 	}
 	return m, nil
 }
@@ -1345,7 +1345,7 @@ func handleLogsCommand(m Model, args []string) (Model, tea.Cmd) {
 	m.mode = ViewLog
 	m.logsViewport.Width = m.width - viewportPadding
 	m.logsViewport.Height = m.mainWindowRows() - logsHeaderLines
-	m.statusMessage = "Showing session logs (j/k to scroll, esc to close)"
+	m.setStatus("Showing session logs (j/k to scroll, esc to close)")
 	return m, nil
 }
 
@@ -1377,7 +1377,7 @@ func handleEnterKey(m Model) (Model, tea.Cmd) {
 			m.responsePanelItem = nil
 			m.configureViewport(&m.responseViewport, strings.Join(m.responseViewLines(), "\n"))
 			m.mode = ViewResponse
-			m.statusMessage = fmt.Sprintf("Viewing saved: %s  %s", sr.SavedAt.Format(timestampLayout), sr.Status)
+			m.setStatus(fmt.Sprintf("Viewing saved: %s  %s", sr.SavedAt.Format(timestampLayout), sr.Status))
 		}
 		return m, nil
 	}
@@ -1463,7 +1463,7 @@ func handleInfoKey(m Model) (Model, tea.Cmd) {
 
 		m.configureViewport(&m.infoViewport, strings.Join(m.buildItemInfoLines(), "\n"))
 
-		m.statusMessage = "Showing item info (q to close)"
+		m.setStatus("Showing item info (q to close)")
 	} else if m.mode == ViewCollections && m.cursor < len(m.items) {
 		collection, exists := m.parser.GetCollection(m.items[m.cursor])
 		if !exists {
@@ -1473,7 +1473,7 @@ func handleInfoKey(m Model) (Model, tea.Cmd) {
 		m.previousMode = m.mode
 		m.mode = ViewInfo
 		m.configureViewport(&m.infoViewport, strings.Join(m.buildItemInfoLines(), "\n"))
-		m.statusMessage = "Showing collection info (q to close)"
+		m.setStatus("Showing collection info (q to close)")
 	} else if m.mode == ViewEnvironments && m.environment != nil {
 		m.envVarCursor = 0
 		m.previousMode = m.mode
@@ -1481,7 +1481,7 @@ func handleInfoKey(m Model) (Model, tea.Cmd) {
 
 		m.configureViewport(&m.infoViewport, strings.Join(m.buildEnvironmentInfoLines(), "\n"))
 
-		m.statusMessage = "Showing environment info (q to close)"
+		m.setStatus("Showing environment info (q to close)")
 	} else if m.mode == ViewChanges && m.cursor < len(m.items) {
 		itemID := m.items[m.cursor]
 		m = m.showChangeDiff(itemID)
@@ -1494,7 +1494,7 @@ func handleJSONKey(m Model) (Model, tea.Cmd) {
 		item := m.currentItems[m.cursor]
 		jsonData, err := json.MarshalIndent(item, "", "  ")
 		if err != nil {
-			m.statusMessage = fmt.Sprintf("Failed to generate JSON: %v", err)
+			m.setStatus(fmt.Sprintf("Failed to generate JSON: %v", err))
 			return m, nil
 		}
 		m.jsonContent = string(jsonData)
@@ -1503,13 +1503,13 @@ func handleJSONKey(m Model) (Model, tea.Cmd) {
 
 		m.configureViewport(&m.jsonViewport, lipgloss.NewStyle().Bold(true).Render("JSON View (q: close)")+"\n\n"+m.jsonContent)
 
-		m.statusMessage = "Showing JSON view (q to close)"
+		m.setStatus("Showing JSON view (q to close)")
 	} else if m.mode == ViewEnvironments && m.cursor < len(m.items) {
 		envName := m.items[m.cursor]
 		if env, exists := m.parser.GetEnvironment(envName); exists {
 			jsonData, err := json.MarshalIndent(env, "", "  ")
 			if err != nil {
-				m.statusMessage = fmt.Sprintf("Failed to generate JSON: %v", err)
+				m.setStatus(fmt.Sprintf("Failed to generate JSON: %v", err))
 				return m, nil
 			}
 			m.jsonContent = string(jsonData)
@@ -1518,7 +1518,7 @@ func handleJSONKey(m Model) (Model, tea.Cmd) {
 
 			m.configureViewport(&m.jsonViewport, lipgloss.NewStyle().Bold(true).Render("JSON View (q: close)")+"\n\n"+m.jsonContent)
 
-			m.statusMessage = "Showing JSON view (q to close)"
+			m.setStatus("Showing JSON view (q to close)")
 		}
 	}
 	return m, nil
@@ -1532,7 +1532,7 @@ func handleSearchKey(m Model) (Model, tea.Cmd) {
 		m.allItems = m.items
 		m.allCurrentItems = m.currentItems
 		m.allVariables = m.variables
-		m.statusMessage = "Enter search query (Esc to cancel, Enter to confirm)"
+		m.setStatus("Enter search query (Esc to cancel, Enter to confirm)")
 		return m, m.searchInput.Focus()
 	}
 	return m, nil
@@ -1549,7 +1549,7 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 	if m.mode == ViewResponse && m.viewingSavedResponse {
 		m.viewingSavedResponse = false
 		m.mode = ViewSavedResponses
-		m.statusMessage = ""
+		m.setStatus("")
 		return m, nil
 	}
 
@@ -1560,24 +1560,24 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 		} else {
 			m.mode = ViewRequests
 		}
-		m.statusMessage = "Closed response view"
+		m.setStatus("Closed response view")
 		return m, nil
 	case ViewHistory:
 		return m.closeRequestHistory()
 	case ViewHistoryDiff:
 		m.mode = ViewHistory
-		m.statusMessage = "Closed history diff"
+		m.setStatus("Closed history diff")
 		return m, nil
 	case ViewListeners:
 		return m.closeListeners()
 	case ViewListenerMessage:
 		m.mode = ViewListeners
-		m.statusMessage = "Closed message"
+		m.setStatus("Closed message")
 		return m, nil
 	case ViewSavedResponses:
 		m.mode = ViewRequests
 		m.savedResponseCursor = 0
-		m.statusMessage = "Closed saved responses"
+		m.setStatus("Closed saved responses")
 		return m, nil
 	case ViewInfo:
 		if m.previousMode != viewUnset {
@@ -1586,7 +1586,7 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 			m.mode = ViewRequests
 		}
 		m.currentInfoItem = nil
-		m.statusMessage = "Closed info view"
+		m.setStatus("Closed info view")
 		return m, nil
 	case ViewJSON:
 		if m.previousMode != viewUnset {
@@ -1595,7 +1595,7 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 			m.mode = ViewRequests
 		}
 		m.jsonContent = ""
-		m.statusMessage = "Closed JSON view"
+		m.setStatus("Closed JSON view")
 		return m, nil
 	case ViewLog:
 		if m.previousMode != viewUnset {
@@ -1603,37 +1603,37 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 		} else {
 			m.mode = ViewRequests
 		}
-		m.statusMessage = "Closed logs view"
+		m.setStatus("Closed logs view")
 		return m, nil
 	case ViewChanges:
 		m.mode = m.previousMode
-		m.statusMessage = "Closed changes view"
+		m.setStatus("Closed changes view")
 		return m, nil
 	case ViewWorkflows:
 		if m.workflowPreviewOpen {
 			m.workflowPreviewOpen = false
-			m.statusMessage = "Closed side pane"
+			m.setStatus("Closed side pane")
 			return m, nil
 		}
 		if m.workflowTreeQuery != "" {
 			m = m.clearSearch()
-			m.statusMessage = "Search cleared"
+			m.setStatus("Search cleared")
 			return m, nil
 		}
 		m.mode = m.previousMode
-		m.statusMessage = "Closed workflows view"
+		m.setStatus("Closed workflows view")
 		return m, nil
 	case ViewWorkflowRun:
 		m.mode = ViewWorkflows
-		m.statusMessage = "Returned to workflows"
+		m.setStatus("Returned to workflows")
 		return m, nil
 	case ViewHelp:
 		m.mode = m.helpReturnMode
-		m.statusMessage = ""
+		m.setStatus("")
 		return m, nil
 	case ViewTiming:
 		m.mode = ViewResponse
-		m.statusMessage = ""
+		m.setStatus("")
 		return m, nil
 	case ViewDependencyGraph:
 		return m.closeDependencyGraph()
@@ -1643,12 +1643,12 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 		m.addingWorkflowStep = false
 		m.breadcrumb = []string{}
 		m.mode = ViewWorkflows
-		m.statusMessage = "Add step cancelled"
+		m.setStatus("Add step cancelled")
 		return m, nil
 	}
 	if m.searchActive {
 		m = m.clearSearch()
-		m.statusMessage = "Search cleared"
+		m.setStatus("Search cleared")
 		return m, nil
 	}
 	if len(m.breadcrumb) > 0 {
@@ -1663,10 +1663,10 @@ func handleDuplicateKey(m Model) (Model, tea.Cmd) {
 		if item.IsRequest() {
 			m = m.duplicateRequest(item, m.folderPathForCursor())
 		} else {
-			m.statusMessage = "Can only duplicate requests, not folders"
+			m.setStatus("Can only duplicate requests, not folders")
 		}
 	} else {
-		m.statusMessage = "No request selected to duplicate"
+		m.setStatus("No request selected to duplicate")
 	}
 	return m, nil
 }
@@ -1730,12 +1730,12 @@ func handleDiscardSelectedKey(m Model) (Model, tea.Cmd) {
 				m.mode = m.previousMode
 				m.modifiedCollections = make(map[string]bool)
 				m = m.refreshCurrentView()
-				m.statusMessage = "All changes discarded and reloaded from file"
+				m.setStatus("All changes discarded and reloaded from file")
 			} else {
 				if m.cursor >= len(m.items) {
 					m.cursor = len(m.items) - 1
 				}
-				m.statusMessage = fmt.Sprintf("Discarded changes to %s and reloaded from file", itemID)
+				m.setStatus(fmt.Sprintf("Discarded changes to %s and reloaded from file", itemID))
 			}
 		}
 	}
@@ -1768,7 +1768,7 @@ func handleDiscardAllKey(m Model) (Model, tea.Cmd) {
 
 		m.mode = m.previousMode
 		m = m.refreshCurrentView()
-		m.statusMessage = "Discarded all changes and reloaded from file"
+		m.setStatus("Discarded all changes and reloaded from file")
 	}
 	return m, nil
 }
@@ -1788,14 +1788,14 @@ func handleWorkflowCommand(m Model, args []string) (Model, tea.Cmd) {
 	switch subCmd {
 	case "run", "r":
 		if len(subArgs) == 0 {
-			m.statusMessage = "Usage: :wf run <workflow-id>"
+			m.setStatus("Usage: :wf run <workflow-id>")
 			return m, nil
 		}
 		return m.runWorkflowByID(strings.Join(subArgs, " "))
 
 	case "new", "n":
 		if len(subArgs) == 0 {
-			m.statusMessage = "Usage: :wf new <workflow-id>"
+			m.setStatus("Usage: :wf new <workflow-id>")
 			return m, nil
 		}
 		return m.newWorkflow(strings.Join(subArgs, " "))
@@ -1808,17 +1808,17 @@ func handleWorkflowCommand(m Model, args []string) (Model, tea.Cmd) {
 
 func (m Model) loadWorkflows() (Model, tea.Cmd) {
 	if m.collection == nil {
-		m.statusMessage = "Load a collection first"
+		m.setStatus("Load a collection first")
 		return m, nil
 	}
 
 	m, err := m.listWorkflows()
 	if errors.Is(err, errCollectionPathNotFound) {
-		m.statusMessage = "Collection path not found"
+		m.setStatus("Collection path not found")
 		return m, nil
 	}
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to discover workflows: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to discover workflows: %v", err))
 		return m, nil
 	}
 
@@ -1827,29 +1827,29 @@ func (m Model) loadWorkflows() (Model, tea.Cmd) {
 	m.mode = ViewWorkflows
 
 	if len(m.workflows) == 0 {
-		m.statusMessage = "No workflows found. Create one with :wf new <id>"
+		m.setStatus("No workflows found. Create one with :wf new <id>")
 	} else {
-		m.statusMessage = fmt.Sprintf("%d workflow(s) — enter or %s to run", len(m.workflows), runKey)
+		m.setStatus(fmt.Sprintf("%d workflow(s) — enter or %s to run", len(m.workflows), runKey))
 	}
 	return m, nil
 }
 
 func (m Model) runWorkflowByID(id string) (Model, tea.Cmd) {
 	if m.collection == nil {
-		m.statusMessage = "Load a collection first"
+		m.setStatus("Load a collection first")
 		return m, nil
 	}
 
 	m, err := m.listWorkflows()
 	if err != nil && !errors.Is(err, errCollectionPathNotFound) {
-		m.statusMessage = fmt.Sprintf("Failed to discover workflows: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to discover workflows: %v", err))
 		return m, nil
 	}
 	for _, wf := range m.workflows {
 		if wf.ID == id || wf.Name == id {
 			m.workflowCursor = m.workflowTreeRowIndex(wf)
 			if m, err = m.scopeWorkflowsTo(m.workflowOwners[wf]); err != nil {
-				m.statusMessage = err.Error()
+				m.setStatus(err.Error())
 				return m, nil
 			}
 			return m.startWorkflow(wf)
@@ -1857,20 +1857,20 @@ func (m Model) runWorkflowByID(id string) (Model, tea.Cmd) {
 	}
 
 	if m, err = m.scopeWorkflowsToCursor(); err != nil {
-		m.statusMessage = err.Error()
+		m.setStatus(err.Error())
 		return m, nil
 	}
 
 	// Try loading from file.
 	collectionPath, exists := m.parser.GetCollectionPath(m.workflowCollectionName())
 	if !exists {
-		m.statusMessage = fmt.Sprintf("Workflow %q not found", id)
+		m.setStatus(fmt.Sprintf("Workflow %q not found", id))
 		return m, nil
 	}
 	wfPath := workflow.WorkflowPath(collectionPath, id)
 	wf, err := workflow.LoadWorkflow(wfPath)
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Workflow %q not found: %v", id, err)
+		m.setStatus(fmt.Sprintf("Workflow %q not found: %v", id, err))
 		return m, nil
 	}
 	return m.startWorkflow(wf)
@@ -1878,19 +1878,19 @@ func (m Model) runWorkflowByID(id string) (Model, tea.Cmd) {
 
 func (m Model) newWorkflow(id string) (Model, tea.Cmd) {
 	if m.collection == nil {
-		m.statusMessage = "Load a collection first"
+		m.setStatus("Load a collection first")
 		return m, nil
 	}
 
 	m, err := m.scopeWorkflowsToCursor()
 	if err != nil {
-		m.statusMessage = err.Error()
+		m.setStatus(err.Error())
 		return m, nil
 	}
 
 	collectionPath, exists := m.parser.GetCollectionPath(m.workflowCollectionName())
 	if !exists {
-		m.statusMessage = "Collection path not found"
+		m.setStatus("Collection path not found")
 		return m, nil
 	}
 
@@ -1898,12 +1898,12 @@ func (m Model) newWorkflow(id string) (Model, tea.Cmd) {
 	wfPath := workflow.WorkflowPath(collectionPath, id)
 
 	if err := workflow.SaveWorkflow(wf, wfPath); err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to create workflow: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to create workflow: %v", err))
 		return m, nil
 	}
 
 	m, cmd := m.loadWorkflows()
-	m.statusMessage = fmt.Sprintf("Created workflow: %s", id)
+	m.setStatus(fmt.Sprintf("Created workflow: %s", id))
 	return m, cmd
 }
 
@@ -1932,12 +1932,12 @@ func handleWorkflowRunStepKey(m Model) (Model, tea.Cmd) {
 // runSelectedStepRange runs the steps span picks from the selected step and the last one.
 func (m Model) runSelectedStepRange(span func(selected, last int) (from, to int)) (Model, tea.Cmd) {
 	if m.activeWorkflow == nil || len(m.activeWorkflow.Steps) == 0 {
-		m.statusMessage = "No steps to run"
+		m.setStatus("No steps to run")
 		return m, nil
 	}
 	selected, err := m.selectedTopLevelStepIndex()
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Cannot run part of the workflow: %v", err)
+		m.setStatus(fmt.Sprintf("Cannot run part of the workflow: %v", err))
 		return m, nil
 	}
 	from, to := span(selected, len(m.activeWorkflow.Steps)-1)
@@ -1960,7 +1960,7 @@ func handleDeleteRequestKey(m Model) (Model, tea.Cmd) {
 	}
 	item := m.currentItems[m.cursor]
 	if !item.IsRequest() {
-		m.statusMessage = "Can only delete requests, not folders"
+		m.setStatus("Can only delete requests, not folders")
 		return m, nil
 	}
 	folderPath := m.folderPathForCursor()
@@ -1975,13 +1975,13 @@ func handleSavedResponsesKey(m Model) (Model, tea.Cmd) {
 	}
 	item := m.currentItems[m.cursor]
 	if !item.IsRequest() {
-		m.statusMessage = "Select a request to view saved responses"
+		m.setStatus("Select a request to view saved responses")
 		return m, nil
 	}
 	itemID := m.requestItemID(m.folderPathForCursor(), item.Name)
 	responses, err := m.parser.GetSavedResponses(itemID)
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to load saved responses: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to load saved responses: %v", err))
 		return m, nil
 	}
 	m.savedResponses = responses
@@ -1991,21 +1991,21 @@ func handleSavedResponsesKey(m Model) (Model, tea.Cmd) {
 	m.savedResponseViewport.Height = m.mainWindowRows()
 	m.previousMode = m.mode
 	m.mode = ViewSavedResponses
-	m.statusMessage = fmt.Sprintf("%d saved response(s)", len(responses))
+	m.setStatus(fmt.Sprintf("%d saved response(s)", len(responses)))
 	return m, nil
 }
 
 func handleSaveResponseKey(m Model) (Model, tea.Cmd) {
 	if m.lastResponse == nil || m.lastExecutedItemID == "" {
-		m.statusMessage = "No response to save"
+		m.setStatus("No response to save")
 		return m, nil
 	}
 	saved := newSavedResponse(m.lastResponse, time.Now())
 	if err := m.parser.SaveResponse(m.lastExecutedItemID, saved); err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to save response: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to save response: %v", err))
 		return m, nil
 	}
-	m.statusMessage = fmt.Sprintf("Response saved (%s)", saved.Status)
+	m.setStatus(fmt.Sprintf("Response saved (%s)", saved.Status))
 	return m, nil
 }
 
@@ -2042,14 +2042,14 @@ func handleDeleteSavedResponseKey(m Model) (Model, tea.Cmd) {
 // deleteSavedResponse removes the saved response under the cursor.
 func (m Model) deleteSavedResponse() (Model, tea.Cmd) {
 	if err := m.parser.DeleteSavedResponse(m.savedResponseItemID, m.savedResponseCursor); err != nil {
-		m.statusMessage = fmt.Sprintf("Delete failed: %v", err)
+		m.setStatus(fmt.Sprintf("Delete failed: %v", err))
 		return m, nil
 	}
 	m.savedResponses = append(m.savedResponses[:m.savedResponseCursor], m.savedResponses[m.savedResponseCursor+1:]...)
 	if m.savedResponseCursor >= len(m.savedResponses) && m.savedResponseCursor > 0 {
 		m.savedResponseCursor--
 	}
-	m.statusMessage = fmt.Sprintf("%d saved response(s) remaining", len(m.savedResponses))
+	m.setStatus(fmt.Sprintf("%d saved response(s) remaining", len(m.savedResponses)))
 	return m, nil
 }
 
@@ -2059,29 +2059,29 @@ func handleEditRequestKey(m Model) (Model, tea.Cmd) {
 		if item.IsRequest() {
 			m = m.enterEditMode(item, m.folderPathForCursor())
 		} else {
-			m.statusMessage = "Can only edit requests, not folders"
+			m.setStatus("Can only edit requests, not folders")
 		}
 	} else {
-		m.statusMessage = "No editable item selected"
+		m.setStatus("No editable item selected")
 	}
 	return m, nil
 }
 
 func handlePasteCurlKey(m Model) (Model, tea.Cmd) {
 	if m.collection == nil {
-		m.statusMessage = "Load a collection first"
+		m.setStatus("Load a collection first")
 		return m, nil
 	}
 
 	text, err := clipboard.ReadAll()
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Paste failed: %v", err)
+		m.setStatus(fmt.Sprintf("Paste failed: %v", err))
 		return m, nil
 	}
 
 	curlType := detectCurlType(text)
 	if curlType == "" {
-		m.statusMessage = "Clipboard does not contain a curl or grpcurl command"
+		m.setStatus("Clipboard does not contain a curl or grpcurl command")
 		return m, nil
 	}
 
@@ -2092,7 +2092,7 @@ func handlePasteCurlKey(m Model) (Model, tea.Cmd) {
 		item, err = parseCurlToItem(text)
 	}
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to parse %s: %v", curlType, err)
+		m.setStatus(fmt.Sprintf("Failed to parse %s: %v", curlType, err))
 		return m, nil
 	}
 
@@ -2108,16 +2108,16 @@ func (m Model) openHelp(showAll bool) (Model, tea.Cmd) {
 	m.mode = ViewHelp
 	m.configureViewport(&m.helpViewport, m.buildHelpContent())
 	if showAll {
-		m.statusMessage = "All shortcuts  (j/k scroll, q/esc close)"
+		m.setStatus("All shortcuts  (j/k scroll, q/esc close)")
 	} else {
-		m.statusMessage = fmt.Sprintf("%s shortcuts  (j/k scroll, q/esc close)", m.getModeString())
+		m.setStatus(fmt.Sprintf("%s shortcuts  (j/k scroll, q/esc close)", m.getModeString()))
 	}
 	return m, nil
 }
 
 func handleAddNewRequestKey(m Model) (Model, tea.Cmd) {
 	if m.collection == nil {
-		m.statusMessage = "Load a collection first"
+		m.setStatus("Load a collection first")
 		return m, nil
 	}
 	if m.isCombinedRoot(m.breadcrumb) {
@@ -2133,7 +2133,7 @@ func (m Model) enterRequestTypeSelectionMode() Model {
 	m.mode = ViewEdit
 	m.cursor = 0
 	m.items = []string{"HTTP", "gRPC", "Service Bus (ASB)", "AMQP", requestTypeBash}
-	m.statusMessage = "Select request type (j/k navigate, Enter select, Esc cancel)"
+	m.setStatus("Select request type (j/k navigate, Enter select, Esc cancel)")
 	return m
 }
 
@@ -2149,24 +2149,24 @@ func handleRefreshKey(m Model) (Model, tea.Cmd) {
 	switch m.mode {
 	case ViewCollections:
 		m = m.loadCollectionsList()
-		m.statusMessage = "Refreshed collections"
+		m.setStatus("Refreshed collections")
 	case ViewRequests:
 		m = m.refreshCurrentView()
-		m.statusMessage = "Refreshed"
+		m.setStatus("Refreshed")
 	case ViewEnvironments:
 		m = m.loadEnvironmentsList()
-		m.statusMessage = "Refreshed environments"
+		m.setStatus("Refreshed environments")
 	}
 	return m, nil
 }
 
 func handleAddWorkflowStepKey(m Model) (Model, tea.Cmd) {
 	if m.activeWorkflow == nil {
-		m.statusMessage = "No workflow open"
+		m.setStatus("No workflow open")
 		return m, nil
 	}
 	if m.collection == nil {
-		m.statusMessage = "Load a collection first"
+		m.setStatus("Load a collection first")
 		return m, nil
 	}
 	m.addingWorkflowStep = true
@@ -2174,7 +2174,7 @@ func handleAddWorkflowStepKey(m Model) (Model, tea.Cmd) {
 	m.mode = ViewRequests
 	m.breadcrumb = []string{}
 	m = m.loadRequestsList()
-	m.statusMessage = fmt.Sprintf("Select a request to add to %q  (esc to cancel)", m.activeWorkflow.ID)
+	m.setStatus(fmt.Sprintf("Select a request to add to %q  (esc to cancel)", m.activeWorkflow.ID))
 	return m, nil
 }
 
@@ -2193,10 +2193,10 @@ func (m Model) confirmAddWorkflowStep(item postman.Item) (Model, tea.Cmd) {
 	})
 
 	if m2, err := m.saveActiveWorkflow(); err != nil {
-		m.statusMessage = fmt.Sprintf("Added step but failed to save: %v", err)
+		m.setStatus(fmt.Sprintf("Added step but failed to save: %v", err))
 	} else {
 		m = m2
-		m.statusMessage = fmt.Sprintf("Added step %q → %s", stepID, requestPath)
+		m.setStatus(fmt.Sprintf("Added step %q → %s", stepID, requestPath))
 	}
 
 	m.breadcrumb = []string{}

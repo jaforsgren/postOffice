@@ -29,38 +29,38 @@ var openFileLocation = func(path string) error {
 
 func handleOpenCollectionLocationKey(m Model) (Model, tea.Cmd) {
 	if m.cursor >= len(m.items) {
-		m.statusMessage = "No collection selected"
+		m.setStatus("No collection selected")
 		return m, nil
 	}
 	name := m.items[m.cursor]
 	path, exists := m.parser.GetCollectionPath(name)
 	if !exists {
-		m.statusMessage = fmt.Sprintf("Path not found for collection: %s", name)
+		m.setStatus(fmt.Sprintf("Path not found for collection: %s", name))
 		return m, nil
 	}
 	if err := openFileLocation(path); err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to open location: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to open location: %v", err))
 		return m, nil
 	}
-	m.statusMessage = fmt.Sprintf("Opened location: %s", path)
+	m.setStatus(fmt.Sprintf("Opened location: %s", path))
 	return m, nil
 }
 
 func handleOpenEnvironmentLocationKey(m Model) (Model, tea.Cmd) {
 	if m.cursor >= len(m.items) {
-		m.statusMessage = "No environment selected"
+		m.setStatus("No environment selected")
 		return m, nil
 	}
 	name := m.items[m.cursor]
 	path, exists := m.parser.GetEnvironmentPath(name)
 	if !exists {
-		m.statusMessage = fmt.Sprintf("Path not found for environment: %s", name)
+		m.setStatus(fmt.Sprintf("Path not found for environment: %s", name))
 		return m, nil
 	}
 	if err := openFileLocation(path); err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to open location: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to open location: %v", err))
 		return m, nil
 	}
-	m.statusMessage = fmt.Sprintf("Opened location: %s", path)
+	m.setStatus(fmt.Sprintf("Opened location: %s", path))
 	return m, nil
 }

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -8,6 +9,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/jaforsgren/postOffice/internal/postman"
 )
+
+var errVariableExists = errors.New("already exists")
 
 const (
 	newVariableKey    = "n"
@@ -38,7 +41,7 @@ var (
 // folder or, at its top level, the selected one.
 func handleCollectionVariablesCommand(m Model, _ []string) (Model, tea.Cmd) {
 	if m.collection == nil {
-		m.statusMessage = "Open a collection first"
+		m.setStatus("Open a collection first")
 		return m, nil
 	}
 	var viewPath []string
@@ -48,7 +51,7 @@ func handleCollectionVariablesCommand(m Model, _ []string) (Model, tea.Cmd) {
 			path = []string{item.Name}
 		}
 		if len(path) == 0 {
-			m.statusMessage = "Select a collection's folder to edit its variables"
+			m.setStatus("Select a collection's folder to edit its variables")
 			return m, nil
 		}
 		viewPath = path[:1]
@@ -67,7 +70,7 @@ func (m Model) openScopeVariables(viewPath []string) Model {
 	m.requestVarEdit = requestVarEditNone
 	m.requestVarsReturnMode = m.mode
 	m.mode = ViewRequestVariables
-	m.statusMessage = "Variables of " + m.scopeLabel()
+	m.setStatus("Variables of " + m.scopeLabel())
 	return m
 }
 
@@ -107,18 +110,16 @@ func (m Model) changeScopeVariables(description string, change func(*postman.Col
 	m.syncMergedCollection()
 	collection, path := m.scopeTarget()
 	if err := change(collection, path); err != nil {
-		m.statusMessage = fmt.Sprintf("Could not %s in %s: %v", description, m.scopeLabel(), err)
-		m.statusIsError = true
+		m.setError(fmt.Sprintf("Could not %s in %s", description, m.scopeLabel()), err)
 		return m
 	}
 	m = m.reloadMergedCollection()
 	if err := m.saveOwningCollection(m.requestVarsFolderPath); err != nil {
 		m.markCollectionModified(m.requestVarsFolderPath)
-		m.statusMessage = fmt.Sprintf("Changed %s but failed to save: %v", m.scopeLabel(), err)
-		m.statusIsError = true
+		m.setError(fmt.Sprintf("Changed %s but failed to save", m.scopeLabel()), err)
 		return m
 	}
-	m.statusMessage = fmt.Sprintf("Saved: %s in %s", description, m.scopeLabel())
+	m.setStatus(fmt.Sprintf("Saved: %s in %s", description, m.scopeLabel()))
 	return m
 }
 
@@ -139,7 +140,7 @@ func (m Model) deleteScopeVariable(row requestVariableRow) Model {
 func (m Model) startNewVariable() (Model, tea.Cmd) {
 	m.editFieldInput.SetValue("")
 	m.requestVarEdit = requestVarEditNewKey
-	m.statusMessage = "New variable in " + m.scopeLabel()
+	m.setStatus("New variable in " + m.scopeLabel())
 	return m, m.editFieldInput.Focus()
 }
 
@@ -156,8 +157,7 @@ func (m Model) handleNewVariableKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		rows := m.requestVariableRows()
 		if slices.ContainsFunc(rows, func(row requestVariableRow) bool { return row.Key == key }) {
-			m.statusMessage = fmt.Sprintf("{{%s}} already exists in %s", key, m.scopeLabel())
-			m.statusIsError = true
+			m.setError(fmt.Sprintf("Cannot add {{%s}}", key), fmt.Errorf("%w in %s", errVariableExists, m.scopeLabel()))
 			return m, nil
 		}
 		m = m.stopRequestVariableEdit("")

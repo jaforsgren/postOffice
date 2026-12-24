@@ -46,10 +46,10 @@ func (m Model) focusSplitPane(pane splitPane) Model {
 	m.splitFocus = pane
 	if pane == splitPaneNone {
 		m.splitPaneScroll = [splitPaneCount]int{}
-		m.statusMessage = ""
+		m.setStatus("")
 		return m
 	}
-	m.statusMessage = fmt.Sprintf(splitFocusStatusMessage, splitPaneNames[pane])
+	m.setStatus(fmt.Sprintf(splitFocusStatusMessage, splitPaneNames[pane]))
 	return m
 }
 

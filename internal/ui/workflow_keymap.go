@@ -23,8 +23,7 @@ const (
 func handleRefreshWorkflowsKey(m Model) (Model, tea.Cmd) {
 	m, err := m.listWorkflows()
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to reload workflows: %v", err)
-		m.statusIsError = true
+		m.setError("Failed to reload workflows", err)
 		return m, nil
 	}
 	if m.activeWorkflow != nil {
@@ -32,6 +31,6 @@ func handleRefreshWorkflowsKey(m Model) (Model, tea.Cmd) {
 			m.activeWorkflow = reloaded
 		}
 	}
-	m.statusMessage = fmt.Sprintf("Reloaded %d workflow(s)", len(m.workflows))
+	m.setStatus(fmt.Sprintf("Reloaded %d workflow(s)", len(m.workflows)))
 	return m, nil
 }

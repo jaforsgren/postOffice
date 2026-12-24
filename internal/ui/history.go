@@ -91,7 +91,7 @@ func historyEntryResponse(entry history.Entry) *internalhttp.Response {
 // entry it pointed at, since new entries are inserted at the top.
 func (m Model) recordHistory(msg RequestCompleteMsg) Model {
 	if err := m.requestHistory.Add(newHistoryEntry(msg, time.Now())); err != nil {
-		m.statusMessage = fmt.Sprintf("Warning: failed to save request history: %v", err)
+		m.setStatus(fmt.Sprintf("Warning: failed to save request history: %v", err))
 	}
 	if m.requestHistoryScope.includes(msg.ItemID) {
 		m.requestHistoryCursor++
@@ -145,7 +145,7 @@ func (m Model) openScopedRequestHistory(scope requestHistoryScope) (Model, tea.C
 	m.mode = ViewHistory
 	m.requestHistoryScope = scope
 	m.requestHistoryCursor = 0
-	m.statusMessage = m.historyCountStatus()
+	m.setStatus(m.historyCountStatus())
 	return m, nil
 }
 
@@ -154,7 +154,7 @@ func (m Model) closeRequestHistory() (Model, tea.Cmd) {
 	if m.mode == viewUnset {
 		m.mode = ViewRequests
 	}
-	m.statusMessage = "Closed request history"
+	m.setStatus("Closed request history")
 	return m, nil
 }
 
@@ -169,7 +169,7 @@ func (m Model) selectedHistoryEntry() (history.Entry, bool) {
 func handleDeleteHistoryEntryKey(m Model) (Model, tea.Cmd) {
 	entry, ok := m.selectedHistoryEntry()
 	if !ok {
-		m.statusMessage = "No history entry selected"
+		m.setStatus("No history entry selected")
 		return m, nil
 	}
 	subject := fmt.Sprintf("history entry %q from %s", entry.ItemName, entry.Snapshot.SavedAt.Format(timestampLayout))
@@ -183,15 +183,15 @@ func handleDeleteHistoryEntryKey(m Model) (Model, tea.Cmd) {
 func (m Model) deleteHistoryEntry(entry history.Entry) (Model, tea.Cmd) {
 	removed, err := m.requestHistory.Remove(entry)
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Delete failed: %v", err)
+		m.setStatus(fmt.Sprintf("Delete failed: %v", err))
 		return m, nil
 	}
 	if !removed {
-		m.statusMessage = "History entry no longer exists"
+		m.setStatus("History entry no longer exists")
 		return m, nil
 	}
 	m = m.clampHistoryCursor()
-	m.statusMessage = m.historyCountStatus()
+	m.setStatus(m.historyCountStatus())
 	return m, nil
 }
 
@@ -200,13 +200,13 @@ func (m Model) deleteHistoryEntry(entry history.Entry) (Model, tea.Cmd) {
 func (m Model) replayHistoryEntry() (Model, tea.Cmd) {
 	entry, ok := m.selectedHistoryEntry()
 	if !ok {
-		m.statusMessage = "No history entry selected"
+		m.setStatus("No history entry selected")
 		return m, nil
 	}
 
 	execution, err := m.engine.PrepareReplay(entry)
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Cannot replay %s: %v", entry.ItemName, err)
+		m.setStatus(fmt.Sprintf("Cannot replay %s: %v", entry.ItemName, err))
 		return m, nil
 	}
 
@@ -214,7 +214,7 @@ func (m Model) replayHistoryEntry() (Model, tea.Cmd) {
 		Status:    statusSending,
 		Timestamp: time.Now(),
 	}
-	m.statusMessage = fmt.Sprintf("Replaying: %s %s", entry.Snapshot.RequestMethod, entry.ItemName)
+	m.setStatus(fmt.Sprintf("Replaying: %s %s", entry.Snapshot.RequestMethod, entry.ItemName))
 
 	return m, func() tea.Msg {
 		return RequestCompleteMsg{
@@ -231,11 +231,11 @@ func (m Model) replayHistoryEntry() (Model, tea.Cmd) {
 func (m Model) showHistoryDiff() (Model, tea.Cmd) {
 	entry, ok := m.selectedHistoryEntry()
 	if !ok {
-		m.statusMessage = "No history entry selected"
+		m.setStatus("No history entry selected")
 		return m, nil
 	}
 	if m.lastResponse == nil {
-		m.statusMessage = "No current response to diff against. Execute or replay a request first"
+		m.setStatus("No current response to diff against. Execute or replay a request first")
 		return m, nil
 	}
 
@@ -243,7 +243,7 @@ func (m Model) showHistoryDiff() (Model, tea.Cmd) {
 
 	m.mode = ViewHistoryDiff
 	m.configureViewport(&m.historyDiffViewport, buildHistoryDiffContent(entry, diff))
-	m.statusMessage = fmt.Sprintf("Diff: %s (history → current response)", entry.ItemName)
+	m.setStatus(fmt.Sprintf("Diff: %s (history → current response)", entry.ItemName))
 	return m, nil
 }
 

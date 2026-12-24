@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -10,6 +11,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/jaforsgren/postOffice/internal/postman"
 )
+
+var errScriptOwnerNotFound = errors.New("not found")
 
 const (
 	preRequestListen  = "prerequest"
@@ -66,12 +69,12 @@ type VimScriptsEditCompleteMsg struct {
 
 func handleEditScriptKey(m Model) (Model, tea.Cmd) {
 	if m.mode != ViewRequests || m.cursor >= len(m.currentItems) {
-		m.statusMessage = "No request selected"
+		m.setStatus("No request selected")
 		return m, nil
 	}
 	item := m.currentItems[m.cursor]
 	if !item.IsRequest() {
-		m.statusMessage = "Can only edit scripts for requests, not folders"
+		m.setStatus("Can only edit scripts for requests, not folders")
 		return m, nil
 	}
 	return m.openRequestScripts(item, m.folderPathForCursor())
@@ -118,7 +121,7 @@ func (m Model) openRequestScripts(item postman.Item, folderPath []string) (Model
 func (m Model) openWorkflowStepScripts() (Model, tea.Cmd) {
 	index, err := m.selectedTopLevelStepIndex()
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Cannot edit step scripts: %v", err)
+		m.setStatus(fmt.Sprintf("Cannot edit step scripts: %v", err))
 		return m, nil
 	}
 	step := m.activeWorkflow.Steps[index]
@@ -139,7 +142,7 @@ func (m Model) openWorkflowStepScripts() (Model, tea.Cmd) {
 func (m Model) openScriptBuffers(msg VimScriptsEditCompleteMsg) (Model, tea.Cmd) {
 	msg, err := writeScriptBuffers(msg)
 	if err != nil {
-		m.statusMessage = err.Error()
+		m.setStatus(err.Error())
 		return m, nil
 	}
 
@@ -205,16 +208,16 @@ func (m Model) applyVimScriptsEdit(msg VimScriptsEditCompleteMsg) Model {
 	defer os.RemoveAll(msg.Dir)
 
 	if msg.Err != nil {
-		m.statusMessage = fmt.Sprintf("Editor error: %v", msg.Err)
+		m.setStatus(fmt.Sprintf("Editor error: %v", msg.Err))
 		return m
 	}
 	changed, err := editedScripts(msg.Buffers)
 	if err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to read edited script: %v", err)
+		m.setStatus(fmt.Sprintf("Failed to read edited script: %v", err))
 		return m
 	}
 	if len(changed) == 0 {
-		m.statusMessage = noEditorChangesMessage
+		m.setStatus(noEditorChangesMessage)
 		return m
 	}
 
@@ -227,8 +230,7 @@ func (m Model) applyVimScriptsEdit(msg VimScriptsEditCompleteMsg) Model {
 func (m Model) saveRequestScripts(msg VimScriptsEditCompleteMsg, changed []scriptBuffer) Model {
 	item := m.findItemByPath(msg.FolderPath, msg.ItemName)
 	if item == nil {
-		m.statusMessage = fmt.Sprintf("Could not find request %q to save its scripts", msg.ItemName)
-		m.statusIsError = true
+		m.setError("Cannot save scripts", fmt.Errorf("%w: request %q", errScriptOwnerNotFound, msg.ItemName))
 		return m
 	}
 
@@ -249,19 +251,17 @@ func (m Model) saveRequestScripts(msg VimScriptsEditCompleteMsg, changed []scrip
 
 	if err := m.saveOwningCollection(msg.FolderPath); err != nil {
 		m.markCollectionModified(msg.FolderPath)
-		m.statusMessage = fmt.Sprintf("Updated %s scripts but failed to save: %v", scriptLabels(changed), err)
-		m.statusIsError = true
+		m.setError(fmt.Sprintf("Updated %s scripts but failed to save", scriptLabels(changed)), err)
 		return m
 	}
 	m = m.refreshCurrentView()
-	m.statusMessage = fmt.Sprintf("Saved %s script(s) for '%s'", scriptLabels(changed), msg.ItemName)
+	m.setStatus(fmt.Sprintf("Saved %s script(s) for '%s'", scriptLabels(changed), msg.ItemName))
 	return m
 }
 
 func (m Model) saveWorkflowStepScripts(msg VimScriptsEditCompleteMsg, changed []scriptBuffer) Model {
 	if m.activeWorkflow == nil || msg.StepIndex >= len(m.activeWorkflow.Steps) {
-		m.statusMessage = fmt.Sprintf("Could not find step %q to save its scripts", msg.ItemName)
-		m.statusIsError = true
+		m.setError("Cannot save scripts", fmt.Errorf("%w: step %q", errScriptOwnerNotFound, msg.ItemName))
 		return m
 	}
 
@@ -277,10 +277,9 @@ func (m Model) saveWorkflowStepScripts(msg VimScriptsEditCompleteMsg, changed []
 
 	var err error
 	if m, err = m.saveActiveWorkflow(); err != nil {
-		m.statusMessage = fmt.Sprintf("Failed to save workflow: %v", err)
-		m.statusIsError = true
+		m.setError("Failed to save workflow", err)
 		return m
 	}
-	m.statusMessage = fmt.Sprintf("Saved %s script(s) for step %q", scriptLabels(changed), step.ID)
+	m.setStatus(fmt.Sprintf("Saved %s script(s) for step %q", scriptLabels(changed), step.ID))
 	return m
 }

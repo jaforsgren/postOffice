@@ -188,7 +188,7 @@ func (t yankTarget) yankText(key string) (string, string, error) {
 // cancels.
 func handleYankPrefixKey(m Model) (Model, tea.Cmd) {
 	m.pendingPrefix = keyYank
-	m.statusMessage = yankPendingMessage
+	m.setStatus(yankPendingMessage)
 	return m, nil
 }
 
@@ -204,13 +204,12 @@ func (m Model) yank(key string) Model {
 	if err := clipboard.WriteAll(text); err != nil {
 		return m.copyFailed(err)
 	}
-	m.statusMessage = fmt.Sprintf("Copied %s to clipboard", label)
+	m.setStatus(fmt.Sprintf("Copied %s to clipboard", label))
 	return m
 }
 
 func (m Model) copyFailed(err error) Model {
-	m.statusMessage = fmt.Sprintf("Copy failed: %v", err)
-	m.statusIsError = true
+	m.setError("Copy failed", err)
 	return m
 }
 
@@ -230,12 +229,12 @@ const requestReportLabel = "request report"
 func handleOpenRequestReportKey(m Model) (Model, tea.Cmd) {
 	target, err := m.currentYankTarget()
 	if err != nil {
-		m.statusMessage = err.Error()
+		m.setStatus(err.Error())
 		return m, nil
 	}
 	report, err := target.markdownReport()
 	if err != nil {
-		m.statusMessage = err.Error()
+		m.setStatus(err.Error())
 		return m, nil
 	}
 
@@ -247,7 +246,7 @@ func handleOpenRequestReportKey(m Model) (Model, tea.Cmd) {
 func (m Model) openReadOnlyReport(pattern, content, label string) (Model, tea.Cmd) {
 	tempFilePath, err := writeTempFile(pattern, content)
 	if err != nil {
-		m.statusMessage = err.Error()
+		m.setStatus(err.Error())
 		return m, nil
 	}
 	return m, tea.ExecProcess(exec.Command(editorBin(), tempFilePath), func(err error) tea.Msg {
@@ -258,9 +257,9 @@ func (m Model) openReadOnlyReport(pattern, content, label string) (Model, tea.Cm
 func (m Model) applyVimRequestReport(msg VimRequestReportCompleteMsg) Model {
 	os.Remove(msg.TempFile)
 	if msg.Err != nil {
-		m.statusMessage = fmt.Sprintf("Editor error: %v", msg.Err)
+		m.setStatus(fmt.Sprintf("Editor error: %v", msg.Err))
 		return m
 	}
-	m.statusMessage = "Closed " + msg.Label
+	m.setStatus("Closed " + msg.Label)
 	return m
 }
