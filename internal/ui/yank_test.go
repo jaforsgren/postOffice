@@ -9,6 +9,7 @@ import (
 	"github.com/jaforsgren/postOffice/internal/http"
 	"github.com/jaforsgren/postOffice/internal/postman"
 	"github.com/jaforsgren/postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/ui/kit"
 )
 
 const yankResponseBody = `{"ok":true}`
@@ -233,5 +234,24 @@ func TestYankPrefix_WaitsForSecondKey(t *testing.T) {
 	m = updated.(Model)
 	if m.pendingPrefix == keyYank {
 		t.Error("expected esc to cancel the yank")
+	}
+}
+
+func TestCopyToClipboard_UsesTheSharedStatusText(t *testing.T) {
+	var copied []string
+	previous := kit.CopyToClipboard
+	kit.CopyToClipboard = func(text string) error {
+		copied = append(copied, text)
+		return nil
+	}
+	t.Cleanup(func() { kit.CopyToClipboard = previous })
+
+	m := createTestModel().copyToClipboard("body", "the URL")
+
+	if len(copied) != 1 || copied[0] != "body" {
+		t.Errorf("copied %v, want the text once", copied)
+	}
+	if m.statusMessage != kit.CopiedMessage("the URL") {
+		t.Errorf("status = %q, want %q", m.statusMessage, kit.CopiedMessage("the URL"))
 	}
 }
