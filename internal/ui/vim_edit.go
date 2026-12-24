@@ -11,25 +11,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jaforsgren/postOffice/internal/ui/kit"
+
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/jaforsgren/postOffice/internal/dependency"
 	"github.com/jaforsgren/postOffice/internal/postman"
 	"github.com/jaforsgren/postOffice/internal/workflow"
 )
-
-// editorBin returns the editor to use: $VISUAL → $EDITOR → nvim → vim.
-func editorBin() string {
-	if v := os.Getenv("VISUAL"); v != "" {
-		return v
-	}
-	if v := os.Getenv("EDITOR"); v != "" {
-		return v
-	}
-	if _, err := exec.LookPath("nvim"); err == nil {
-		return "nvim"
-	}
-	return "vim"
-}
 
 const noEditorChangesMessage = "No changes from editor"
 
@@ -183,7 +171,7 @@ func openVimEditorForRequest(payload vimEditPayload, itemID string, folderPath [
 	tmpFile.Close()
 
 	tempFilePath := tmpFile.Name()
-	return tea.ExecProcess(exec.Command(editorBin(), tempFilePath), func(err error) tea.Msg {
+	return kit.OpenInEditor(tempFilePath, func(err error) tea.Msg {
 		return requestEditFinishedMsg{
 			TempFile:        tempFilePath,
 			ItemID:          itemID,
@@ -335,7 +323,7 @@ func (m Model) openRunInEditor() (Model, tea.Cmd) {
 		return m, nil
 	}
 
-	editor := editorBin()
+	editor := kit.EditorBin()
 	args := []string{tempFilePath}
 	syntaxFilePath := ""
 	if vimFamilyEditors[filepath.Base(editor)] {
@@ -393,7 +381,7 @@ func (m Model) openVimForEnvironment() (Model, tea.Cmd) {
 		return m, nil
 	}
 
-	return m, tea.ExecProcess(exec.Command(editorBin(), path), func(err error) tea.Msg {
+	return m, kit.OpenInEditor(path, func(err error) tea.Msg {
 		return environmentEditFinishedMsg{EnvName: envName, Err: err}
 	})
 }
@@ -461,7 +449,7 @@ func (m Model) openVimForWorkflow() (Model, tea.Cmd) {
 	}
 
 	wfPath := workflow.WorkflowPath(collectionPath, wf.ID)
-	return m, tea.ExecProcess(exec.Command(editorBin(), wfPath), func(err error) tea.Msg {
+	return m, kit.OpenInEditor(wfPath, func(err error) tea.Msg {
 		return workflowEditFinishedMsg{
 			WorkflowID:     wf.ID,
 			CollectionName: collectionName,
@@ -540,7 +528,7 @@ func (m Model) openVimForCurrentLevel() (Model, tea.Cmd) {
 	}
 	tmpFile.Close()
 	tempFilePath := tmpFile.Name()
-	return m, tea.ExecProcess(exec.Command(editorBin(), tempFilePath), func(err error) tea.Msg {
+	return m, kit.OpenInEditor(tempFilePath, func(err error) tea.Msg {
 		return bulkEditFinishedMsg{
 			TempFile:        tempFilePath,
 			FolderPath:      folderPath,
@@ -612,7 +600,7 @@ func (m Model) openVimForCollection() (Model, tea.Cmd) {
 		m.setStatus(fmt.Sprintf("Path not found for collection: %s", collectionName))
 		return m, nil
 	}
-	return m, tea.ExecProcess(exec.Command(editorBin(), path), func(err error) tea.Msg {
+	return m, kit.OpenInEditor(path, func(err error) tea.Msg {
 		return collectionEditFinishedMsg{
 			CollectionName: collectionName,
 			FilePath:       path,
@@ -669,7 +657,7 @@ func (m Model) openVimForDependencies() (Model, tea.Cmd) {
 		}
 	}
 
-	return m, tea.ExecProcess(exec.Command(editorBin(), scope.filePath), func(err error) tea.Msg {
+	return m, kit.OpenInEditor(scope.filePath, func(err error) tea.Msg {
 		return dependenciesEditFinishedMsg{ViewFolderPath: viewFolderPath, Err: err}
 	})
 }

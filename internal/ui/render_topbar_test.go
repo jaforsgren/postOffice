@@ -88,7 +88,7 @@ func TestTopBar_SeparatesContextEnvironmentsAndShortcuts(t *testing.T) {
 			t.Errorf("expected a %s section:\n%s", heading, topBar)
 		}
 	}
-	if !strings.Contains(topBar, strings.TrimSpace(topBarSeparator)) {
+	if !strings.Contains(topBar, "│") {
 		t.Errorf("expected vertical rules between sections:\n%s", topBar)
 	}
 	if !strings.Contains(topBar, envActiveMarker+"Dev") || !strings.Contains(topBar, envInactiveMarker+"Staging") {
@@ -108,18 +108,6 @@ func TestBuildEnvironmentsSection_OverflowShowsCount(t *testing.T) {
 
 	if len(lines) != topBarSectionRows || !strings.Contains(lines[len(lines)-1], "+2 more") {
 		t.Errorf("expected %d rows ending in '+2 more', got %q", topBarSectionRows, lines)
-	}
-}
-
-func TestBuildShortcutsDisplay_DropsColumnsThatDoNotFit(t *testing.T) {
-	m := NewModel(createMockParser(), history.NewStore(""))
-	m.mode = ViewRequests
-
-	narrow := m.buildShortcutsDisplay(1)
-	wide := m.buildShortcutsDisplay(1000)
-
-	if columnWidth(narrow) >= columnWidth(wide) {
-		t.Errorf("expected fewer shortcut columns when narrow, got %d vs %d", columnWidth(narrow), columnWidth(wide))
 	}
 }
 

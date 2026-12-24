@@ -1,7 +1,7 @@
 package ui
 
 import (
-	"os/exec"
+	"github.com/jaforsgren/postOffice/internal/ui/kit"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -22,7 +22,7 @@ func handleConfigCommand(m Model, args []string) (Model, tea.Cmd) {
 		m.setError("Cannot locate the config", err)
 		return m, nil
 	}
-	return m, tea.ExecProcess(exec.Command(editorBin(), path), func(err error) tea.Msg {
+	return m, kit.OpenInEditor(path, func(err error) tea.Msg {
 		return configEditFinishedMsg{path: path, err: err}
 	})
 }

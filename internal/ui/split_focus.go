@@ -33,6 +33,9 @@ var splitPaneNames = map[splitPane]string{splitPaneInfo: "info", splitPaneRespon
 func (m Model) isSplitViewActive() bool { return m.splitViewActive }
 
 func handleSplitFocusInKey(m Model) (Model, tea.Cmd) {
+	if !m.splitViewActive {
+		return m, nil
+	}
 	switch m.splitFocus {
 	case splitPaneNone:
 		return m.focusSplitPane(splitPaneInfo), nil

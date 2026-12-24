@@ -3,6 +3,8 @@ package ui
 import (
 	"testing"
 
+	"github.com/jaforsgren/postOffice/internal/ui/kit"
+
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/jaforsgren/postOffice/internal/workflow"
 )
@@ -113,9 +115,9 @@ func TestJumpBack_ReturnsFromTheCollectionsList(t *testing.T) {
 
 func TestOpenLocation_OnCapitalO(t *testing.T) {
 	var opened string
-	original := openFileLocation
-	openFileLocation = func(path string) error { opened = path; return nil }
-	t.Cleanup(func() { openFileLocation = original })
+	original := kit.RevealPath
+	kit.RevealPath = func(path string) error { opened = path; return nil }
+	t.Cleanup(func() { kit.RevealPath = original })
 	m := environmentsModel(t, "dev")
 	m.mode = ViewEnvironments
 	m = m.loadEnvironmentsList()

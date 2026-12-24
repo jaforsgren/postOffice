@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jaforsgren/postOffice/internal/ui/kit"
+
 	"github.com/jaforsgren/postOffice/internal/history"
 
 	"github.com/jaforsgren/postOffice/internal/postman"
@@ -109,17 +111,17 @@ func TestHandleOpenCollectionLocationKey_OpensResolvedPath(t *testing.T) {
 	m.cursor = 0
 
 	var openedPath string
-	original := openFileLocation
-	openFileLocation = func(p string) error {
+	original := kit.RevealPath
+	kit.RevealPath = func(p string) error {
 		openedPath = p
 		return nil
 	}
-	defer func() { openFileLocation = original }()
+	defer func() { kit.RevealPath = original }()
 
 	m, _ = handleOpenCollectionLocationKey(m)
 
 	if openedPath != path {
-		t.Errorf("expected openFileLocation called with %q, got %q", path, openedPath)
+		t.Errorf("expected RevealPath called with %q, got %q", path, openedPath)
 	}
 }
 
@@ -149,17 +151,17 @@ func TestHandleOpenEnvironmentLocationKey_OpensResolvedPath(t *testing.T) {
 	m.cursor = 0
 
 	var openedPath string
-	original := openFileLocation
-	openFileLocation = func(p string) error {
+	original := kit.RevealPath
+	kit.RevealPath = func(p string) error {
 		openedPath = p
 		return nil
 	}
-	defer func() { openFileLocation = original }()
+	defer func() { kit.RevealPath = original }()
 
 	m, _ = handleOpenEnvironmentLocationKey(m)
 
 	if openedPath != path {
-		t.Errorf("expected openFileLocation called with %q, got %q", path, openedPath)
+		t.Errorf("expected RevealPath called with %q, got %q", path, openedPath)
 	}
 }
 
@@ -203,11 +205,11 @@ func TestHandleOpenLocationKey_ReportsError(t *testing.T) {
 	m = m.loadCollectionsList()
 	m.cursor = 0
 
-	original := openFileLocation
-	openFileLocation = func(p string) error {
+	original := kit.RevealPath
+	kit.RevealPath = func(p string) error {
 		return fmt.Errorf("boom")
 	}
-	defer func() { openFileLocation = original }()
+	defer func() { kit.RevealPath = original }()
 
 	m, _ = handleOpenCollectionLocationKey(m)
 

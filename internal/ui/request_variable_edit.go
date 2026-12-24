@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/jaforsgren/postOffice/internal/ui/kit"
+
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/jaforsgren/postOffice/internal/postman"
@@ -36,60 +38,54 @@ const (
 	newChoicePrefix = "+ "
 )
 
-type shortcutHint struct {
-	keys        string
-	description string
-}
-
 var (
-	requestVariablesShortcuts = []shortcutHint{
-		{"enter/e", "Edit value"},
-		{addChoiceKey, "Add choice"},
-		{"j/k", "Navigate"},
-		{"esc/q", "Back"},
+	requestVariablesShortcuts = []kit.Shortcut{
+		{Key: "enter/e", Description: "Edit value"},
+		{Key: addChoiceKey, Description: "Add choice"},
+		{Key: "j/k", Description: "Navigate"},
+		{Key: "esc/q", Description: "Back"},
 	}
-	requestVariableTextShortcuts = []shortcutHint{
-		{"enter", "Save to file"},
-		{"esc", "Cancel"},
+	requestVariableTextShortcuts = []kit.Shortcut{
+		{Key: "enter", Description: "Save to file"},
+		{Key: "esc", Description: "Cancel"},
 	}
-	requestVariableChoicesShortcuts = []shortcutHint{
-		{"enter", "Choose"},
-		{"j/k", "Navigate"},
-		{addChoiceKey, "Add choice"},
-		{deleteChoiceKey, "Delete choice"},
-		{choiceNoteKey, "Note choice"},
-		{"esc", "Cancel"},
+	requestVariableChoicesShortcuts = []kit.Shortcut{
+		{Key: "enter", Description: "Choose"},
+		{Key: "j/k", Description: "Navigate"},
+		{Key: addChoiceKey, Description: "Add choice"},
+		{Key: deleteChoiceKey, Description: "Delete choice"},
+		{Key: choiceNoteKey, Description: "Note choice"},
+		{Key: "esc", Description: "Cancel"},
 	}
-	requestVariableNewChoiceShortcuts = []shortcutHint{
-		{"enter", "Add and choose"},
-		{"esc", "Cancel"},
+	requestVariableNewChoiceShortcuts = []kit.Shortcut{
+		{Key: "enter", Description: "Add and choose"},
+		{Key: "esc", Description: "Cancel"},
 	}
-	requestVariableChoiceNoteShortcuts = []shortcutHint{
-		{"enter", "Save note (empty removes it)"},
-		{"esc", "Cancel"},
+	requestVariableChoiceNoteShortcuts = []kit.Shortcut{
+		{Key: "enter", Description: "Save note (empty removes it)"},
+		{Key: "esc", Description: "Cancel"},
 	}
 )
 
-// formatShortcuts renders hints as "<keys> description", the format the top
-// bar's shortcuts section reads.
-func formatShortcuts(hints []shortcutHint) []string {
-	formatted := make([]string, len(hints))
-	for i, hint := range hints {
-		formatted[i] = fmt.Sprintf("<%s> %s", hint.keys, hint.description)
+// formatShortcuts renders shortcuts as "<keys> description", as the top bar shows them.
+func formatShortcuts(shortcuts []kit.Shortcut) []string {
+	formatted := make([]string, len(shortcuts))
+	for i, shortcut := range shortcuts {
+		formatted[i] = fmt.Sprintf("<%s> %s", shortcut.Key, shortcut.Description)
 	}
 	return formatted
 }
 
 // contextualShortcuts are the current view's shortcuts for the top bar. The
 // request variables panel handles its own keys, so it lists its own.
-func (m Model) contextualShortcuts() []string {
+func (m Model) contextualShortcuts() []kit.Shortcut {
 	if m.mode == ViewRequestVariables {
-		return formatShortcuts(m.requestVariableShortcuts())
+		return m.requestVariableShortcuts()
 	}
-	return m.commandRegistry.GetContextualShortcuts(m.mode)
+	return m.commandRegistry.GetContextualShortcuts(m)
 }
 
-func (m Model) requestVariableShortcuts() []shortcutHint {
+func (m Model) requestVariableShortcuts() []kit.Shortcut {
 	switch m.requestVarEdit {
 	case requestVarEditText:
 		return requestVariableTextShortcuts

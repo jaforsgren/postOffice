@@ -8,8 +8,6 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-const topBarTitle = "PostOffice"
-
 func TestToggleTopBar_HidesAndShowsTheTopBar(t *testing.T) {
 	m := createTestModel()
 	m.width, m.height = 100, 40

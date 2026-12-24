@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/jaforsgren/postOffice/internal/ui/kit"
+
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/jaforsgren/postOffice/internal/postman"
 )
@@ -146,7 +148,7 @@ func (m Model) openScriptBuffers(msg scriptsEditFinishedMsg) (Model, tea.Cmd) {
 		return m, nil
 	}
 
-	editor := editorBin()
+	editor := kit.EditorBin()
 	var args []string
 	if vimFamilyEditors[filepath.Base(editor)] {
 		args = append(args, vimTabPagesFlag)

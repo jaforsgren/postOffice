@@ -1,17 +1,17 @@
 package ui
 
-// The screen is a top bar (topBarHeight, none while hidden), the content, a command bar and a
-// two-row status bar (message and navigation help), each with a fixed height.
+import "github.com/jaforsgren/postOffice/internal/ui/kit"
+
+// The layout constants every view's height derives from; see kit.ContentHeight.
 const (
-	commandBarHeight = 1
-	statusBarHeight  = 2
-	// minContentHeight keeps a bordered window drawable on a tiny terminal.
-	minContentHeight = paneBorderSize + minPaneSize
+	commandBarHeight = kit.CommandBarHeight
+	statusBarHeight  = kit.StatusBarHeight
+	minContentHeight = kit.MinContentHeight
 )
 
-// contentHeight is the rows between the top bar and the command bar.
+// contentHeight is the rows between the top bar and the command and status bars.
 func (m Model) contentHeight() int {
-	return max(m.height-m.renderedTopBarHeight()-commandBarHeight-statusBarHeight, minContentHeight)
+	return kit.ContentHeight(m.height, m.renderedTopBarHeight())
 }
 
 // paneHeight is the lipgloss Height of a bordered content window: lipgloss Height excludes the
@@ -22,12 +22,12 @@ func (m Model) paneHeight() int {
 
 const (
 	windowWidthInset      = 4
-	paneBorderSize        = 2
-	paneVerticalPadding   = 1
-	paneHorizontalPadding = 2
+	paneBorderSize        = kit.PaneBorderSize
+	paneVerticalPadding   = kit.PaneVerticalPadding
+	paneHorizontalPadding = kit.PaneHorizontalPadding
 	splitListWidthPercent = 40
 	percentScale          = 100
-	minPaneSize           = 1
+	minPaneSize           = kit.MinPaneSize
 )
 
 // requestSplitLayout holds lipgloss Width/Height values for the panes of the

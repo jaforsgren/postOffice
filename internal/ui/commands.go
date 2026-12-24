@@ -11,6 +11,7 @@ import (
 
 	"github.com/jaforsgren/postOffice/internal/http"
 	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/ui/kit"
 	"github.com/jaforsgren/postOffice/internal/workflow"
 
 	"github.com/atotto/clipboard"
@@ -31,18 +32,18 @@ type Command struct {
 	AvailableIn []ViewState
 }
 
+// KeyBinding is the same struct in LGTMFaster, cmdban and postOffice, so the registry reads the
+// same everywhere; a field an app does not use stays at its zero value.
 type KeyBinding struct {
 	Keys        []string
 	Description string
 	ShortHelp   string
 	Handler     KeyHandler
 	AvailableIn []ViewState
-	// Navigation bindings are listed in the status bar help line instead of the top bar shortcuts.
-	Navigation bool
-	// Repeatable bindings are what repeatLastActionKey repeats, like Vim's ".".
-	Repeatable bool
-	// Available, when set, must also hold for the binding to handle its keys; otherwise the key
-	// falls through to the next binding.
+	Navigation  bool // status-bar help line, not top-bar shortcuts
+	Repeatable  bool // repeated by "."
+	// Available, when set, lists the binding in the top bar only while it returns true, like
+	// focusing a split pane while the split view is open. The handler still runs.
 	Available func(Model) bool
 }
 
@@ -1078,9 +1079,6 @@ func (cr *CommandRegistry) HandleKey(m Model, key string) (Model, tea.Cmd, bool)
 		if !isInModes(m.mode, kb.AvailableIn) || !slices.Contains(kb.Keys, key) {
 			continue
 		}
-		if kb.Available != nil && !kb.Available(m) {
-			continue
-		}
 		newModel, cmd := kb.Handler(m)
 		if kb.Repeatable {
 			newModel.lastRepeatableKey = key
@@ -1114,30 +1112,34 @@ func (cr *CommandRegistry) GenerateHelpText() string {
 	return "Commands: " + strings.Join(parts, " | ") + " | /search"
 }
 
-// GetContextualShortcuts lists the state's action bindings for the top bar.
-func (cr *CommandRegistry) GetContextualShortcuts(state ViewState) []string {
-	var shortcuts []string
-	for _, kb := range cr.visibleBindings(state, false) {
-		shortcuts = append(shortcuts, fmt.Sprintf("<%s> %s", kb.ShortHelp, kb.Description))
+// GetContextualShortcuts lists the actions of m's view for the top bar.
+func (cr *CommandRegistry) GetContextualShortcuts(m Model) []kit.Shortcut {
+	var shortcuts []kit.Shortcut
+	for _, kb := range cr.visibleBindings(m.mode, false, func(kb *KeyBinding) bool { return kb.Available == nil || kb.Available(m) }) {
+		shortcuts = append(shortcuts, kit.Shortcut{Key: kb.ShortHelp, Description: kb.Description})
 	}
 	return shortcuts
 }
 
-// NavigationHelp is the state's status bar help line: its navigation bindings.
+// NavigationHelp lists the view's navigation keys for the status bar help line.
 func (cr *CommandRegistry) NavigationHelp(state ViewState) string {
 	var hints []string
-	for _, kb := range cr.visibleBindings(state, true) {
+	for _, kb := range cr.visibleBindings(state, true, func(*KeyBinding) bool { return true }) {
 		hints = append(hints, kb.ShortHelp+": "+kb.Description)
 	}
 	return strings.Join(hints, helpSeparator)
 }
 
-// visibleBindings are the described navigation (or action) bindings of state, one per short help.
-func (cr *CommandRegistry) visibleBindings(state ViewState, navigation bool) []*KeyBinding {
+// visibleBindings returns one binding per hint, in registration order, that is either a
+// navigation binding or an action binding as navigation asks.
+func (cr *CommandRegistry) visibleBindings(state ViewState, navigation bool, available func(*KeyBinding) bool) []*KeyBinding {
 	var bindings []*KeyBinding
 	seen := make(map[string]bool)
 	for _, kb := range cr.keyBindings {
-		if kb.Navigation != navigation || kb.Description == "" || !isInModes(state, kb.AvailableIn) || seen[kb.ShortHelp] {
+		if kb.Navigation != navigation || !isInModes(state, kb.AvailableIn) || !available(kb) {
+			continue
+		}
+		if kb.Description == "" || kb.ShortHelp == "" || seen[kb.ShortHelp] {
 			continue
 		}
 		seen[kb.ShortHelp] = true
@@ -1690,12 +1692,16 @@ func handleToggleWorkflowPreviewKey(m Model) (Model, tea.Cmd) {
 func (m Model) isWorkflowPreviewOpen() bool { return m.workflowPreviewOpen }
 
 func handleWorkflowPreviewScrollDownKey(m Model) (Model, tea.Cmd) {
-	m.workflowPreviewScroll = min(m.workflowPreviewScroll+1, m.maxSidePanelScroll(m.buildWorkflowSidePaneLines))
+	if m.workflowPreviewOpen {
+		m.workflowPreviewScroll = min(m.workflowPreviewScroll+1, m.maxSidePanelScroll(m.buildWorkflowSidePaneLines))
+	}
 	return m, nil
 }
 
 func handleWorkflowPreviewScrollUpKey(m Model) (Model, tea.Cmd) {
-	m.workflowPreviewScroll = max(m.workflowPreviewScroll-1, 0)
+	if m.workflowPreviewOpen {
+		m.workflowPreviewScroll = max(m.workflowPreviewScroll-1, 0)
+	}
 	return m, nil
 }
 

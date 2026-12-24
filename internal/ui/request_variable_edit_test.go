@@ -126,13 +126,13 @@ func TestRequestVariables_DeletingDownToOneChoiceMakesItPlain(t *testing.T) {
 func TestRequestVariables_TopBarListsThePanelsShortcuts(t *testing.T) {
 	m, _ := choiceVariablesModel(t)
 
-	if shortcuts := strings.Join(m.contextualShortcuts(), " "); !strings.Contains(shortcuts, "Add choice") {
+	if shortcuts := strings.Join(formatShortcuts(m.contextualShortcuts()), " "); !strings.Contains(shortcuts, "Add choice") {
 		t.Errorf("expected the panel's shortcuts, got %s", shortcuts)
 	}
 
 	m = pressKeys(t, m, tea.KeyMsg{Type: tea.KeyEnter})
 
-	if shortcuts := strings.Join(m.contextualShortcuts(), " "); !strings.Contains(shortcuts, "Delete choice") {
+	if shortcuts := strings.Join(formatShortcuts(m.contextualShortcuts()), " "); !strings.Contains(shortcuts, "Delete choice") {
 		t.Errorf("expected the choices' shortcuts, got %s", shortcuts)
 	}
 }

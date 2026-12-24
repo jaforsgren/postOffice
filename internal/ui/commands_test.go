@@ -8,34 +8,32 @@ import (
 )
 
 func TestNavigationHelp_ListsNavigationBindingsOnly(t *testing.T) {
-	registry := NewCommandRegistry()
+	m := newTestModel(t, withState(ViewCollections))
 
-	help := registry.NavigationHelp(ViewCollections)
+	help := m.commandRegistry.NavigationHelp(ViewCollections)
 	if !strings.Contains(help, "j/k: navigate") || !strings.Contains(help, ":: command") {
 		t.Errorf("navigation help lacks the navigation keys: %q", help)
 	}
-	for _, shortcut := range registry.GetContextualShortcuts(ViewCollections) {
-		if strings.Contains(shortcut, "<j/k>") {
-			t.Errorf("top bar shortcuts list the navigation key %q", shortcut)
-		}
+	shortcuts := strings.Join(formatShortcuts(m.commandRegistry.GetContextualShortcuts(m)), " ")
+	if strings.Contains(shortcuts, "<j/k>") {
+		t.Errorf("top bar shortcuts list the navigation keys: %q", shortcuts)
 	}
-	if shortcuts := strings.Join(registry.GetContextualShortcuts(ViewCollections), " "); !strings.Contains(shortcuts, "<"+keyOpenEditor+">") {
+	if !strings.Contains(shortcuts, "<"+keyOpenEditor+">") {
 		t.Errorf("top bar shortcuts lack the editor action: %q", shortcuts)
 	}
 }
 
-func TestHandleKey_SkipsUnavailableBindings(t *testing.T) {
-	m := newTestModel(t, withState(ViewRequests))
+func TestGetContextualShortcuts_ListsAvailableBindingsOnly(t *testing.T) {
+	m := newTestModel(t, withState(ViewWorkflows))
+	scrollKey := "<" + workflowPreviewDownKey + ">"
 
-	_, _, handled := m.commandRegistry.HandleKey(m, splitFocusInKey)
-	if handled {
-		t.Error("focusing a split pane should not be available while the split view is closed")
+	if shortcuts := strings.Join(formatShortcuts(m.commandRegistry.GetContextualShortcuts(m)), " "); strings.Contains(shortcuts, scrollKey) {
+		t.Errorf("side pane scrolling listed while the pane is closed: %q", shortcuts)
 	}
 
-	m.splitViewActive = true
-	focused, _, handled := m.commandRegistry.HandleKey(m, splitFocusInKey)
-	if !handled || focused.splitFocus != splitPaneInfo {
-		t.Errorf("expected → to focus the info pane, handled=%v focus=%v", handled, focused.splitFocus)
+	m.workflowPreviewOpen = true
+	if shortcuts := strings.Join(formatShortcuts(m.commandRegistry.GetContextualShortcuts(m)), " "); !strings.Contains(shortcuts, scrollKey) {
+		t.Errorf("side pane scrolling missing while the pane is open: %q", shortcuts)
 	}
 }
 

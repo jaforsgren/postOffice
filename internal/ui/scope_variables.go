@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jaforsgren/postOffice/internal/ui/kit"
+
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/jaforsgren/postOffice/internal/postman"
 )
@@ -22,17 +24,17 @@ const (
 )
 
 var (
-	scopeVariablesShortcuts = []shortcutHint{
-		{"enter/e", "Edit value"},
-		{addChoiceKey, "Add choice"},
-		{newVariableKey, "New variable"},
-		{deleteVariableKey, "Delete variable"},
-		{"j/k", "Navigate"},
-		{"esc/q", "Back"},
+	scopeVariablesShortcuts = []kit.Shortcut{
+		{Key: "enter/e", Description: "Edit value"},
+		{Key: addChoiceKey, Description: "Add choice"},
+		{Key: newVariableKey, Description: "New variable"},
+		{Key: deleteVariableKey, Description: "Delete variable"},
+		{Key: "j/k", Description: "Navigate"},
+		{Key: "esc/q", Description: "Back"},
 	}
-	newVariableShortcuts = []shortcutHint{
-		{"enter", "Add (then type its value)"},
-		{"esc", "Cancel"},
+	newVariableShortcuts = []kit.Shortcut{
+		{Key: "enter", Description: "Add (then type its value)"},
+		{Key: "esc", Description: "Cancel"},
 	}
 )
 

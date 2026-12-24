@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jaforsgren/postOffice/internal/ui/kit"
+
 	"github.com/jaforsgren/postOffice/internal/http"
 	"github.com/jaforsgren/postOffice/internal/postman"
 
@@ -14,95 +16,43 @@ import (
 
 const (
 	topBarSectionRows = 6 // rows under each section heading
-	topBarTitleRows   = 2 // the title and the blank line under it
-	topBarHeadingRows = 1
-	topBarPaddingRows = 2 // titleStyle's vertical padding
-	topBarPaddingCols = 2 // titleStyle's horizontal padding
 
 	statusBarPaddingCols = 2 // statusBarStyle's horizontal padding
 
-	// topBarHeight is the rendered height; renderTopBar truncates lines so
-	// they never wrap and grow it.
-	topBarHeight = topBarTitleRows + topBarHeadingRows + topBarSectionRows + topBarPaddingRows
+	// topBarHeight is the rendered height; the kit's top bar truncates lines so they never wrap
+	// and grow it.
+	topBarHeight = kit.TopBarChromeRows + topBarSectionRows
 
-	topBarNameMax      = 25
-	topBarSeparator    = " │ "
-	topBarShortcutsGap = 3
-	envActiveMarker    = "● "
-	envInactiveMarker  = "○ "
+	topBarTitle       = "PostOffice"
+	topBarNameMax     = 25
+	envActiveMarker   = "● "
+	envInactiveMarker = "○ "
 )
 
-var (
-	topBarHeadingStyle   = lipgloss.NewStyle().Foreground(ColorDim).Bold(true)
-	topBarSeparatorStyle = lipgloss.NewStyle().Foreground(ColorBorder)
-)
+var topBar = kit.TopBar{
+	Title:       topBarTitle,
+	SectionRows: topBarSectionRows,
+	Styles: kit.TopBarStyles{
+		Bar:                 titleStyle,
+		Title:               AccentStyle.Bold(true),
+		Heading:             lipgloss.NewStyle().Foreground(ColorDim).Bold(true),
+		Separator:           lipgloss.NewStyle().Foreground(ColorBorder),
+		ShortcutKey:         lipgloss.NewStyle().Foreground(ColorShortcut).Bold(true),
+		ShortcutDescription: lipgloss.NewStyle().Foreground(ColorSubtle),
+	},
+}
 
 // renderTopBar lays the context, the loaded environments and the shortcuts
 // out as headed sections divided by vertical rules.
 func (m Model) renderTopBar() string {
-	titleOrangeStyle := AccentStyle.Bold(true)
-
-	sections := [][]string{
-		topBarSection("CONTEXT", m.buildContextInfo()),
-		topBarSection("ENVIRONMENTS", m.buildEnvironmentsSection()),
-	}
-	used := topBarPaddingCols
-	for _, section := range sections {
-		used += columnWidth(section) + lipgloss.Width(topBarSeparator)
-	}
-	sections = append(sections, topBarSection("SHORTCUTS", m.buildShortcutsDisplay(m.width-used)))
-
-	lines := strings.Split(titleOrangeStyle.Render("PostOffice")+"\n\n"+joinTopBarSections(sections), "\n")
-	for i := range lines {
-		lines[i] = ansi.Truncate(lines[i], max(m.width-topBarPaddingCols, 0), "")
-	}
-	return titleStyle.Width(m.width).Render(strings.Join(lines, "\n"))
-}
-
-func topBarSection(heading string, lines []string) []string {
-	return append([]string{topBarHeadingStyle.Render(heading)}, lines...)
-}
-
-func columnWidth(lines []string) int {
-	widest := 0
-	for _, line := range lines {
-		widest = max(widest, lipgloss.Width(line))
-	}
-	return widest
-}
-
-// joinTopBarSections pads every section to its widest line and puts a
-// vertical rule between them on every row.
-func joinTopBarSections(sections [][]string) string {
-	rows := 0
-	for _, section := range sections {
-		rows = max(rows, len(section))
-	}
-
-	separator := topBarSeparatorStyle.Render(topBarSeparator)
-	lines := make([]string, rows)
-	for i := range lines {
-		var cells []string
-		for s, section := range sections {
-			cell := ""
-			if i < len(section) {
-				cell = section[i]
-			}
-			if s < len(sections)-1 {
-				cell += strings.Repeat(" ", columnWidth(section)-lipgloss.Width(cell))
-			}
-			cells = append(cells, cell)
-		}
-		lines[i] = strings.TrimRight(strings.Join(cells, separator), " ")
-	}
-	return strings.Join(lines, "\n")
+	return topBar.Render(m.width, []kit.TopBarSection{
+		{Heading: "CONTEXT", Lines: m.buildContextInfo()},
+		{Heading: "ENVIRONMENTS", Lines: m.buildEnvironmentsSection()},
+	}, m.contextualShortcuts())
 }
 
 func truncateName(name string) string {
-	if len(name) > topBarNameMax {
-		return name[:topBarNameMax-3] + "..."
-	}
-	return name
+	return kit.TruncateEnd(name, topBarNameMax)
 }
 
 func (m Model) buildContextInfo() []string {
@@ -319,48 +269,6 @@ func (m Model) getModeString() string {
 	default:
 		return ""
 	}
-}
-
-// buildShortcutsDisplay flows the view's shortcuts into as many columns of
-// topBarSectionRows as fit in width, dropping the ones that don't fit.
-func (m Model) buildShortcutsDisplay(width int) []string {
-	shortcutBlueStyle := lipgloss.NewStyle().Foreground(ColorShortcut).Bold(true)
-	descGrayStyle := lipgloss.NewStyle().Foreground(ColorSubtle)
-
-	var formatted []string
-	for _, shortcut := range m.contextualShortcuts() {
-		parts := strings.SplitN(shortcut, ">", 2)
-		if len(parts) != 2 {
-			continue
-		}
-		key := strings.TrimPrefix(parts[0], "<")
-		formatted = append(formatted, shortcutBlueStyle.Render("<"+key+">")+" "+descGrayStyle.Render(strings.TrimSpace(parts[1])))
-	}
-
-	rows := make([]string, min(len(formatted), topBarSectionRows))
-	used := 0
-	for start := 0; start < len(formatted); start += topBarSectionRows {
-		column := formatted[start:min(start+topBarSectionRows, len(formatted))]
-		columnW := columnWidth(column)
-		gap := 0
-		if start > 0 {
-			gap = topBarShortcutsGap
-		}
-		if used+gap+columnW > width {
-			break
-		}
-		for i := range rows {
-			if i >= len(column) {
-				continue
-			}
-			if start > 0 {
-				rows[i] += strings.Repeat(" ", used+gap-lipgloss.Width(rows[i]))
-			}
-			rows[i] += column[i]
-		}
-		used += gap + columnW
-	}
-	return rows
 }
 
 func (m Model) countTotalRequests() int {

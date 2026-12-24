@@ -5,9 +5,10 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"os/exec"
 	"slices"
 	"strings"
+
+	"github.com/jaforsgren/postOffice/internal/ui/kit"
 
 	"github.com/atotto/clipboard"
 	tea "github.com/charmbracelet/bubbletea"
@@ -249,7 +250,7 @@ func (m Model) openReadOnlyReport(pattern, content, label string) (Model, tea.Cm
 		m.setStatus(err.Error())
 		return m, nil
 	}
-	return m, tea.ExecProcess(exec.Command(editorBin(), tempFilePath), func(err error) tea.Msg {
+	return m, kit.OpenInEditor(tempFilePath, func(err error) tea.Msg {
 		return requestReportViewFinishedMsg{TempFile: tempFilePath, Label: label, Err: err}
 	})
 }
