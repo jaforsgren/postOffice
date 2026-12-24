@@ -3,6 +3,8 @@ package ui
 import (
 	"strings"
 
+	"github.com/jaforsgren/postOffice/internal/ui/kit"
+
 	"github.com/jaforsgren/postOffice/internal/postman"
 
 	"github.com/charmbracelet/lipgloss"
@@ -149,14 +151,5 @@ func splitItemNameWidth(listWidth int) int {
 // renderSplitPane truncates content to the pane's inner size first, so long
 // lines are cut rather than wrapped and the pane never grows past its layout.
 func renderSplitPane(content string, width int, height int, borderColor lipgloss.Color) string {
-	inner := lipgloss.NewStyle().
-		MaxWidth(paneInnerWidth(width)).
-		MaxHeight(paneInnerHeight(height)).
-		Render(content)
-
-	return mainWindowStyle.
-		BorderForeground(borderColor).
-		Width(width).
-		Height(height).
-		Render(inner)
+	return kit.RenderPane(content, paneInnerWidth(width), paneInnerHeight(height), borderColor)
 }
