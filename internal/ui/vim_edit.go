@@ -92,10 +92,10 @@ func decodeVimBody(raw json.RawMessage) string {
 	return trimmed
 }
 
-// VimEditCompleteMsg is sent when the external editor exits after editing a request.
+// requestEditFinishedMsg is sent when the external editor exits after editing a request.
 // FolderPath and OriginalName are stored explicitly so request names containing "/"
 // never corrupt the lookup (e.g. "GET /api/users").
-type VimEditCompleteMsg struct {
+type requestEditFinishedMsg struct {
 	TempFile     string
 	ItemID       string
 	FolderPath   []string
@@ -162,14 +162,14 @@ func openVimEditorForRequest(payload vimEditPayload, itemID string, folderPath [
 	data, err := json.MarshalIndent(payload, "", "  ")
 	if err != nil {
 		return func() tea.Msg {
-			return VimEditCompleteMsg{Err: fmt.Errorf("serialize request: %w", err)}
+			return requestEditFinishedMsg{Err: fmt.Errorf("serialize request: %w", err)}
 		}
 	}
 
 	tmpFile, err := os.CreateTemp("", "postoffice-edit-*.json")
 	if err != nil {
 		return func() tea.Msg {
-			return VimEditCompleteMsg{Err: fmt.Errorf("create temp file: %w", err)}
+			return requestEditFinishedMsg{Err: fmt.Errorf("create temp file: %w", err)}
 		}
 	}
 
@@ -177,14 +177,14 @@ func openVimEditorForRequest(payload vimEditPayload, itemID string, folderPath [
 		tmpFile.Close()
 		os.Remove(tmpFile.Name())
 		return func() tea.Msg {
-			return VimEditCompleteMsg{Err: fmt.Errorf("write temp file: %w", err)}
+			return requestEditFinishedMsg{Err: fmt.Errorf("write temp file: %w", err)}
 		}
 	}
 	tmpFile.Close()
 
 	tempFilePath := tmpFile.Name()
 	return tea.ExecProcess(exec.Command(editorBin(), tempFilePath), func(err error) tea.Msg {
-		return VimEditCompleteMsg{
+		return requestEditFinishedMsg{
 			TempFile:        tempFilePath,
 			ItemID:          itemID,
 			FolderPath:      folderPath,
@@ -196,7 +196,7 @@ func openVimEditorForRequest(payload vimEditPayload, itemID string, folderPath [
 	})
 }
 
-func (m Model) applyVimEdit(msg VimEditCompleteMsg) Model {
+func (m Model) applyVimEdit(msg requestEditFinishedMsg) Model {
 	defer os.Remove(msg.TempFile)
 
 	if msg.Err != nil {
@@ -241,7 +241,7 @@ func (m Model) applyVimEditToEditState(payload vimEditPayload) Model {
 	return m
 }
 
-func (m Model) applyVimEditToCollection(msg VimEditCompleteMsg, payload vimEditPayload) Model {
+func (m Model) applyVimEditToCollection(msg requestEditFinishedMsg, payload vimEditPayload) Model {
 	newName := payload.Name
 	if newName == "" {
 		newName = msg.OriginalName
@@ -312,8 +312,8 @@ var runReportVimScript string
 // vimFamilyEditors can source runReportVimScript for highlighting and folds.
 var vimFamilyEditors = map[string]bool{"vim": true, "nvim": true, "gvim": true, "mvim": true}
 
-// VimRunViewCompleteMsg is sent when the editor showing a run report exits.
-type VimRunViewCompleteMsg struct {
+// runReportViewFinishedMsg is sent when the editor showing a run report exits.
+type runReportViewFinishedMsg struct {
 	TempFile   string
 	SyntaxFile string
 	Err        error
@@ -349,11 +349,11 @@ func (m Model) openRunInEditor() (Model, tea.Cmd) {
 	}
 
 	return m, tea.ExecProcess(exec.Command(editor, args...), func(err error) tea.Msg {
-		return VimRunViewCompleteMsg{TempFile: tempFilePath, SyntaxFile: syntaxFilePath, Err: err}
+		return runReportViewFinishedMsg{TempFile: tempFilePath, SyntaxFile: syntaxFilePath, Err: err}
 	})
 }
 
-func (m Model) applyVimRunView(msg VimRunViewCompleteMsg) Model {
+func (m Model) applyVimRunView(msg runReportViewFinishedMsg) Model {
 	os.Remove(msg.TempFile)
 	if msg.SyntaxFile != "" {
 		os.Remove(msg.SyntaxFile)
@@ -368,8 +368,8 @@ func (m Model) applyVimRunView(msg VimRunViewCompleteMsg) Model {
 
 // ── environment editing (open the actual file) ────────────────────────────────
 
-// VimEnvEditCompleteMsg is sent when the editor exits after editing an environment file.
-type VimEnvEditCompleteMsg struct {
+// environmentEditFinishedMsg is sent when the editor exits after editing an environment file.
+type environmentEditFinishedMsg struct {
 	EnvName string
 	Err     error
 }
@@ -394,11 +394,11 @@ func (m Model) openVimForEnvironment() (Model, tea.Cmd) {
 	}
 
 	return m, tea.ExecProcess(exec.Command(editorBin(), path), func(err error) tea.Msg {
-		return VimEnvEditCompleteMsg{EnvName: envName, Err: err}
+		return environmentEditFinishedMsg{EnvName: envName, Err: err}
 	})
 }
 
-func (m Model) applyVimEnvEdit(msg VimEnvEditCompleteMsg) Model {
+func (m Model) applyVimEnvEdit(msg environmentEditFinishedMsg) Model {
 	if msg.Err != nil {
 		m.setStatus(fmt.Sprintf("Editor error: %v", msg.Err))
 		return m
@@ -427,8 +427,8 @@ func (m Model) applyVimEnvEdit(msg VimEnvEditCompleteMsg) Model {
 
 // ── workflow editing (open the actual file) ───────────────────────────────────
 
-// VimWorkflowEditCompleteMsg is sent when the editor exits after editing a workflow file.
-type VimWorkflowEditCompleteMsg struct {
+// workflowEditFinishedMsg is sent when the editor exits after editing a workflow file.
+type workflowEditFinishedMsg struct {
 	WorkflowID     string
 	CollectionName string
 	CollectionPath string
@@ -462,7 +462,7 @@ func (m Model) openVimForWorkflow() (Model, tea.Cmd) {
 
 	wfPath := workflow.WorkflowPath(collectionPath, wf.ID)
 	return m, tea.ExecProcess(exec.Command(editorBin(), wfPath), func(err error) tea.Msg {
-		return VimWorkflowEditCompleteMsg{
+		return workflowEditFinishedMsg{
 			WorkflowID:     wf.ID,
 			CollectionName: collectionName,
 			CollectionPath: collectionPath,
@@ -471,7 +471,7 @@ func (m Model) openVimForWorkflow() (Model, tea.Cmd) {
 	})
 }
 
-func (m Model) applyVimWorkflowEdit(msg VimWorkflowEditCompleteMsg) Model {
+func (m Model) applyVimWorkflowEdit(msg workflowEditFinishedMsg) Model {
 	if msg.Err != nil {
 		m.setStatus(fmt.Sprintf("Editor error: %v", msg.Err))
 		return m
@@ -500,8 +500,8 @@ func (m Model) applyVimWorkflowEdit(msg VimWorkflowEditCompleteMsg) Model {
 
 // ── bulk level editing (open all items at current folder depth as JSON) ───────
 
-// VimBulkEditCompleteMsg is sent when the editor exits after editing a folder's item array.
-type VimBulkEditCompleteMsg struct {
+// bulkEditFinishedMsg is sent when the editor exits after editing a folder's item array.
+type bulkEditFinishedMsg struct {
 	TempFile        string
 	FolderPath      []string
 	OriginalContent []byte
@@ -541,7 +541,7 @@ func (m Model) openVimForCurrentLevel() (Model, tea.Cmd) {
 	tmpFile.Close()
 	tempFilePath := tmpFile.Name()
 	return m, tea.ExecProcess(exec.Command(editorBin(), tempFilePath), func(err error) tea.Msg {
-		return VimBulkEditCompleteMsg{
+		return bulkEditFinishedMsg{
 			TempFile:        tempFilePath,
 			FolderPath:      folderPath,
 			OriginalContent: data,
@@ -550,7 +550,7 @@ func (m Model) openVimForCurrentLevel() (Model, tea.Cmd) {
 	})
 }
 
-func (m Model) applyVimBulkEdit(msg VimBulkEditCompleteMsg) Model {
+func (m Model) applyVimBulkEdit(msg bulkEditFinishedMsg) Model {
 	defer os.Remove(msg.TempFile)
 
 	if msg.Err != nil {
@@ -594,8 +594,8 @@ func (m Model) applyVimBulkEdit(msg VimBulkEditCompleteMsg) Model {
 
 // ── collection file editing (open the actual collection JSON file) ────────────
 
-// VimCollectionEditCompleteMsg is sent when the editor exits after editing a collection file.
-type VimCollectionEditCompleteMsg struct {
+// collectionEditFinishedMsg is sent when the editor exits after editing a collection file.
+type collectionEditFinishedMsg struct {
 	CollectionName string
 	FilePath       string
 	Err            error
@@ -613,7 +613,7 @@ func (m Model) openVimForCollection() (Model, tea.Cmd) {
 		return m, nil
 	}
 	return m, tea.ExecProcess(exec.Command(editorBin(), path), func(err error) tea.Msg {
-		return VimCollectionEditCompleteMsg{
+		return collectionEditFinishedMsg{
 			CollectionName: collectionName,
 			FilePath:       path,
 			Err:            err,
@@ -621,7 +621,7 @@ func (m Model) openVimForCollection() (Model, tea.Cmd) {
 	})
 }
 
-func (m Model) applyVimCollectionEdit(msg VimCollectionEditCompleteMsg) Model {
+func (m Model) applyVimCollectionEdit(msg collectionEditFinishedMsg) Model {
 	if msg.Err != nil {
 		m.setStatus(fmt.Sprintf("Editor error: %v", msg.Err))
 		return m
@@ -644,9 +644,9 @@ func (m Model) applyVimCollectionEdit(msg VimCollectionEditCompleteMsg) Model {
 
 // ── request dependency editing (sidecar YAML next to the collection) ─────────
 
-// VimDependenciesEditCompleteMsg is sent when the editor exits after editing the dependency file.
+// dependenciesEditFinishedMsg is sent when the editor exits after editing the dependency file.
 // ViewFolderPath is where the cursor was, which picks the collection whose file was edited.
-type VimDependenciesEditCompleteMsg struct {
+type dependenciesEditFinishedMsg struct {
 	ViewFolderPath []string
 	Err            error
 }
@@ -670,11 +670,11 @@ func (m Model) openVimForDependencies() (Model, tea.Cmd) {
 	}
 
 	return m, tea.ExecProcess(exec.Command(editorBin(), scope.filePath), func(err error) tea.Msg {
-		return VimDependenciesEditCompleteMsg{ViewFolderPath: viewFolderPath, Err: err}
+		return dependenciesEditFinishedMsg{ViewFolderPath: viewFolderPath, Err: err}
 	})
 }
 
-func (m Model) applyVimDependenciesEdit(msg VimDependenciesEditCompleteMsg) Model {
+func (m Model) applyVimDependenciesEdit(msg dependenciesEditFinishedMsg) Model {
 	if msg.Err != nil {
 		m.setStatus(fmt.Sprintf("Editor error: %v", msg.Err))
 		return m

@@ -12,13 +12,13 @@ import (
 // unreachableAMQPURL points at a port nothing listens on, so the publish fails fast.
 const unreachableAMQPURL = "amqp://127.0.0.1:1/queue"
 
-func executeItem(t *testing.T, m Model, item postman.Item) (Model, RequestCompleteMsg) {
+func executeItem(t *testing.T, m Model, item postman.Item) (Model, requestFinishedMsg) {
 	t.Helper()
 	m, cmd := m.executeRequest(item, m.breadcrumb)
 	if cmd == nil {
 		t.Fatalf("executeRequest(%s) returned no command: %s", item.Name, m.statusMessage)
 	}
-	return m, cmd().(RequestCompleteMsg)
+	return m, cmd().(requestFinishedMsg)
 }
 
 func TestExecuteRequest_RecordsTheProtocolThatSentIt(t *testing.T) {

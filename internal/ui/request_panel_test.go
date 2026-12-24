@@ -59,7 +59,7 @@ func TestRequestPanel_CtrlRSendsAndRefreshesInPlace(t *testing.T) {
 		t.Fatal("expected ctrl+e to send the panel's request")
 	}
 
-	updated, _ := m.Update(RequestCompleteMsg{ItemID: itemID, ItemName: formRequestName, Response: &http.Response{StatusCode: 201, Status: "201 Created"}})
+	updated, _ := m.Update(requestFinishedMsg{ItemID: itemID, ItemName: formRequestName, Response: &http.Response{StatusCode: 201, Status: "201 Created"}})
 	m = updated.(Model)
 
 	content := panelContent(m)

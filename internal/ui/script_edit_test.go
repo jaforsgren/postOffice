@@ -11,9 +11,9 @@ import (
 
 // requestScriptsMsg is what the editor sends back for item's scripts, with
 // their files written but not yet edited.
-func requestScriptsMsg(t *testing.T, item postman.Item, folderPath []string) VimScriptsEditCompleteMsg {
+func requestScriptsMsg(t *testing.T, item postman.Item, folderPath []string) scriptsEditFinishedMsg {
 	t.Helper()
-	msg, err := writeScriptBuffers(VimScriptsEditCompleteMsg{
+	msg, err := writeScriptBuffers(scriptsEditFinishedMsg{
 		Buffers:    requestScriptBuffers(item),
 		Target:     scriptTargetRequest,
 		FolderPath: folderPath,
@@ -26,7 +26,7 @@ func requestScriptsMsg(t *testing.T, item postman.Item, folderPath []string) Vim
 }
 
 // writeScriptBuffer stands in for the user editing label's file.
-func writeScriptBuffer(t *testing.T, msg VimScriptsEditCompleteMsg, label, content string) {
+func writeScriptBuffer(t *testing.T, msg scriptsEditFinishedMsg, label, content string) {
 	t.Helper()
 	for _, buffer := range msg.Buffers {
 		if buffer.Label == label {
@@ -99,7 +99,7 @@ func TestApplyScriptsEdit_SavesWorkflowStepScripts(t *testing.T) {
 	m, collectionPath, _ := requestVariablesModel(t)
 	m.activeWorkflow = &workflow.Workflow{ID: "flow", Steps: []workflow.Step{{ID: "step-1", PreScript: "before"}}}
 	m = cursorOnStepIndex(m, 0)
-	msg, err := writeScriptBuffers(VimScriptsEditCompleteMsg{
+	msg, err := writeScriptBuffers(scriptsEditFinishedMsg{
 		Buffers:  []scriptBuffer{{Label: preStepScriptLabel, Content: "before"}, {Label: postStepScriptLabel}},
 		Target:   scriptTargetWorkflowStep,
 		ItemName: "step-1",

@@ -55,11 +55,11 @@ func rerunFolderStep(_ context.Context, _ *workflow.Runner, onChange func(workfl
 }
 
 func TestStreamWorkflowRun_reportsDoneAfterEverySnapshot(t *testing.T) {
-	progress := make(chan WorkflowMsg, workflowProgressBuffer)
+	progress := make(chan workflowProgressMsg, workflowProgressBuffer)
 
 	streamWorkflowRun(context.Background(), nil, rerunFolderStep, progress)
 
-	var msgs []WorkflowMsg
+	var msgs []workflowProgressMsg
 	for len(progress) > 0 {
 		msgs = append(msgs, <-progress)
 	}
@@ -76,7 +76,7 @@ func TestStreamWorkflowRun_reportsDoneAfterEverySnapshot(t *testing.T) {
 	}
 }
 
-func TestWorkflowMsg_partialRunEndsWithFinalStatesOverThePreviousRun(t *testing.T) {
+func TestWorkflowProgressMsg_partialRunEndsWithFinalStatesOverThePreviousRun(t *testing.T) {
 	m := folderWorkflowDetailModel(t)
 	previous := stepStates(map[string]string{
 		streamedSetupStepID:   workflow.StatusSuccess,
@@ -86,7 +86,7 @@ func TestWorkflowMsg_partialRunEndsWithFinalStatesOverThePreviousRun(t *testing.
 	previous.WorkflowID = m.activeWorkflow.ID
 	m.workflowState = previous
 	m.partialRunBase = &previous
-	progress := make(chan WorkflowMsg, workflowProgressBuffer)
+	progress := make(chan workflowProgressMsg, workflowProgressBuffer)
 	m.workflowChan = progress
 
 	go streamWorkflowRun(context.Background(), nil, rerunFolderStep, progress)

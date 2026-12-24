@@ -52,14 +52,14 @@ func sendInBackground(t *testing.T, m Model) (Model, <-chan tea.Msg) {
 	return m, done
 }
 
-func waitForMsg(t *testing.T, done <-chan tea.Msg) RequestCompleteMsg {
+func waitForMsg(t *testing.T, done <-chan tea.Msg) requestFinishedMsg {
 	t.Helper()
 	select {
 	case msg := <-done:
-		return msg.(RequestCompleteMsg)
+		return msg.(requestFinishedMsg)
 	case <-time.After(cancelTestLimit):
 		t.Fatal("the request was not cancelled")
-		return RequestCompleteMsg{}
+		return requestFinishedMsg{}
 	}
 }
 
@@ -98,7 +98,7 @@ func TestCancelRequest_CompletedRequestIsForgotten(t *testing.T) {
 	itemID := m.requestItemID(nil, slowRequest)
 	m, _ = m.executeRequest(m.currentItems[m.cursor], nil)
 
-	updated, _ := m.Update(RequestCompleteMsg{ItemID: itemID, ItemName: slowRequest, Response: &internalhttp.Response{Status: "200 OK", StatusCode: 200}})
+	updated, _ := m.Update(requestFinishedMsg{ItemID: itemID, ItemName: slowRequest, Response: &internalhttp.Response{Status: "200 OK", StatusCode: 200}})
 	m = updated.(Model)
 
 	if _, inFlight := m.inFlightRequests[itemID]; inFlight {

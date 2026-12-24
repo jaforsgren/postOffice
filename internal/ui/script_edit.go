@@ -55,9 +55,9 @@ const (
 	scriptTargetWorkflowStep
 )
 
-// VimScriptsEditCompleteMsg is sent when the editor showing every script of
+// scriptsEditFinishedMsg is sent when the editor showing every script of
 // a request or workflow step exits.
-type VimScriptsEditCompleteMsg struct {
+type scriptsEditFinishedMsg struct {
 	Dir        string
 	Buffers    []scriptBuffer
 	Target     scriptEditTarget
@@ -109,7 +109,7 @@ func requestScriptBuffers(item postman.Item) []scriptBuffer {
 }
 
 func (m Model) openRequestScripts(item postman.Item, folderPath []string) (Model, tea.Cmd) {
-	msg := VimScriptsEditCompleteMsg{
+	msg := scriptsEditFinishedMsg{
 		Buffers:    requestScriptBuffers(item),
 		Target:     scriptTargetRequest,
 		FolderPath: append([]string{}, folderPath...),
@@ -125,7 +125,7 @@ func (m Model) openWorkflowStepScripts() (Model, tea.Cmd) {
 		return m, nil
 	}
 	step := m.activeWorkflow.Steps[index]
-	msg := VimScriptsEditCompleteMsg{
+	msg := scriptsEditFinishedMsg{
 		Buffers: []scriptBuffer{
 			{Label: preStepScriptLabel, Content: step.PreScript},
 			{Label: postStepScriptLabel, Content: step.PostScript},
@@ -139,7 +139,7 @@ func (m Model) openWorkflowStepScripts() (Model, tea.Cmd) {
 
 // openScriptBuffers opens every buffer in one editor session, as tab pages
 // in vim-family editors.
-func (m Model) openScriptBuffers(msg VimScriptsEditCompleteMsg) (Model, tea.Cmd) {
+func (m Model) openScriptBuffers(msg scriptsEditFinishedMsg) (Model, tea.Cmd) {
 	msg, err := writeScriptBuffers(msg)
 	if err != nil {
 		m.setStatus(err.Error())
@@ -162,7 +162,7 @@ func (m Model) openScriptBuffers(msg VimScriptsEditCompleteMsg) (Model, tea.Cmd)
 
 // writeScriptBuffers writes each buffer to its own file, named after its
 // label, in a new temp directory that applyVimScriptsEdit removes.
-func writeScriptBuffers(msg VimScriptsEditCompleteMsg) (VimScriptsEditCompleteMsg, error) {
+func writeScriptBuffers(msg scriptsEditFinishedMsg) (scriptsEditFinishedMsg, error) {
 	dir, err := os.MkdirTemp("", scriptTempDirGlob)
 	if err != nil {
 		return msg, fmt.Errorf("failed to create script directory: %w", err)
@@ -204,7 +204,7 @@ func scriptLabels(buffers []scriptBuffer) string {
 	return strings.Join(labels, ", ")
 }
 
-func (m Model) applyVimScriptsEdit(msg VimScriptsEditCompleteMsg) Model {
+func (m Model) applyVimScriptsEdit(msg scriptsEditFinishedMsg) Model {
 	defer os.RemoveAll(msg.Dir)
 
 	if msg.Err != nil {
@@ -227,7 +227,7 @@ func (m Model) applyVimScriptsEdit(msg VimScriptsEditCompleteMsg) Model {
 	return m.saveRequestScripts(msg, changed)
 }
 
-func (m Model) saveRequestScripts(msg VimScriptsEditCompleteMsg, changed []scriptBuffer) Model {
+func (m Model) saveRequestScripts(msg scriptsEditFinishedMsg, changed []scriptBuffer) Model {
 	item := m.findItemByPath(msg.FolderPath, msg.ItemName)
 	if item == nil {
 		m.setError("Cannot save scripts", fmt.Errorf("%w: request %q", errScriptOwnerNotFound, msg.ItemName))
@@ -259,7 +259,7 @@ func (m Model) saveRequestScripts(msg VimScriptsEditCompleteMsg, changed []scrip
 	return m
 }
 
-func (m Model) saveWorkflowStepScripts(msg VimScriptsEditCompleteMsg, changed []scriptBuffer) Model {
+func (m Model) saveWorkflowStepScripts(msg scriptsEditFinishedMsg, changed []scriptBuffer) Model {
 	if m.activeWorkflow == nil || msg.StepIndex >= len(m.activeWorkflow.Steps) {
 		m.setError("Cannot save scripts", fmt.Errorf("%w: step %q", errScriptOwnerNotFound, msg.ItemName))
 		return m

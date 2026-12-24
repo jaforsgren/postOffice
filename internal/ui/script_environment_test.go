@@ -19,7 +19,7 @@ func completeScriptedRequest(t *testing.T, m Model) Model {
 	t.Helper()
 	ran := m.environment
 	ran.Values = append(ran.Values, postman.EnvVariable{Key: "token", Value: scriptSetToken, Enabled: true})
-	updated, _ := m.Update(RequestCompleteMsg{
+	updated, _ := m.Update(requestFinishedMsg{
 		ItemName:    "Login",
 		Response:    &internalhttp.Response{},
 		TestResult:  &script.TestResult{},

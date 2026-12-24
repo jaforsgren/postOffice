@@ -74,16 +74,16 @@ func requestPathServer(t *testing.T) (*httptest.Server, *string) {
 }
 
 // runCombinedOrders executes Collection B's request from the combined view.
-func runCombinedOrders(t *testing.T, m Model) (Model, RequestCompleteMsg) {
+func runCombinedOrders(t *testing.T, m Model) (Model, requestFinishedMsg) {
 	t.Helper()
 	m = cursorOn(t, openFolder(t, openFolder(t, m, combinedB), ordersFolder), ordersRequest)
 	m, cmd := m.executeRequest(m.currentItems[m.cursor], m.folderPathForCursor())
 	if cmd == nil {
 		t.Fatal("expected a request command")
 	}
-	msg, ok := cmd().(RequestCompleteMsg)
+	msg, ok := cmd().(requestFinishedMsg)
 	if !ok {
-		t.Fatal("expected a RequestCompleteMsg")
+		t.Fatal("expected a requestFinishedMsg")
 	}
 	return m, msg
 }

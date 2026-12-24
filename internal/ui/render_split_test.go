@@ -124,7 +124,7 @@ func TestRenderRequestSplitView_ResponsePaneTracksExecution(t *testing.T) {
 	}
 
 	item := m.currentItems[requestIndex]
-	updated, _ := m.Update(RequestCompleteMsg{
+	updated, _ := m.Update(requestFinishedMsg{
 		ItemID:   m.getRequestIdentifierByPath(m.collection.Info.Name, m.folderPathForCursor(), item.Name),
 		ItemName: item.Name,
 		Response: &http.Response{

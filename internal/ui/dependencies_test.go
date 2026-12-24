@@ -343,7 +343,7 @@ func TestApplyVimDependenciesEdit_ReportsInvalidGraph(t *testing.T) {
 	m, _ := newDependencyTestModel(t, dependencyTestCollection(server.URL, nil),
 		"requests:\n  Users/Get User:\n    requires: [Users/Get User]\n")
 
-	m = m.applyVimDependenciesEdit(VimDependenciesEditCompleteMsg{ViewFolderPath: m.folderPathForCursor()})
+	m = m.applyVimDependenciesEdit(dependenciesEditFinishedMsg{ViewFolderPath: m.folderPathForCursor()})
 
 	if !strings.Contains(m.statusMessage, "dependency cycle: Users/Get User → Users/Get User") {
 		t.Errorf("unexpected status: %s", m.statusMessage)
@@ -390,7 +390,7 @@ func TestRunWithPrerequisites_CancelledPrerequisiteStopsChain(t *testing.T) {
 		t.Fatalf("expected prerequisite run to start, status: %s", m.statusMessage)
 	}
 	loginID := m.prerequisiteRun.currentStep().itemID
-	updated, cmd := m.Update(RequestCompleteMsg{Cancelled: true, ItemID: loginID, ItemName: "Login", Response: &internalhttp.Response{}})
+	updated, cmd := m.Update(requestFinishedMsg{Cancelled: true, ItemID: loginID, ItemName: "Login", Response: &internalhttp.Response{}})
 	m = updated.(Model)
 
 	if cmd != nil || m.prerequisiteRun != nil {

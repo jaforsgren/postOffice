@@ -65,7 +65,7 @@ func TestWorkflowRuns_openingAWorkflowKeepsTheRunInProgress(t *testing.T) {
 	key := m.workflowRunKeyOf(m.activeWorkflow, m.activeWorkflowCollection)
 	_ = runs.Record(key, workflow.ExecutionState{WorkflowID: m.activeWorkflow.ID, Status: workflow.StatusFailed})
 	m.workflowState = workflow.ExecutionState{WorkflowID: m.activeWorkflow.ID, Status: workflow.StatusRunning}
-	m.workflowChan = make(chan WorkflowMsg)
+	m.workflowChan = make(chan workflowProgressMsg)
 
 	m, _ = openInWorkflowTree(m, m.activeWorkflow)
 
@@ -91,8 +91,8 @@ func TestWorkflowRuns_stepRowsShowElapsedTime(t *testing.T) {
 
 func TestWorkflowRuns_staleElapsedTickStops(t *testing.T) {
 	m := folderWorkflowDetailModel(t)
-	m.workflowChan = make(chan WorkflowMsg)
-	m.workflowRunSeq = 2
+	m.workflowChan = make(chan workflowProgressMsg)
+	m.workflowRunGeneration = 2
 
 	if _, cmd := m.handleWorkflowElapsedTick(workflowElapsedTickMsg{run: 1}); cmd != nil {
 		t.Error("a tick of an earlier run kept ticking")

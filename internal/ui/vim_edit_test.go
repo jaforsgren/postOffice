@@ -41,7 +41,7 @@ func TestApplyVimEditToCollection_KeepsWhatTheEditorDoesNotShow(t *testing.T) {
 	m := withFormBody(createTestModel())
 	payload := vimEditPayload{Name: formRequestName, Method: "PUT", URL: "https://example.com/api/create", Headers: []postman.Header{{Key: "X", Value: "1"}}}
 
-	m = m.applyVimEditToCollection(VimEditCompleteMsg{OriginalName: formRequestName, ItemID: formRequestName}, payload)
+	m = m.applyVimEditToCollection(requestEditFinishedMsg{OriginalName: formRequestName, ItemID: formRequestName}, payload)
 
 	updated := findRootRequest(m, formRequestName)
 	if updated == nil || updated.Method != "PUT" || len(updated.Header) != 1 {
@@ -81,7 +81,7 @@ func writeEditorResult(t *testing.T, content []byte) string {
 func TestApplyVimEdit_UnchangedFileLeavesRequestClean(t *testing.T) {
 	m := createTestModel()
 	original := []byte(`{"name":"POST Request"}`)
-	msg := VimEditCompleteMsg{TempFile: writeEditorResult(t, original), OriginalContent: original, OriginalName: formRequestName, ItemID: formRequestName}
+	msg := requestEditFinishedMsg{TempFile: writeEditorResult(t, original), OriginalContent: original, OriginalName: formRequestName, ItemID: formRequestName}
 
 	m = m.applyVimEdit(msg)
 
@@ -97,7 +97,7 @@ func TestApplyVimBulkEdit_UnchangedFileLeavesCollectionClean(t *testing.T) {
 	m := createTestModel()
 	original := []byte(`[]`)
 
-	m = m.applyVimBulkEdit(VimBulkEditCompleteMsg{TempFile: writeEditorResult(t, original), OriginalContent: original})
+	m = m.applyVimBulkEdit(bulkEditFinishedMsg{TempFile: writeEditorResult(t, original), OriginalContent: original})
 
 	if len(m.modifiedCollections) != 0 {
 		t.Errorf("expected no modified collections, got %v", m.modifiedCollections)

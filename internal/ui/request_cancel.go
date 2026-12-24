@@ -131,7 +131,7 @@ func (m Model) forgetInFlightRequest(itemID string) Model {
 // completeCancelledRequest marks a cancelled request in the list. It isn't
 // recorded in history and its script variable changes aren't saved, since
 // the request never completed.
-func (m Model) completeCancelledRequest(msg RequestCompleteMsg) Model {
+func (m Model) completeCancelledRequest(msg requestFinishedMsg) Model {
 	m = m.forgetInFlightRequest(msg.ItemID)
 	m.requestExecutions[msg.ItemID] = &RequestExecution{Status: statusCancelled, Duration: msg.Response.Duration}
 	m.setStatus(fmt.Sprintf("Cancelled: %s", msg.ItemName))

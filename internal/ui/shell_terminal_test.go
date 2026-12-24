@@ -21,7 +21,7 @@ func TestShellTerminal_HandsTheCommandToTheEventLoop(t *testing.T) {
 	runErr := make(chan error, 1)
 	go func() { runErr <- terminal.Run(context.Background(), cmd) }()
 
-	msg, ok := terminal.waitForHandOff()().(TerminalHandOffMsg)
+	msg, ok := terminal.waitForHandOff()().(terminalHandOffMsg)
 	if !ok || msg.handOff.cmd != cmd {
 		t.Fatalf("waitForHandOff() = %+v, want the script's command", msg)
 	}

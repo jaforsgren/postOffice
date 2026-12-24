@@ -159,7 +159,7 @@ func TestToggleListener_FolderWatchesEveryPeekRequestThenStopsThem(t *testing.T)
 func TestListenerMsg_RecordsMessagesAndWaitsAgain(t *testing.T) {
 	m, _, updates := fakeListener(peekRequestModel(t, testConnection), "events/watch")
 
-	m, cmd := m.handleListenerMsg(ListenerMsg{ItemID: "events/watch", updates: updates, Update: servicebus.WatchUpdate{Messages: []servicebus.PeekedMessage{peeked(1, "LF-1", `{}`)}}})
+	m, cmd := m.handleListenerMsg(listenerPolledMsg{ItemID: "events/watch", updates: updates, Update: servicebus.WatchUpdate{Messages: []servicebus.PeekedMessage{peeked(1, "LF-1", `{}`)}}})
 
 	if len(m.listenedMessages) != 1 || m.listeners["events/watch"].received != 1 || cmd == nil {
 		t.Errorf("messages = %d, received = %d, cmd = %v, want the message recorded and another wait", len(m.listenedMessages), m.listeners["events/watch"].received, cmd)
@@ -170,7 +170,7 @@ func TestListenerMsg_IgnoresStoppedListener(t *testing.T) {
 	m, _, _ := fakeListener(peekRequestModel(t, testConnection), "events/watch")
 	staleUpdates := make(chan servicebus.WatchUpdate)
 
-	m, cmd := m.handleListenerMsg(ListenerMsg{ItemID: "events/watch", updates: staleUpdates, Update: servicebus.WatchUpdate{Messages: []servicebus.PeekedMessage{peeked(1, "LF-1", `{}`)}}})
+	m, cmd := m.handleListenerMsg(listenerPolledMsg{ItemID: "events/watch", updates: staleUpdates, Update: servicebus.WatchUpdate{Messages: []servicebus.PeekedMessage{peeked(1, "LF-1", `{}`)}}})
 
 	if len(m.listenedMessages) != 0 || cmd != nil {
 		t.Errorf("messages = %d, cmd = %v, want a stopped listener's update dropped", len(m.listenedMessages), cmd)
@@ -180,7 +180,7 @@ func TestListenerMsg_IgnoresStoppedListener(t *testing.T) {
 func TestListenerMsg_DoneForgetsListener(t *testing.T) {
 	m, _, updates := fakeListener(peekRequestModel(t, testConnection), "events/watch")
 
-	m, _ = m.handleListenerMsg(ListenerMsg{ItemID: "events/watch", updates: updates, Done: true})
+	m, _ = m.handleListenerMsg(listenerPolledMsg{ItemID: "events/watch", updates: updates, Done: true})
 
 	if len(m.listeners) != 0 {
 		t.Errorf("listeners = %d, want the exited listener forgotten", len(m.listeners))
@@ -192,7 +192,7 @@ func TestListenerMsg_ShowsPollErrorAndRetry(t *testing.T) {
 	pollErr := errors.New("broker unreachable")
 	retryAt := time.Date(2026, 11, 16, 10, 4, 31, 0, time.Local)
 
-	m, _ = m.handleListenerMsg(ListenerMsg{ItemID: "events/watch", updates: updates, Update: servicebus.WatchUpdate{Err: pollErr, RetryAt: retryAt}})
+	m, _ = m.handleListenerMsg(listenerPolledMsg{ItemID: "events/watch", updates: updates, Update: servicebus.WatchUpdate{Err: pollErr, RetryAt: retryAt}})
 
 	if line := listenerLine(m.listeners["events/watch"]); !strings.Contains(line, "broker unreachable") || !strings.Contains(line, "10:04:31") {
 		t.Errorf("listener line = %q, want the error and when it retries", line)
@@ -330,7 +330,7 @@ func TestPauseListeners_HoldsMessagesUntilResumed(t *testing.T) {
 	m.mode = ViewListeners
 
 	m = pressKeys(t, m, runes(pauseListenersKey))
-	m, _ = m.handleListenerMsg(ListenerMsg{ItemID: "events/watch", updates: updates, Update: servicebus.WatchUpdate{Messages: []servicebus.PeekedMessage{peeked(1, "a", `{}`)}}})
+	m, _ = m.handleListenerMsg(listenerPolledMsg{ItemID: "events/watch", updates: updates, Update: servicebus.WatchUpdate{Messages: []servicebus.PeekedMessage{peeked(1, "a", `{}`)}}})
 	if len(m.listenedMessages) != 0 || len(m.heldListenedMessages) != 1 {
 		t.Fatalf("listed %d, held %d, want the message held while paused", len(m.listenedMessages), len(m.heldListenedMessages))
 	}
@@ -647,7 +647,7 @@ func TestEmulator_ListenerReceivesSentMessage(t *testing.T) {
 		go func(cmd tea.Cmd) { msgs <- cmd() }(cmd)
 		select {
 		case msg := <-msgs:
-			m, cmd = m.handleListenerMsg(msg.(ListenerMsg))
+			m, cmd = m.handleListenerMsg(msg.(listenerPolledMsg))
 		case <-deadline:
 			t.Fatal("the sent message never reached the listener")
 		}

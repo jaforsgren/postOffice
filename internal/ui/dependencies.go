@@ -325,7 +325,7 @@ func (m Model) startPrerequisiteStep() (Model, tea.Cmd) {
 }
 
 // continuePrerequisiteRun advances the active chain when msg completes its current step.
-func (m Model) continuePrerequisiteRun(msg RequestCompleteMsg) (Model, tea.Cmd) {
+func (m Model) continuePrerequisiteRun(msg requestFinishedMsg) (Model, tea.Cmd) {
 	run := m.prerequisiteRun
 	if run == nil || msg.ItemID != run.currentStep().itemID {
 		return m, nil

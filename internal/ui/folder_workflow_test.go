@@ -245,7 +245,7 @@ func TestFolderRunConfirm_ReusesExistingSavedWorkflow(t *testing.T) {
 
 func TestFolderRunConfirm_RejectsWhileWorkflowRunning(t *testing.T) {
 	m := folderRunTestModel(t, writeFolderRunCollection(t))
-	m.workflowChan = make(chan WorkflowMsg)
+	m.workflowChan = make(chan workflowProgressMsg)
 
 	m, _ = pressKey(m, ctrlEKey)
 

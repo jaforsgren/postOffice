@@ -14,7 +14,7 @@ import (
 // in progress, so running steps' elapsed times keep counting between updates.
 const workflowElapsedTickInterval = time.Second
 
-// workflowElapsedTickMsg redraws the run views of run, the workflowRunSeq of
+// workflowElapsedTickMsg redraws the run views of run, the workflowRunGeneration of
 // the run it was scheduled for, so a finished run's last tick cannot start a
 // second ticker beside the next run's.
 type workflowElapsedTickMsg struct{ run int }
@@ -75,7 +75,7 @@ func tickWorkflowElapsed(run int) tea.Cmd {
 // and stops ticking once it is done. Unlike progress updates it leaves the
 // scroll position alone, so reading earlier output is not interrupted.
 func (m Model) handleWorkflowElapsedTick(msg workflowElapsedTickMsg) (Model, tea.Cmd) {
-	if m.workflowChan == nil || msg.run != m.workflowRunSeq {
+	if m.workflowChan == nil || msg.run != m.workflowRunGeneration {
 		return m, nil
 	}
 	m.configureViewport(&m.workflowViewport, strings.Join(m.buildWorkflowRunLines(), "\n"))

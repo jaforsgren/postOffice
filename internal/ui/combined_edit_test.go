@@ -205,7 +205,7 @@ func TestCombinedView_EditorEditMarksTheOwningCollection(t *testing.T) {
 	m, _, _ := combinedModel(t)
 	m = openFolder(t, openFolder(t, m, combinedB), ordersFolder)
 	folderPath := m.folderPathForCursor()
-	msg := VimEditCompleteMsg{FolderPath: folderPath, OriginalName: ordersRequest, ItemID: ordersRequest}
+	msg := requestEditFinishedMsg{FolderPath: folderPath, OriginalName: ordersRequest, ItemID: ordersRequest}
 
 	m = m.applyVimEditToCollection(msg, vimEditPayload{Name: ordersRequest, Method: "DELETE", URL: "https://b/orders"})
 

@@ -84,9 +84,9 @@ type listenedMessage struct {
 	message    servicebus.PeekedMessage
 }
 
-// ListenerMsg carries a listener's poll result to the TUI. Done is set once
+// listenerPolledMsg carries a listener's poll result to the TUI. Done is set once
 // the listener's goroutine has exited.
-type ListenerMsg struct {
+type listenerPolledMsg struct {
 	ItemID string
 	// updates identifies the listener, so a stopped listener's late messages
 	// don't land in a new one watching the same request.
@@ -98,7 +98,7 @@ type ListenerMsg struct {
 func waitForListener(itemID string, updates <-chan servicebus.WatchUpdate) tea.Cmd {
 	return func() tea.Msg {
 		update, ok := <-updates
-		return ListenerMsg{ItemID: itemID, updates: updates, Update: update, Done: !ok}
+		return listenerPolledMsg{ItemID: itemID, updates: updates, Update: update, Done: !ok}
 	}
 }
 
@@ -318,7 +318,7 @@ func findRequest(collection *postman.Collection, folderPath []string, name strin
 
 // handleListenerMsg records a poll result and waits for the listener's next
 // one. Results of stopped listeners are dropped.
-func (m Model) handleListenerMsg(msg ListenerMsg) (Model, tea.Cmd) {
+func (m Model) handleListenerMsg(msg listenerPolledMsg) (Model, tea.Cmd) {
 	active, ok := m.listeners[msg.ItemID]
 	if !ok || active.updates != msg.updates {
 		return m, nil

@@ -64,7 +64,7 @@ func newSavedResponse(resp *internalhttp.Response, savedAt time.Time) postman.Sa
 	}
 }
 
-func newHistoryEntry(msg RequestCompleteMsg, executedAt time.Time) history.Entry {
+func newHistoryEntry(msg requestFinishedMsg, executedAt time.Time) history.Entry {
 	entry := history.Entry{
 		ItemID:          msg.ItemID,
 		ItemName:        msg.ItemName,
@@ -89,7 +89,7 @@ func historyEntryResponse(entry history.Entry) *internalhttp.Response {
 
 // recordHistory adds the completed execution and keeps the history cursor on the
 // entry it pointed at, since new entries are inserted at the top.
-func (m Model) recordHistory(msg RequestCompleteMsg) Model {
+func (m Model) recordHistory(msg requestFinishedMsg) Model {
 	if err := m.requestHistory.Add(newHistoryEntry(msg, time.Now())); err != nil {
 		m.setStatus(fmt.Sprintf("Warning: failed to save request history: %v", err))
 	}
@@ -217,7 +217,7 @@ func (m Model) replayHistoryEntry() (Model, tea.Cmd) {
 	m.setStatus(fmt.Sprintf("Replaying: %s %s", entry.Snapshot.RequestMethod, entry.ItemName))
 
 	return m, func() tea.Msg {
-		return RequestCompleteMsg{
+		return requestFinishedMsg{
 			ItemID:          entry.ItemID,
 			Response:        execution.Run(context.Background()).Response,
 			EnvironmentName: entry.EnvironmentName,

@@ -68,7 +68,7 @@ func handleResendListenedMessageKey(m Model) (Model, tea.Cmd) {
 	m.setStatus(fmt.Sprintf("Resending #%d to %s", selected.message.SequenceNumber, item.Request.URL.Raw))
 	return m, func() tea.Msg {
 		result := execution.Run(context.Background())
-		return RequestCompleteMsg{
+		return requestFinishedMsg{
 			ItemID:          itemID,
 			Response:        result.Response,
 			TestResult:      result.TestResult,

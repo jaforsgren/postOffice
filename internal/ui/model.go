@@ -80,7 +80,7 @@ type RequestExecution struct {
 	Inputs     requestInputs
 }
 
-type RequestCompleteMsg struct {
+type requestFinishedMsg struct {
 	ItemID          string
 	Response        *http.Response
 	TestResult      *script.TestResult
@@ -234,11 +234,11 @@ type Model struct {
 	workflowState            workflow.ExecutionState
 	// partialRunBase is the previous run a partial run in progress merges into; nil otherwise.
 	partialRunBase *workflow.ExecutionState
-	workflowChan   <-chan WorkflowMsg
+	workflowChan   <-chan workflowProgressMsg
 	// workflowRunKey names the run in progress (or last started) in workflowRuns;
-	// workflowRunSeq numbers runs, so ticks of an earlier run are dropped.
-	workflowRunKey workflow.RunKey
-	workflowRunSeq int
+	// workflowRunGeneration numbers runs, so ticks of an earlier run are dropped.
+	workflowRunKey        workflow.RunKey
+	workflowRunGeneration int
 	// workflowRuns keeps each workflow's latest finished run (see WithWorkflowRuns).
 	workflowRuns *workflow.RunStore
 	// cancelWorkflowRun stops the workflow run in progress; nil when none is.
@@ -331,15 +331,15 @@ type Model struct {
 	dependencyGraph dependencyGraphView
 }
 
-// GRPCReflectMsg carries the result of an async gRPC server reflection call.
-type GRPCReflectMsg struct {
+// grpcReflectFinishedMsg carries the result of an async gRPC server reflection call.
+type grpcReflectFinishedMsg struct {
 	Services []grpc.ServiceInfo
 	Err      error
 }
 
-// WorkflowMsg carries a workflow state snapshot from the async runner.
+// workflowProgressMsg carries a workflow state snapshot from the async runner.
 // Done is true when the workflow has finished.
-type WorkflowMsg struct {
+type workflowProgressMsg struct {
 	State workflow.ExecutionState
 	Done  bool
 }
@@ -348,7 +348,7 @@ type WorkflowMsg struct {
 type workflowRun func(ctx context.Context, runner *workflow.Runner, onChange func(workflow.ExecutionState)) workflow.ExecutionState
 
 // waitForWorkflow returns a tea.Cmd that blocks until the run's next message arrives on ch.
-func waitForWorkflow(ch <-chan WorkflowMsg) tea.Cmd {
+func waitForWorkflow(ch <-chan workflowProgressMsg) tea.Cmd {
 	return func() tea.Msg { return <-ch }
 }
 

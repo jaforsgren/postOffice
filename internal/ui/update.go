@@ -48,7 +48,7 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.workflowViewport.Width = msg.Width - viewportPadding
 		return m.resizeViewports(), nil
 
-	case RequestCompleteMsg:
+	case requestFinishedMsg:
 		if msg.Cancelled {
 			return m.completeCancelledRequest(msg).continuePrerequisiteRun(msg)
 		}
@@ -116,16 +116,16 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		return m.continuePrerequisiteRun(msg)
 
-	case ListenerMsg:
+	case listenerPolledMsg:
 		return m.handleListenerMsg(msg)
 
-	case TerminalHandOffMsg:
+	case terminalHandOffMsg:
 		return m.handleTerminalHandOff(msg)
 
-	case TerminalReleasedMsg:
+	case terminalReleasedMsg:
 		return m.handleTerminalReleased()
 
-	case WorkflowMsg:
+	case workflowProgressMsg:
 		m.workflowState = msg.State
 		if m.partialRunBase != nil {
 			m.workflowState = workflow.MergePartialRun(*m.partialRunBase, msg.State)
@@ -164,7 +164,7 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case workflowElapsedTickMsg:
 		return m.handleWorkflowElapsedTick(msg)
 
-	case GRPCReflectMsg:
+	case grpcReflectFinishedMsg:
 		if msg.Err != nil {
 			m.setStatus(fmt.Sprintf("gRPC reflection failed: %v", msg.Err))
 			return m, nil
@@ -182,42 +182,42 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 
-	case VimEditCompleteMsg:
+	case requestEditFinishedMsg:
 		m = m.applyVimEdit(msg)
 		return m, nil
 
-	case VimScriptsEditCompleteMsg:
+	case scriptsEditFinishedMsg:
 		m = m.applyVimScriptsEdit(msg)
 		return m, nil
 
-	case VimRequestReportCompleteMsg:
+	case requestReportViewFinishedMsg:
 		m = m.applyVimRequestReport(msg)
 		return m, nil
 
-	case VimRunViewCompleteMsg:
+	case runReportViewFinishedMsg:
 		m = m.applyVimRunView(msg)
 		return m, nil
 
-	case VimEnvEditCompleteMsg:
+	case environmentEditFinishedMsg:
 		m = m.applyVimEnvEdit(msg)
 		return m, nil
 
-	case VimWorkflowEditCompleteMsg:
+	case workflowEditFinishedMsg:
 		m = m.applyVimWorkflowEdit(msg)
 		return m, nil
 
-	case VimBulkEditCompleteMsg:
+	case bulkEditFinishedMsg:
 		m = m.applyVimBulkEdit(msg)
 		return m, nil
 
 	case configEditFinishedMsg:
 		return m.applyConfigEdit(msg), nil
 
-	case VimCollectionEditCompleteMsg:
+	case collectionEditFinishedMsg:
 		m = m.applyVimCollectionEdit(msg)
 		return m, nil
 
-	case VimDependenciesEditCompleteMsg:
+	case dependenciesEditFinishedMsg:
 		m = m.applyVimDependenciesEdit(msg)
 		return m, nil
 
@@ -951,7 +951,7 @@ func (m Model) executeRequest(item postman.Item, folderPath []string) (Model, te
 	return m, func() tea.Msg {
 		result := execution.Run(ctx)
 
-		return RequestCompleteMsg{
+		return requestFinishedMsg{
 			Cancelled:       result.Cancelled,
 			ItemID:          itemID,
 			Response:        result.Response,
@@ -1595,7 +1595,7 @@ func (m Model) startGRPCReflection() (Model, tea.Cmd) {
 	return m, func() tea.Msg {
 		client, err := grpc.NewClient(endpoint, tlsEnabled)
 		if err != nil {
-			return GRPCReflectMsg{Err: err}
+			return grpcReflectFinishedMsg{Err: err}
 		}
 		defer client.Close()
 
@@ -1603,7 +1603,7 @@ func (m Model) startGRPCReflection() (Model, tea.Cmd) {
 		defer cancel()
 
 		services, err := client.ListServices(ctx)
-		return GRPCReflectMsg{Services: services, Err: err}
+		return grpcReflectFinishedMsg{Services: services, Err: err}
 	}
 }
 
@@ -2776,14 +2776,14 @@ func (m Model) runWorkflowScript(wf *workflow.Workflow, script, runLabel string)
 // launchRun runs a workflow against environment in a goroutine, streaming
 // state snapshots to the TUI until it finishes.
 func (m Model) launchRun(environment *postman.Environment, run workflowRun) (Model, tea.Cmd) {
-	progressChan := make(chan WorkflowMsg, workflowProgressBuffer)
+	progressChan := make(chan workflowProgressMsg, workflowProgressBuffer)
 	m.workflowChan = progressChan
 
 	runner := workflow.NewRunner(m.workflowCollection(), environment, m.runEngine).WithFolderWorkflows(m.folderWorkflowSource(m.workflowCollectionName()))
 	ctx, cancel := context.WithCancel(context.Background())
 	m.cancelWorkflowRun = cancel
 	m.abortWorkflowStep = runner.Abort
-	m.workflowRunSeq++
+	m.workflowRunGeneration++
 
 	return m, tea.Batch(
 		func() tea.Msg {
@@ -2791,7 +2791,7 @@ func (m Model) launchRun(environment *postman.Environment, run workflowRun) (Mod
 			return nil
 		},
 		waitForWorkflow(progressChan),
-		tickWorkflowElapsed(m.workflowRunSeq),
+		tickWorkflowElapsed(m.workflowRunGeneration),
 	)
 }
 
@@ -2799,11 +2799,11 @@ func (m Model) launchRun(environment *postman.Environment, run workflowRun) (Mod
 // state on progress. The final state must queue behind the snapshots: reported
 // any other way it can overtake them, and a stale snapshot (steps still
 // running) then lands after the run is done.
-func streamWorkflowRun(ctx context.Context, runner *workflow.Runner, run workflowRun, progress chan<- WorkflowMsg) {
+func streamWorkflowRun(ctx context.Context, runner *workflow.Runner, run workflowRun, progress chan<- workflowProgressMsg) {
 	finalState := run(ctx, runner, func(state workflow.ExecutionState) {
-		progress <- WorkflowMsg{State: state}
+		progress <- workflowProgressMsg{State: state}
 	})
-	progress <- WorkflowMsg{State: finalState, Done: true}
+	progress <- workflowProgressMsg{State: finalState, Done: true}
 }
 
 func splitLines(text string) []string {

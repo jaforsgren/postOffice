@@ -213,9 +213,9 @@ func (m Model) copyFailed(err error) Model {
 	return m
 }
 
-// VimRequestReportCompleteMsg is sent when the editor showing a read-only
+// requestReportViewFinishedMsg is sent when the editor showing a read-only
 // report exits. Label names the report in the status line.
-type VimRequestReportCompleteMsg struct {
+type requestReportViewFinishedMsg struct {
 	TempFile string
 	Label    string
 	Err      error
@@ -250,11 +250,11 @@ func (m Model) openReadOnlyReport(pattern, content, label string) (Model, tea.Cm
 		return m, nil
 	}
 	return m, tea.ExecProcess(exec.Command(editorBin(), tempFilePath), func(err error) tea.Msg {
-		return VimRequestReportCompleteMsg{TempFile: tempFilePath, Label: label, Err: err}
+		return requestReportViewFinishedMsg{TempFile: tempFilePath, Label: label, Err: err}
 	})
 }
 
-func (m Model) applyVimRequestReport(msg VimRequestReportCompleteMsg) Model {
+func (m Model) applyVimRequestReport(msg requestReportViewFinishedMsg) Model {
 	os.Remove(msg.TempFile)
 	if msg.Err != nil {
 		m.setStatus(fmt.Sprintf("Editor error: %v", msg.Err))

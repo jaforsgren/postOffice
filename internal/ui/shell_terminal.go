@@ -40,25 +40,25 @@ func (t *shellTerminal) Run(ctx context.Context, cmd *exec.Cmd) error {
 	return <-handOff.done
 }
 
-// TerminalHandOffMsg carries a script waiting for the terminal to the event loop.
-type TerminalHandOffMsg struct {
+// terminalHandOffMsg carries a script waiting for the terminal to the event loop.
+type terminalHandOffMsg struct {
 	handOff terminalHandOff
 }
 
-// TerminalReleasedMsg is sent once a script has given the terminal back.
-type TerminalReleasedMsg struct{}
+// terminalReleasedMsg is sent once a script has given the terminal back.
+type terminalReleasedMsg struct{}
 
 func (t *shellTerminal) waitForHandOff() tea.Cmd {
 	return func() tea.Msg {
-		return TerminalHandOffMsg{handOff: <-t.handOffs}
+		return terminalHandOffMsg{handOff: <-t.handOffs}
 	}
 }
 
-func (m Model) handleTerminalHandOff(msg TerminalHandOffMsg) (tea.Model, tea.Cmd) {
+func (m Model) handleTerminalHandOff(msg terminalHandOffMsg) (tea.Model, tea.Cmd) {
 	done := msg.handOff.done
 	return m, tea.ExecProcess(msg.handOff.cmd, func(err error) tea.Msg {
 		done <- err
-		return TerminalReleasedMsg{}
+		return terminalReleasedMsg{}
 	})
 }
 

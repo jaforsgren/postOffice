@@ -45,7 +45,7 @@ func historyEntryFor(url string) history.Entry {
 
 func TestNewHistoryEntry(t *testing.T) {
 	executedAt := time.Now()
-	msg := RequestCompleteMsg{
+	msg := requestFinishedMsg{
 		ItemID:          "C/req",
 		ItemName:        "req",
 		Protocol:        history.ProtocolAMQP,
@@ -83,7 +83,7 @@ func TestNewHistoryEntry(t *testing.T) {
 
 func TestRequestComplete_RecordsHistory(t *testing.T) {
 	m := sizedTestModel()
-	msg := RequestCompleteMsg{
+	msg := requestFinishedMsg{
 		ItemID:          "Test Collection/POST Request",
 		ItemName:        "POST Request",
 		Protocol:        history.ProtocolHTTP,
@@ -106,11 +106,11 @@ func TestRequestComplete_RecordsHistory(t *testing.T) {
 func TestRecordHistory_KeepsCursorOnSelectedEntry(t *testing.T) {
 	m := sizedTestModel()
 	for _, name := range []string{"a", "b", "c"} {
-		m = m.recordHistory(RequestCompleteMsg{ItemName: name, Response: &internalhttp.Response{}})
+		m = m.recordHistory(requestFinishedMsg{ItemName: name, Response: &internalhttp.Response{}})
 	}
 	m.requestHistoryCursor = 1 // "b"
 
-	m = m.recordHistory(RequestCompleteMsg{ItemName: "d", Response: &internalhttp.Response{}})
+	m = m.recordHistory(requestFinishedMsg{ItemName: "d", Response: &internalhttp.Response{}})
 
 	entry, _ := m.selectedHistoryEntry()
 	if entry.ItemName != "b" {
@@ -187,9 +187,9 @@ func TestReplay_ResendsResolvedRequestAndShowsResponse(t *testing.T) {
 	if cmd == nil {
 		t.Fatal("replay returned no command")
 	}
-	msg, ok := cmd().(RequestCompleteMsg)
+	msg, ok := cmd().(requestFinishedMsg)
 	if !ok || !msg.Replayed {
-		t.Fatalf("replay message = %#v, want replayed RequestCompleteMsg", msg)
+		t.Fatalf("replay message = %#v, want replayed requestFinishedMsg", msg)
 	}
 
 	if gotMethod != "POST" || gotHeader != "resolved-secret" || gotBody != `{"resolved":true}` {
@@ -281,7 +281,7 @@ func TestExecuteRequest_GRPCIsRecordedAsGRPC(t *testing.T) {
 	if cmd == nil {
 		t.Fatal("gRPC execution returned no command")
 	}
-	msg := cmd().(RequestCompleteMsg)
+	msg := cmd().(requestFinishedMsg)
 	if msg.Protocol != history.ProtocolGRPC || msg.Response.Error == nil {
 		t.Errorf("msg = %+v, want gRPC protocol with invalid URL error", msg)
 	}
@@ -465,7 +465,7 @@ func TestRecordHistory_OtherRequestKeepsScopedCursor(t *testing.T) {
 	m.requestHistoryScope = requestHistoryScope{itemID: "a", itemName: "a"}
 	m.requestHistoryCursor = 1
 
-	m = m.recordHistory(RequestCompleteMsg{ItemID: "b", ItemName: "b", Response: &internalhttp.Response{}})
+	m = m.recordHistory(requestFinishedMsg{ItemID: "b", ItemName: "b", Response: &internalhttp.Response{}})
 
 	if m.requestHistoryCursor != 1 {
 		t.Errorf("cursor = %d, want 1", m.requestHistoryCursor)
@@ -515,7 +515,7 @@ func TestDeleteHistoryEntry_RequestFinishingDuringConfirmation(t *testing.T) {
 	m, _ = m.openRequestHistory()
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(deleteHistoryEntryKey)})
 
-	m = m.recordHistory(RequestCompleteMsg{ItemID: "b", ItemName: "b", Response: &internalhttp.Response{}})
+	m = m.recordHistory(requestFinishedMsg{ItemID: "b", ItemName: "b", Response: &internalhttp.Response{}})
 	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(confirmKey)})
 
 	entries := m.requestHistory.Entries()
