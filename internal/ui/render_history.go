@@ -32,7 +32,7 @@ const (
 	historyHelp = "enter: open | " + runKey + ": replay | " + keyToggleSidePane + ": details | " +
 		keyFilter + ": search | " + historyFilterKey + ": filter | " +
 		jumpToHistoryRequestKey + ": jump | " + saveHistoryEntryKey + ": save response | " +
-		historyDiffKey + ": diff vs current | " + deleteHistoryEntryKey + ": delete"
+		spaceShortHelp + ": mark | " + historyDiffKey + ": diff (marked or current) | " + deleteHistoryEntryKey + ": delete"
 )
 
 // History list column widths, in cells. The name column takes what the
@@ -66,6 +66,7 @@ var (
 	historySelectedStyle = InfoStyle.Bold(true)
 	historyErrorStyle    = lipgloss.NewStyle().Foreground(ColorErrorDim)
 	historySlowStyle     = AccentStyle
+	historyMarkStyle     = lipgloss.NewStyle().Foreground(ColorSpecial).Bold(true)
 	historyVerySlowStyle = lipgloss.NewStyle().Foreground(ColorError)
 )
 
@@ -150,13 +151,16 @@ func (m Model) formatHistoryRow(row historyRow, columns historyColumns, medians 
 	return m.historyEntryFlags(row.entry) + " " + formatHistoryEntry(row.entry, columns, medians, now)
 }
 
-// historyEntryFlags marks a replayed entry.
+// historyEntryFlags marks the marked entry and replayed entries.
 func (m Model) historyEntryFlags(entry history.Entry) string {
-	replayed := historyNoFlag
-	if entry.Replayed {
-		replayed = historyReplayedMarker
+	flags := []string{historyNoFlag, historyNoFlag}
+	if m.isHistoryMarked(entry) {
+		flags[0] = historyMarkStyle.Render(historyMarkMarker)
 	}
-	return fitColumn(replayed, historyFlagsWidth)
+	if entry.Replayed {
+		flags[1] = historyReplayedMarker
+	}
+	return strings.Join(flags, "")
 }
 
 // historyColumns are the optional columns that fit and the widths of the
@@ -170,7 +174,7 @@ type historyColumns struct {
 // always show; duration, protocol, size and environment join in that order
 // while the name keeps its minimum width; the URL takes what is left over.
 func historyColumnsFor(width int) historyColumns {
-	used := len(historyCursorMarker) + historyFlagsWidth + 1 +
+	used := lipgloss.Width(historyCursorMarker) + historyFlagsWidth + 1 +
 		historyTimeWidth + historyColumnGap + historyStatusWidth + historyColumnGap
 	fits := func(columnWidth int) bool {
 		if used+columnWidth+historyColumnGap+historyMinNameWidth > width {

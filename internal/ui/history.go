@@ -4,17 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"sort"
 	"strings"
 	"time"
 
 	"github.com/jaforsgren/postOffice/internal/history"
 	internalhttp "github.com/jaforsgren/postOffice/internal/http"
 	"github.com/jaforsgren/postOffice/internal/postman"
-	"github.com/jaforsgren/postOffice/internal/textdiff"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 )
 
 const (
@@ -22,7 +19,6 @@ const (
 	timestampLayout = "2006-01-02 15:04:05"
 
 	requestHistoryKey     = "ctrl+y"
-	historyDiffKey        = "="
 	deleteHistoryEntryKey = "d"
 	allHistoryCommand     = ":hist"
 	// jumpToHistoryRequestKey jumps to an entry's request, like the workflows tree's step jump.
@@ -219,6 +215,9 @@ func (m Model) deleteHistoryEntry(entry history.Entry) (Model, tea.Cmd) {
 		m.setStatus("History entry no longer exists")
 		return m, nil
 	}
+	if m.isHistoryMarked(entry) {
+		m.historyMark = nil
+	}
 	m = m.clampHistoryCursor()
 	m.setStatus(m.historyCountStatus())
 	return m, nil
@@ -341,77 +340,4 @@ func handleHistoryDetailScrollDownKey(m Model) (Model, tea.Cmd) {
 func handleHistoryDetailScrollUpKey(m Model) (Model, tea.Cmd) {
 	m.historyDetailScroll = max(m.historyDetailScroll-1, 0)
 	return m, nil
-}
-
-func (m Model) showHistoryDiff() (Model, tea.Cmd) {
-	entry, ok := m.selectedHistoryEntry()
-	if !ok {
-		m.setStatus(errNoHistoryEntry.Error())
-		return m, nil
-	}
-	if m.lastResponse == nil {
-		m.setStatus("No current response to diff against. Execute or replay a request first")
-		return m, nil
-	}
-
-	diff := textdiff.Lines(responseDiffLines(historyEntryResponse(entry)), responseDiffLines(m.lastResponse))
-
-	m.mode = ViewHistoryDiff
-	m.configureViewport(&m.historyDiffViewport, buildHistoryDiffContent(entry, diff))
-	m.setStatus(fmt.Sprintf("Diff: %s (history → current response)", entry.ItemName))
-	return m, nil
-}
-
-// responseDiffLines renders a response deterministically (sorted headers,
-// pretty-printed body) so diffs only show real changes.
-func responseDiffLines(resp *internalhttp.Response) []string {
-	if resp.Error != nil {
-		return []string{"Error: " + resp.Error.Error()}
-	}
-
-	lines := []string{"Status: " + resp.Status}
-
-	keys := make([]string, 0, len(resp.Headers))
-	for key := range resp.Headers {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		for _, value := range resp.Headers[key] {
-			lines = append(lines, fmt.Sprintf("%s: %s", key, value))
-		}
-	}
-
-	if resp.Body != "" {
-		lines = append(lines, "")
-		lines = append(lines, prettyBodyLines(resp.Body)...)
-	}
-	return lines
-}
-
-func buildHistoryDiffContent(entry history.Entry, diff []textdiff.Line) string {
-	titleStyle := lipgloss.NewStyle().Bold(true)
-
-	lines := []string{
-		titleStyle.Render(fmt.Sprintf("Diff: %s @ %s → current response (q: close)",
-			entry.ItemName, entry.Snapshot.SavedAt.Format(timestampLayout))),
-		DiffDeleteStyle.Render("- history entry") + "  " + DiffAddStyle.Render("+ current response"),
-		"",
-	}
-
-	if !textdiff.HasChanges(diff) {
-		return strings.Join(append(lines, MutedStyle.Render("Responses are identical")), "\n")
-	}
-
-	for _, line := range diff {
-		switch line.Op {
-		case textdiff.OpDelete:
-			lines = append(lines, DiffDeleteStyle.Render("- "+line.Text))
-		case textdiff.OpInsert:
-			lines = append(lines, DiffAddStyle.Render("+ "+line.Text))
-		default:
-			lines = append(lines, "  "+line.Text)
-		}
-	}
-	return strings.Join(lines, "\n")
 }

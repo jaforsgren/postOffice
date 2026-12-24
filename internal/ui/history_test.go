@@ -328,9 +328,10 @@ func TestBuildHistoryDiffContent_Identical(t *testing.T) {
 	entry := historyEntryFor("https://example.com")
 	lines := responseDiffLines(historyEntryResponse(entry))
 
-	content := buildHistoryDiffContent(entry, textdiff.Lines(lines, lines))
+	subject := historyEntrySubject(entry)
+	content := buildHistoryDiffContent(historyDiffState{before: subject, after: subject}, textdiff.Lines(lines, lines))
 
-	if !strings.Contains(content, "Responses are identical") {
+	if !strings.Contains(content, "The responses are identical") {
 		t.Errorf("content = %q", content)
 	}
 }

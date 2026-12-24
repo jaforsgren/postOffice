@@ -38,6 +38,17 @@ func HasChanges(diff []Line) bool {
 	return false
 }
 
+// HunkStarts returns the index of the first line of every run of changed lines.
+func HunkStarts(diff []Line) []int {
+	var starts []int
+	for i, line := range diff {
+		if line.Op != OpEqual && (i == 0 || diff[i-1].Op == OpEqual) {
+			starts = append(starts, i)
+		}
+	}
+	return starts
+}
+
 func commonPrefixLen(a, b []string) int {
 	n := 0
 	for n < len(a) && n < len(b) && a[n] == b[n] {

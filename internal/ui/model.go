@@ -294,6 +294,9 @@ type Model struct {
 	// historyQuery is the history's search, in lower case.
 	historyFilter historyFilter
 	historyQuery  string
+	// historyMark is the entry = diffs the selected one against; nil when none is marked.
+	historyMark *history.Entry
+	historyDiff historyDiffState
 	// listeners are the background watches of PEEK requests, by item ID.
 	listeners map[string]*listener
 	// listenedMessages are every listener's messages, oldest first.

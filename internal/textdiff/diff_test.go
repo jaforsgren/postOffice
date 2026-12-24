@@ -119,6 +119,17 @@ func TestLines_KeepsCommonPrefixAndSuffixInFallback(t *testing.T) {
 	}
 }
 
+func TestHunkStarts(t *testing.T) {
+	diff := Lines([]string{"a", "b", "c", "d", "e"}, []string{"a", "B", "c", "d", "E", "f"})
+
+	if got, want := HunkStarts(diff), []int{1, 5}; !reflect.DeepEqual(got, want) {
+		t.Errorf("HunkStarts() = %v, want %v (diff %v)", got, want, diff)
+	}
+	if got := HunkStarts(Lines([]string{"a"}, []string{"a"})); len(got) != 0 {
+		t.Errorf("HunkStarts() of identical input = %v, want none", got)
+	}
+}
+
 func TestHasChanges(t *testing.T) {
 	if HasChanges(Lines([]string{"a"}, []string{"a"})) {
 		t.Error("HasChanges() = true for identical input")
