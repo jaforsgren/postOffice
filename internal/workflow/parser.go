@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jaforsgren/postOffice/internal/fsutil"
 	"github.com/jaforsgren/postOffice/internal/logger"
 
 	"gopkg.in/yaml.v3"
@@ -173,9 +174,14 @@ func PartialScript(steps []Step, fromIdx, toIdx int) string {
 	return sb.String()
 }
 
+const (
+	workflowDirMode  = 0o755
+	workflowFileMode = 0o644
+)
+
 // SaveWorkflow writes a workflow to path as YAML, creating parent directories if needed.
 func SaveWorkflow(wf *Workflow, path string) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), workflowDirMode); err != nil {
 		return fmt.Errorf("failed to create directory: %w", err)
 	}
 
@@ -184,5 +190,5 @@ func SaveWorkflow(wf *Workflow, path string) error {
 		return fmt.Errorf("failed to marshal workflow: %w", err)
 	}
 
-	return os.WriteFile(path, data, 0644)
+	return fsutil.WriteFileAtomic(path, data, workflowFileMode)
 }

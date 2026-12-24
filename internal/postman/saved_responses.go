@@ -91,5 +91,5 @@ func (p *Parser) writeSavedResponseStore(store map[string][]SavedResponse) error
 		return err
 	}
 	logger.Log("wrote %s", path)
-	return configdir.WriteFile(path, data, configdir.FileMode)
+	return configdir.WriteFile(path, data)
 }

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/jaforsgren/postOffice/internal/fsutil"
 	"github.com/jaforsgren/postOffice/internal/logger"
 )
 
@@ -21,9 +22,6 @@ const (
 	// legacyPrefix is how the files were named directly in $HOME before the directory existed.
 	legacyPrefix = ".postoffice_"
 	dirMode      = 0o700
-	// FileMode keeps every file owner-only: history, workflow runs and saved responses hold
-	// resolved secrets, and the rest names the files those secrets come from.
-	FileMode os.FileMode = 0o600
 )
 
 // The files in the config directory.
@@ -142,32 +140,14 @@ func linkTarget(path string) (string, error) {
 	return target, nil
 }
 
-// WriteFile atomically replaces the file at path with data (a temp file renamed over it), with
-// mode perm. When path is a symlink the file it points at is replaced, so the link stays a link.
-// The config directory is created when missing; any other directory must exist.
-func WriteFile(path string, data []byte, perm os.FileMode) error {
-	target, err := writeTarget(path)
-	if err != nil {
+// WriteFile atomically replaces the file at path with data through fsutil.WriteFilePrivate:
+// owner-only, and when path is a symlink the file it points at is replaced, so the link stays a
+// link. The config directory is created when missing; any other directory must exist.
+func WriteFile(path string, data []byte) error {
+	if err := ensureConfigDir(filepath.Dir(path)); err != nil {
 		return err
 	}
-	dir := filepath.Dir(target)
-	if err := ensureConfigDir(dir); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(dir, filepath.Base(target)+".*.tmp")
-	if err != nil {
-		return err
-	}
-	tempPath := tmp.Name()
-	if err := writeTemp(tmp, data, perm); err != nil {
-		os.Remove(tempPath)
-		return err
-	}
-	if err := os.Rename(tempPath, target); err != nil {
-		os.Remove(tempPath)
-		return err
-	}
-	return nil
+	return fsutil.WriteFilePrivate(path, data)
 }
 
 func ensureConfigDir(dir string) error {
@@ -176,41 +156,4 @@ func ensureConfigDir(dir string) error {
 		return nil
 	}
 	return os.MkdirAll(dir, dirMode)
-}
-
-// writeTarget follows path through any symlinks, also a dangling one, to the file to replace.
-func writeTarget(path string) (string, error) {
-	for range maxLinkHops {
-		info, err := os.Lstat(path)
-		if errors.Is(err, fs.ErrNotExist) {
-			return path, nil
-		}
-		if err != nil {
-			return "", err
-		}
-		if info.Mode()&fs.ModeSymlink == 0 {
-			return path, nil
-		}
-		if path, err = linkTarget(path); err != nil {
-			return "", err
-		}
-	}
-	return "", fmt.Errorf("%w: %s", errTooManyLinks, path)
-}
-
-// maxLinkHops bounds writeTarget on a symlink loop, like the kernel's own limit.
-const maxLinkHops = 40
-
-var errTooManyLinks = errors.New("too many levels of symbolic links")
-
-func writeTemp(tmp *os.File, data []byte, perm os.FileMode) error {
-	if _, err := tmp.Write(data); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Chmod(perm); err != nil {
-		tmp.Close()
-		return err
-	}
-	return tmp.Close()
 }

@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jaforsgren/postOffice/internal/fsutil"
+
 	"github.com/jaforsgren/postOffice/internal/configdir"
 
 	internalhttp "github.com/jaforsgren/postOffice/internal/http"
@@ -110,8 +112,8 @@ func TestRunStore_FileIsOwnerOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stat failed: %v", err)
 	}
-	if info.Mode().Perm() != configdir.FileMode {
-		t.Errorf("file mode = %v, want %v", info.Mode().Perm(), configdir.FileMode)
+	if info.Mode().Perm() != fsutil.PrivateFileMode {
+		t.Errorf("file mode = %v, want %v", info.Mode().Perm(), fsutil.PrivateFileMode)
 	}
 }
 

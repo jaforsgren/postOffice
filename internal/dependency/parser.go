@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/jaforsgren/postOffice/internal/fsutil"
 	"github.com/jaforsgren/postOffice/internal/logger"
 
 	"gopkg.in/yaml.v3"
@@ -101,7 +102,7 @@ func AddRequest(path, requestPath string) error {
 	}
 
 	logger.Log("wrote %s", path)
-	if err := os.WriteFile(path, out.Bytes(), filePermissions); err != nil {
+	if err := fsutil.WriteFileAtomic(path, out.Bytes(), filePermissions); err != nil {
 		logger.LogError("SaveDependencies", path, err)
 		return fmt.Errorf("failed to write dependencies file: %w", err)
 	}

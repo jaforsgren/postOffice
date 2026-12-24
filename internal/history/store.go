@@ -126,7 +126,7 @@ func (s *Store) save() error {
 
 	logger.Log("wrote %s", s.path)
 	// Entries contain resolved secrets (auth headers, connection strings), hence owner-only.
-	if err := configdir.WriteFile(s.path, data, configdir.FileMode); err != nil {
+	if err := configdir.WriteFile(s.path, data); err != nil {
 		logger.LogError("SaveHistory", s.path, err)
 		return fmt.Errorf("write request history %s: %w", s.path, err)
 	}

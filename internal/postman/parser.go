@@ -424,7 +424,7 @@ func saveToFile(data any, path string, logLabel string) error {
 	}
 
 	logger.Log("wrote %s", path)
-	if err := configdir.WriteFile(path, bytes, configdir.FileMode); err != nil {
+	if err := configdir.WriteFile(path, bytes); err != nil {
 		logger.LogError(logLabel, path, err)
 		return fmt.Errorf("failed to write %s: %w", path, err)
 	}

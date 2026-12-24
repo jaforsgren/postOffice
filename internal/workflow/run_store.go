@@ -113,7 +113,7 @@ func (s *RunStore) write(runs map[RunKey]ExecutionState) error {
 
 	logger.Log("wrote %s", s.path)
 	// Runs hold resolved requests and responses (auth headers, tokens), hence owner-only.
-	if err := configdir.WriteFile(s.path, data, configdir.FileMode); err != nil {
+	if err := configdir.WriteFile(s.path, data); err != nil {
 		logger.LogError("SaveWorkflowRuns", s.path, err)
 		return fmt.Errorf("write workflow runs %s: %w", s.path, err)
 	}
