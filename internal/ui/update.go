@@ -967,6 +967,7 @@ func (m Model) executeRequest(item postman.Item, folderPath []string) (Model, te
 			EnvironmentName: environmentName,
 			Protocol:        result.Protocol,
 			ItemName:        item.Name,
+			CollectionName:  collection.Info.Name,
 			IsModified:      isModified,
 		}
 	}

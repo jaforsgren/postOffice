@@ -23,16 +23,22 @@ const (
 	historyCursorMarker   = "▶ "
 	historyNoCursor       = "  "
 	historyReplayedMarker = "↻"
-	historyNoFlag         = " "
-	historySeparatorRule  = "──"
-	historyNoEnvironment  = "-"
-	historyErrorStatus    = "Error"
-	historyTruncation     = "…"
+	historyPinnedMarker   = "⚑"
+	historyExpandedGroup  = "▾"
+	historyFoldedGroup    = "▸"
+	// historyNestedIndent sets an expanded group's entries off from the groups.
+	historyNestedIndent  = "  "
+	historyNoFlag        = " "
+	historySeparatorRule = "──"
+	historyNoEnvironment = "-"
+	historyErrorStatus   = "Error"
+	historyTruncation    = "…"
 
 	historyHelp = "enter: open | " + runKey + ": replay | " + keyToggleSidePane + ": details | " +
 		keyFilter + ": search | " + historyFilterKey + ": filter | " +
 		jumpToHistoryRequestKey + ": jump | " + saveHistoryEntryKey + ": save response | " +
-		spaceShortHelp + ": mark | " + historyDiffKey + ": diff (marked or current) | " + deleteHistoryEntryKey + ": delete"
+		spaceShortHelp + ": mark | " + historyDiffKey + ": diff (marked or current) | " + pinHistoryEntryKey + ": pin | " +
+		historyGroupKey + ": group | " + deleteHistoryEntryKey + ": delete | " + clearHistoryKey + ": clear"
 )
 
 // History list column widths, in cells. The name column takes what the
@@ -40,7 +46,7 @@ const (
 // when at least its minimum is left after that.
 const (
 	historyColumnGap        = 2
-	historyFlagsWidth       = 2
+	historyFlagsWidth       = 3
 	historyTimeWidth        = 15
 	historyStatusWidth      = 12
 	historyProtocolWidth    = 8
@@ -67,6 +73,7 @@ var (
 	historyErrorStyle    = lipgloss.NewStyle().Foreground(ColorErrorDim)
 	historySlowStyle     = AccentStyle
 	historyMarkStyle     = lipgloss.NewStyle().Foreground(ColorSpecial).Bold(true)
+	historyPinStyle      = WarningStyle
 	historyVerySlowStyle = lipgloss.NewStyle().Foreground(ColorError)
 )
 
@@ -148,19 +155,54 @@ func (m Model) formatHistoryRow(row historyRow, columns historyColumns, medians 
 	if row.kind == historyRowSeparator {
 		return MutedStyle.Render(historySeparatorRule + " " + row.label + " " + historySeparatorRule)
 	}
-	return m.historyEntryFlags(row.entry) + " " + formatHistoryEntry(row.entry, columns, medians, now)
+	if row.kind == historyRowGroup {
+		return m.formatHistoryGroup(row.group, columns)
+	}
+	indent := ""
+	if row.nested {
+		indent = historyNestedIndent
+	}
+	return indent + m.historyEntryFlags(row.entry) + " " + formatHistoryEntry(row.entry, columns, medians, now)
 }
 
-// historyEntryFlags marks the marked entry and replayed entries.
+// historyEntryFlags marks pinned entries, the marked entry and replayed entries.
 func (m Model) historyEntryFlags(entry history.Entry) string {
-	flags := []string{historyNoFlag, historyNoFlag}
+	flags := []string{historyNoFlag, historyNoFlag, historyNoFlag}
+	if entry.Pinned {
+		flags[0] = historyPinStyle.Render(historyPinnedMarker)
+	}
 	if m.isHistoryMarked(entry) {
-		flags[0] = historyMarkStyle.Render(historyMarkMarker)
+		flags[1] = historyMarkStyle.Render(historyMarkMarker)
 	}
 	if entry.Replayed {
-		flags[1] = historyReplayedMarker
+		flags[2] = historyReplayedMarker
 	}
 	return strings.Join(flags, "")
+}
+
+// formatHistoryGroup is a request's group row: its run count, latest
+// status, pass rate and the durations of its latest runs.
+func (m Model) formatHistoryGroup(group historyGroup, columns historyColumns) string {
+	fold := historyFoldedGroup
+	if m.historyExpandedGroups[group.itemID] {
+		fold = historyExpandedGroup
+	}
+	latest := group.entries[0]
+	statusText, statusStyle := latest.Snapshot.Status, SuccessStyle
+	if !latest.Succeeded() {
+		statusStyle = historyErrorStyle
+	}
+	if latest.Error != "" {
+		statusText = historyErrorStatus
+	}
+	cells := []string{
+		fitColumn(fold, historyFlagsWidth) + " " + requestStyle.Render(fitColumn(group.itemName, columns.nameWidth)),
+		historyDimStyle.Render(fmt.Sprintf("%d run(s)", len(group.entries))),
+		statusStyle.Render(fitColumn(statusText, historyStatusWidth)),
+		historyDimStyle.Render(fmt.Sprintf("%d%% pass", group.passRate())),
+		InfoStyle.Render(sparkline(group.recentDurations())),
+	}
+	return strings.Join(cells, strings.Repeat(" ", historyColumnGap))
 }
 
 // historyColumns are the optional columns that fit and the widths of the
@@ -251,17 +293,22 @@ func formatHistoryDuration(milliseconds int64) string {
 // entry's metadata, then the request it sent and the response it got,
 // wrapped to width.
 func (m Model) buildHistoryDetailLines(width int) []string {
-	entry, ok := m.selectedHistoryEntry()
+	row, ok := m.selectedHistoryRow()
 	if !ok {
 		return []string{errNoHistoryEntry.Error()}
 	}
-	lines := append(historyEntryHeaderLines(entry), "")
+	entry := row.entry
+	var lines []string
+	if row.kind == historyRowGroup {
+		lines = append(historyGroupHeaderLines(row.group), "", historyTitleStyle.Render("Latest run"))
+	}
+	lines = append(append(lines, historyEntryHeaderLines(entry)...), "")
 	lines = append(lines, m.exchangeLines(historyEntryResponse(entry))...)
 	return wrapLines(lines, width)
 }
 
 // historyEntryHeaderLines name an entry: its request, when and where it ran,
-// and whether it was a replay.
+// its test results, and whether it was a replay or is pinned.
 func historyEntryHeaderLines(entry history.Entry) []string {
 	environment := entry.EnvironmentName
 	if environment == "" {
@@ -272,10 +319,35 @@ func historyEntryHeaderLines(entry history.Entry) []string {
 		MutedStyle.Render(entry.ItemID),
 		MutedStyle.Render(fmt.Sprintf("%s · %s · %s", entry.Protocol, environment, entry.Snapshot.SavedAt.Format(timestampLayout))),
 	}
+	if entry.CollectionName != "" {
+		lines = append(lines, MutedStyle.Render("Collection: "+entry.CollectionName))
+	}
+	if tests := entry.Tests; tests != nil {
+		testsStyle := SuccessStyle
+		if tests.Failed > 0 {
+			testsStyle = historyErrorStyle
+		}
+		lines = append(lines, testsStyle.Render(fmt.Sprintf("Tests: %d passed, %d failed", tests.Passed, tests.Failed)))
+	}
 	if entry.Replayed {
 		lines = append(lines, MutedStyle.Render(historyReplayedMarker+" replayed"))
 	}
+	if entry.Pinned {
+		lines = append(lines, historyPinStyle.Render(historyPinnedMarker+" pinned"))
+	}
 	return lines
+}
+
+// historyGroupHeaderLines sum up a request's group: runs, pass rate, median
+// duration and the durations of its latest runs.
+func historyGroupHeaderLines(group historyGroup) []string {
+	durations := group.recentDurations()
+	return []string{
+		historyTitleStyle.Render(group.itemName),
+		MutedStyle.Render(group.itemID),
+		fmt.Sprintf("%d run(s) · %d%% pass · median %s", len(group.entries), group.passRate(), formatHistoryDuration(medianOf(durations))),
+		InfoStyle.Render(sparkline(durations)) + " " + MutedStyle.Render(fmt.Sprintf("latest %d run(s), oldest first", len(durations))),
+	}
 }
 
 func (m Model) historyDetailBorderColor() lipgloss.Color {

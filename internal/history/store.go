@@ -99,11 +99,52 @@ func (s *Store) Remove(entry Entry) (bool, error) {
 	}
 	previous := s.entries
 	s.entries = slices.Delete(slices.Clone(previous), i, i+1)
-	if err := s.save(); err != nil {
-		s.entries = previous
+	if err := s.restoreOnFailedSave(previous); err != nil {
 		return false, err
 	}
 	return true, nil
+}
+
+// SetPinned pins or unpins the newest entry that is the Same as entry and
+// persists the result. It reports false when no such entry exists. An
+// unpinned entry may be dropped at once when the history is over MaxEntries.
+func (s *Store) SetPinned(entry Entry, pinned bool) (bool, error) {
+	i := s.indexOf(entry)
+	if i < 0 {
+		return false, nil
+	}
+	previous := s.entries
+	s.entries = slices.Clone(previous)
+	s.entries[i].Pinned = pinned
+	s.entries = trimToMax(s.entries)
+	if err := s.restoreOnFailedSave(previous); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// ClearUnpinned deletes the entries that are the Same as one of targets,
+// except pinned ones, persists the result and returns how many it deleted.
+func (s *Store) ClearUnpinned(targets []Entry) (int, error) {
+	previous := s.entries
+	s.entries = slices.DeleteFunc(slices.Clone(previous), func(candidate Entry) bool {
+		return !candidate.Pinned && slices.ContainsFunc(targets, candidate.Same)
+	})
+	removed := len(previous) - len(s.entries)
+	if err := s.restoreOnFailedSave(previous); err != nil {
+		return 0, err
+	}
+	return removed, nil
+}
+
+// restoreOnFailedSave persists the entries, putting previous back when that
+// fails, so a change that didn't reach the file isn't shown as made.
+func (s *Store) restoreOnFailedSave(previous []Entry) error {
+	if err := s.save(); err != nil {
+		s.entries = previous
+		return err
+	}
+	return nil
 }
 
 // indexOf is the position of the newest entry that is the Same as entry, or -1.
@@ -140,9 +181,20 @@ func (s *Store) save() error {
 	return nil
 }
 
+// trimToMax drops the oldest unpinned entries beyond MaxEntries. Pinned
+// entries are kept even when they alone exceed it.
 func trimToMax(entries []Entry) []Entry {
-	if len(entries) <= MaxEntries {
+	overflow := len(entries) - MaxEntries
+	if overflow <= 0 {
 		return entries
 	}
-	return append([]Entry(nil), entries[len(entries)-MaxEntries:]...)
+	kept := make([]Entry, 0, MaxEntries)
+	for _, entry := range entries {
+		if overflow > 0 && !entry.Pinned {
+			overflow--
+			continue
+		}
+		kept = append(kept, entry)
+	}
+	return kept
 }

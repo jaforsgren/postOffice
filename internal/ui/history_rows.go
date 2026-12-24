@@ -27,30 +27,43 @@ type historyRowKind int
 const (
 	historyRowSeparator historyRowKind = iota
 	historyRowEntry
+	historyRowGroup
 )
 
-// historyRow is one line of the history list: a day separator or an entry.
+// historyRow is one line of the history list: a day separator, an entry, or
+// in the grouped history a request's group. A group row's entry is the
+// group's latest; nested marks an entry listed under its expanded group.
 type historyRow struct {
-	kind  historyRowKind
-	label string
-	entry history.Entry
+	kind   historyRowKind
+	label  string
+	entry  history.Entry
+	group  historyGroup
+	nested bool
 }
 
 // historyRowKey identifies a selectable row across reloads.
 type historyRowKey struct {
 	itemID  string
 	savedAt time.Time
+	group   bool
 }
 
 func (r historyRow) selectable() bool { return r.kind != historyRowSeparator }
 
 func (r historyRow) key() historyRowKey {
+	if r.kind == historyRowGroup {
+		return historyRowKey{itemID: r.group.itemID, group: true}
+	}
 	return historyRowKey{itemID: r.entry.ItemID, savedAt: r.entry.Snapshot.SavedAt}
 }
 
-// historyRows are the rows the history view lists: the visible entries,
-// newest first, under a separator for each day, as seen from now.
+// historyRows are the rows the history view lists: grouped by request (see
+// groupedHistoryRows), else the visible entries, newest first, under a
+// separator for each day, as seen from now.
 func (m Model) historyRows(now time.Time) []historyRow {
+	if m.historyGrouped {
+		return m.groupedHistoryRows()
+	}
 	var rows []historyRow
 	previousDay := ""
 	for _, entry := range m.visibleHistoryEntries() {

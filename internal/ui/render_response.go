@@ -111,14 +111,9 @@ func (m Model) buildTestResultsSection() []string {
 	lines = append(lines, lipgloss.NewStyle().Bold(true).Foreground(ColorHighlight).Render("TEST RESULTS"))
 	lines = append(lines, "")
 
-	passedCount := 0
-	failedCount := 0
-	for _, test := range m.lastTestResult.Tests {
-		if test.Passed {
-			passedCount++
-		} else {
-			failedCount++
-		}
+	passedCount, failedCount := 0, 0
+	if summary := testSummary(m.lastTestResult); summary != nil {
+		passedCount, failedCount = summary.Passed, summary.Failed
 	}
 
 	summaryStyle := SuccessStyle

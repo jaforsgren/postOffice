@@ -16,9 +16,11 @@ const (
 	successStatusMax = 299
 )
 
-// Succeeded reports whether the execution got a 2xx response without an error.
+// Succeeded reports whether the execution got a 2xx response without an
+// error and none of its tests failed.
 func (e Entry) Succeeded() bool {
-	return e.Error == "" && e.Snapshot.StatusCode >= successStatusMin && e.Snapshot.StatusCode <= successStatusMax
+	return e.Error == "" && e.Snapshot.StatusCode >= successStatusMin && e.Snapshot.StatusCode <= successStatusMax &&
+		(e.Tests == nil || e.Tests.Failed == 0)
 }
 
 // ResponseSize returns the response body size in bytes.

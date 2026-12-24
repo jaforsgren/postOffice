@@ -1,6 +1,9 @@
 package history
 
-import "github.com/jaforsgren/postOffice/internal/postman"
+import (
+	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/timing"
+)
 
 // Protocol identifies which executor a history entry must be replayed with.
 type Protocol string
@@ -25,5 +28,17 @@ type Entry struct {
 	Error           string                `json:"error,omitempty"`
 	Snapshot        postman.SavedResponse `json:"snapshot"`
 	// Replayed marks an entry recorded by re-sending an earlier entry unchanged.
-	Replayed bool `json:"replayed,omitempty"`
+	Replayed       bool   `json:"replayed,omitempty"`
+	CollectionName string `json:"collection_name,omitempty"`
+	// Tests counts the test results of the scripts that ran; nil when none ran.
+	Tests  *TestSummary   `json:"tests,omitempty"`
+	Timing []timing.Phase `json:"timing,omitempty"`
+	// Pinned entries are never dropped to keep the history within MaxEntries.
+	Pinned bool `json:"pinned,omitempty"`
+}
+
+// TestSummary counts an execution's passed and failed script tests.
+type TestSummary struct {
+	Passed int `json:"passed"`
+	Failed int `json:"failed"`
 }

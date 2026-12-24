@@ -77,6 +77,7 @@ func handleResendListenedMessageKey(m Model) (Model, tea.Cmd) {
 			EnvironmentName: environmentName,
 			Protocol:        result.Protocol,
 			ItemName:        item.Name + resentItemSuffix,
+			CollectionName:  collection.Info.Name,
 		}
 	}
 }

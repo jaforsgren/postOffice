@@ -88,10 +88,12 @@ type requestFinishedMsg struct {
 	Collection      *postman.Collection
 	Environment     *postman.Environment
 	EnvironmentName string
-	Protocol        history.Protocol
-	ItemName        string
-	IsModified      bool
-	Replayed        bool
+	// CollectionName is the collection the request belongs to; replays keep the original's.
+	CollectionName string
+	Protocol       history.Protocol
+	ItemName       string
+	IsModified     bool
+	Replayed       bool
 	// Cancelled is set when the request was cancelled before it completed.
 	Cancelled bool
 }
@@ -297,6 +299,10 @@ type Model struct {
 	// historyMark is the entry = diffs the selected one against; nil when none is marked.
 	historyMark *history.Entry
 	historyDiff historyDiffState
+	// historyGrouped lists one row per request; historyExpandedGroups are the
+	// item IDs of the groups that list their entries too.
+	historyGrouped        bool
+	historyExpandedGroups map[string]bool
 	// listeners are the background watches of PEEK requests, by item ID.
 	listeners map[string]*listener
 	// listenedMessages are every listener's messages, oldest first.
@@ -427,6 +433,7 @@ func NewModel(parser *postman.Parser, requestHistory *history.Store) Model {
 		undoHistory:             newUndoHistory(),
 		historyReturnMode:       viewUnset,
 		historyDiffViewport:     viewport.New(0, 0),
+		historyExpandedGroups:   make(map[string]bool),
 		listeners:               make(map[string]*listener),
 		listenerMessageViewport: viewport.New(0, 0),
 		listenersReturnMode:     viewUnset,

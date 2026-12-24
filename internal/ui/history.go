@@ -10,6 +10,7 @@ import (
 	"github.com/jaforsgren/postOffice/internal/history"
 	internalhttp "github.com/jaforsgren/postOffice/internal/http"
 	"github.com/jaforsgren/postOffice/internal/postman"
+	"github.com/jaforsgren/postOffice/internal/script"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -76,6 +77,9 @@ func newHistoryEntry(msg requestFinishedMsg, executedAt time.Time) history.Entry
 		EnvironmentName: msg.EnvironmentName,
 		Snapshot:        newSavedResponse(msg.Response, executedAt),
 		Replayed:        msg.Replayed,
+		CollectionName:  msg.CollectionName,
+		Tests:           testSummary(msg.TestResult),
+		Timing:          msg.Response.Timing,
 	}
 	if msg.Response.Error != nil {
 		entry.Error = msg.Response.Error.Error()
@@ -83,9 +87,27 @@ func newHistoryEntry(msg requestFinishedMsg, executedAt time.Time) history.Entry
 	return entry
 }
 
-// historyEntryResponse restores the response of entry, including a recorded error message.
+// testSummary counts result's passed and failed tests; nil when no test ran.
+func testSummary(result *script.TestResult) *history.TestSummary {
+	if result == nil || len(result.Tests) == 0 {
+		return nil
+	}
+	summary := &history.TestSummary{}
+	for _, test := range result.Tests {
+		if test.Passed {
+			summary.Passed++
+		} else {
+			summary.Failed++
+		}
+	}
+	return summary
+}
+
+// historyEntryResponse restores the response of entry, including a recorded
+// error message and its timing phases.
 func historyEntryResponse(entry history.Entry) *internalhttp.Response {
 	resp := savedResponseToHTTPResponse(entry.Snapshot)
+	resp.Timing = entry.Timing
 	if entry.Error != "" {
 		resp.Error = errors.New(entry.Error)
 	}
@@ -251,14 +273,19 @@ func (m Model) replayHistoryEntry() (Model, tea.Cmd) {
 			EnvironmentName: entry.EnvironmentName,
 			Protocol:        execution.Protocol(),
 			ItemName:        entry.ItemName,
+			CollectionName:  entry.CollectionName,
 			Replayed:        true,
 		}
 	}
 }
 
 // openHistoryEntry shows the selected entry's recorded exchange in the
-// response view, without sending anything.
+// response view, without sending anything. On a request group it lists or
+// folds the group's entries.
 func (m Model) openHistoryEntry() (Model, tea.Cmd) {
+	if row, ok := m.selectedHistoryRow(); ok && row.kind == historyRowGroup {
+		return handleToggleHistoryGroupKey(m)
+	}
 	entry, ok := m.selectedHistoryEntry()
 	if !ok {
 		m.setStatus(errNoHistoryEntry.Error())
@@ -293,7 +320,8 @@ func (m Model) historyEntryLocation(entry history.Entry) (collectionName string,
 // handleJumpToHistoryRequestKey opens the requests view on the selected
 // entry's request.
 func handleJumpToHistoryRequestKey(m Model) (Model, tea.Cmd) {
-	entry, ok := m.selectedHistoryEntry()
+	row, ok := m.selectedHistoryRow()
+	entry := row.entry
 	if !ok {
 		m.setStatus(errNoHistoryEntry.Error())
 		return m, nil
