@@ -5,8 +5,10 @@ import (
 	"testing"
 
 	"github.com/jaforsgren/postOffice/internal/history"
+	"github.com/jaforsgren/postOffice/internal/ui/kit"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 )
 
 func TestBuildLoadedNamesLine_None(t *testing.T) {
@@ -125,8 +127,20 @@ func TestView_FitsTheTerminalHeight(t *testing.T) {
 		if got := lipgloss.Height(m.View()); got > m.height {
 			t.Errorf("width %d: view is %d lines, taller than the %d-line terminal, so its top scrolls away", width, got, m.height)
 		}
-		if got := lipgloss.Height(m.renderTopBar()); got != topBarHeight {
-			t.Errorf("width %d: top bar is %d lines, layout assumes %d", width, got, topBarHeight)
+		if got := lipgloss.Height(m.renderTopBar()); got != m.topBarHeight() {
+			t.Errorf("width %d: top bar is %d lines, layout assumes %d", width, got, m.topBarHeight())
 		}
+	}
+}
+
+func TestRenderTopBar_ListsHistoryShortcutsOnANarrowTerminal(t *testing.T) {
+	m := newTestModel(t, withState(ViewHistory))
+	m.width = 100
+
+	if got := ansi.Strip(m.renderTopBar()); !strings.Contains(got, "Replay entry") {
+		t.Errorf("top bar lists no History shortcuts at width %d:\n%s", m.width, got)
+	}
+	if got, want := m.topBarHeight(), kit.TopBarChromeRows+topBarSectionRows; got <= want {
+		t.Errorf("top bar height = %d, want it grown past %d to fit more shortcuts", got, want)
 	}
 }

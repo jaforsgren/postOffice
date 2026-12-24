@@ -26,7 +26,7 @@ func TestToggleTopBar_HidesAndShowsTheTopBar(t *testing.T) {
 func TestToggleTopBar_GivesItsRowsToTheContent(t *testing.T) {
 	m := createTestModel()
 	m.width, m.height = 100, 40
-	shown := m.contentHeight()
+	shown, topBarHeight := m.contentHeight(), m.topBarHeight()
 
 	m, _ = pressKey(m, runes(keyToggleTopBar))
 

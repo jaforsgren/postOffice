@@ -17,5 +17,5 @@ func (m Model) renderedTopBarHeight() int {
 	if m.topBarHidden {
 		return 0
 	}
-	return topBarHeight
+	return m.topBarHeight()
 }

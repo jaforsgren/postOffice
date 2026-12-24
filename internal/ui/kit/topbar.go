@@ -1,4 +1,4 @@
-// Kit file: keep in sync with LGTMFaster/internal/ui/kit/topbar.go.
+// Kit file: keep in sync with LGTMFaster/internal/ui/kit/topbar.go and cmdban/internal/ui/kit/topbar.go.
 
 package kit
 
@@ -17,6 +17,7 @@ const (
 	topBarSeparator    = " │ "
 	topBarShortcutsGap = 3
 	shortcutsHeading   = "SHORTCUTS"
+	truncatedShortcut  = "…"
 	// TopBarChromeRows is every row of the top bar that is not a section row.
 	TopBarChromeRows = topBarTitleRows + topBarHeadingRows + 2*topBarPaddingRows
 )
@@ -50,12 +51,16 @@ type TopBar struct {
 	Title string
 	// SectionRows is the number of rows under each heading; longer sections are cut.
 	SectionRows int
-	Styles      TopBarStyles
+	// MaxShortcutRows lets the bar grow taller, up to this many rows under the headings, while the
+	// shortcuts don't fit side by side in SectionRows rows. At or below SectionRows it never grows.
+	MaxShortcutRows int
+	Styles          TopBarStyles
 }
 
-// Height is the rendered height; Render truncates lines so they never wrap and grow it.
-func (b TopBar) Height() int {
-	return TopBarChromeRows + b.SectionRows
+// Height is the rendered height for this content; Render truncates lines so they never wrap and
+// grow it.
+func (b TopBar) Height(width int, sections []TopBarSection, shortcuts []Shortcut) int {
+	return TopBarChromeRows + b.rows(b.shortcutsWidth(width, sections), b.formatShortcuts(shortcuts))
 }
 
 // InnerWidth is the room for lines in a bar width columns wide.
@@ -64,17 +69,18 @@ func (b TopBar) InnerWidth(width int) int {
 }
 
 func (b TopBar) Render(width int, sections []TopBarSection, shortcuts []Shortcut) string {
-	columns := make([][]string, 0, len(sections)+1)
-	used := 2 * topBarPaddingCols
-	for _, section := range sections {
-		column := b.column(section)
-		columns = append(columns, column)
-		used += ColumnWidth(column) + lipgloss.Width(topBarSeparator)
-	}
-	shortcutLines := b.shortcutColumns(shortcuts, width-used)
-	columns = append(columns, b.column(TopBarSection{Heading: shortcutsHeading, Lines: shortcutLines}))
+	shortcutsWidth := b.shortcutsWidth(width, sections)
+	formatted := b.formatShortcuts(shortcuts)
+	rows := b.rows(shortcutsWidth, formatted)
 
-	lines := strings.Split(b.Styles.Title.Render(b.Title)+"\n\n"+b.JoinSections(columns), "\n")
+	columns := make([][]string, 0, len(sections)+1)
+	for _, section := range sections {
+		columns = append(columns, b.column(section))
+	}
+	shortcutColumn := append([]string{b.Styles.Heading.Render(shortcutsHeading)}, b.shortcutColumns(formatted, rows, shortcutsWidth)...)
+	columns = append(columns, shortcutColumn)
+
+	lines := strings.Split(b.Styles.Title.Render(b.Title)+"\n\n"+b.joinSections(columns, rows), "\n")
 	for i := range lines {
 		lines[i] = ansi.Truncate(lines[i], b.InnerWidth(width), "")
 	}
@@ -90,14 +96,83 @@ func (b TopBar) column(section TopBarSection) []string {
 	return append([]string{b.Styles.Heading.Render(section.Heading)}, lines...)
 }
 
-// JoinSections pads every section (heading included) to its widest line and puts a vertical rule
-// between them on every row.
-func (b TopBar) JoinSections(sections [][]string) string {
-	// Every row is emitted, even when all sections are short, to keep the height fixed.
-	rows := topBarHeadingRows + b.SectionRows
+// shortcutsWidth is what the sections leave of a bar width columns wide.
+func (b TopBar) shortcutsWidth(width int, sections []TopBarSection) int {
+	used := 2 * topBarPaddingCols
+	for _, section := range sections {
+		used += ColumnWidth(b.column(section)) + lipgloss.Width(topBarSeparator)
+	}
+	return width - used
+}
 
+func (b TopBar) formatShortcuts(shortcuts []Shortcut) []string {
+	formatted := make([]string, len(shortcuts))
+	for i, shortcut := range shortcuts {
+		formatted[i] = b.Styles.ShortcutKey.Render("<"+shortcut.Key+">") + " " + b.Styles.ShortcutDescription.Render(shortcut.Description)
+	}
+	return formatted
+}
+
+// rows is the fewest rows under the headings, from SectionRows up to MaxShortcutRows, at which
+// every shortcut column fits in width.
+func (b TopBar) rows(width int, formatted []string) int {
+	maxRows := max(b.SectionRows, b.MaxShortcutRows)
+	for rows := b.SectionRows; rows < maxRows; rows++ {
+		if shortcutColumnsWidth(formatted, rows) <= width {
+			return rows
+		}
+	}
+	return maxRows
+}
+
+func shortcutColumnsWidth(formatted []string, rows int) int {
+	width := 0
+	for start := 0; start < len(formatted); start += rows {
+		if start > 0 {
+			width += topBarShortcutsGap
+		}
+		width += ColumnWidth(formatted[start:min(start+rows, len(formatted))])
+	}
+	return width
+}
+
+// shortcutColumns flows the shortcuts into columns of rows rows, as many as fit in width. The first
+// column is truncated rather than dropped, so a narrow bar still lists some shortcuts.
+func (b TopBar) shortcutColumns(formatted []string, rows int, width int) []string {
+	lines := make([]string, min(len(formatted), rows))
+	used := 0
+	for start := 0; start < len(formatted); start += rows {
+		column := formatted[start:min(start+rows, len(formatted))]
+		columnWidth := ColumnWidth(column)
+		gap := 0
+		if start > 0 {
+			gap = topBarShortcutsGap
+		}
+		if used+gap+columnWidth > width {
+			if start == 0 {
+				for i := range column {
+					lines[i] = ansi.Truncate(column[i], max(width, 0), truncatedShortcut)
+				}
+			}
+			break
+		}
+		for i := range column {
+			if start > 0 {
+				lines[i] += strings.Repeat(" ", used+gap-lipgloss.Width(lines[i]))
+			}
+			lines[i] += column[i]
+		}
+		used += gap + columnWidth
+	}
+	return lines
+}
+
+// joinSections pads every section (heading included) to its widest line and puts a vertical rule
+// between them on each of the heading row and rows rows.
+func (b TopBar) joinSections(sections [][]string, rows int) string {
+	// Every row is emitted, even when all sections are short, to keep the height fixed.
 	separator := b.Styles.Separator.Render(topBarSeparator)
-	lines := make([]string, rows)
+	lines := make([]string, topBarHeadingRows+rows)
 	for i := range lines {
 		cells := make([]string, 0, len(sections))
 		for s, section := range sections {
@@ -113,36 +188,6 @@ func (b TopBar) JoinSections(sections [][]string) string {
 		lines[i] = strings.TrimRight(strings.Join(cells, separator), " ")
 	}
 	return strings.Join(lines, "\n")
-}
-
-// shortcutColumns flows the shortcuts into columns of SectionRows rows, as many as fit in width.
-func (b TopBar) shortcutColumns(shortcuts []Shortcut, width int) []string {
-	formatted := make([]string, len(shortcuts))
-	for i, shortcut := range shortcuts {
-		formatted[i] = b.Styles.ShortcutKey.Render("<"+shortcut.Key+">") + " " + b.Styles.ShortcutDescription.Render(shortcut.Description)
-	}
-
-	rows := make([]string, min(len(formatted), b.SectionRows))
-	used := 0
-	for start := 0; start < len(formatted); start += b.SectionRows {
-		column := formatted[start:min(start+b.SectionRows, len(formatted))]
-		columnWidth := ColumnWidth(column)
-		gap := 0
-		if start > 0 {
-			gap = topBarShortcutsGap
-		}
-		if used+gap+columnWidth > width {
-			break
-		}
-		for i := range column {
-			if start > 0 {
-				rows[i] += strings.Repeat(" ", used+gap-lipgloss.Width(rows[i]))
-			}
-			rows[i] += column[i]
-		}
-		used += gap + columnWidth
-	}
-	return rows
 }
 
 // ColumnWidth is the width of the widest line.

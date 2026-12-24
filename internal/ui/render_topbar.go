@@ -16,12 +16,11 @@ import (
 
 const (
 	topBarSectionRows = 6 // rows under each section heading
+	// topBarMaxShortcutRows is how tall the shortcuts may grow the top bar when they don't fit
+	// side by side.
+	topBarMaxShortcutRows = 10
 
 	statusBarPaddingCols = 2 // statusBarStyle's horizontal padding
-
-	// topBarHeight is the rendered height; the kit's top bar truncates lines so they never wrap
-	// and grow it.
-	topBarHeight = kit.TopBarChromeRows + topBarSectionRows
 
 	topBarTitle       = "PostOffice"
 	topBarNameMax     = 25
@@ -30,8 +29,9 @@ const (
 )
 
 var topBar = kit.TopBar{
-	Title:       topBarTitle,
-	SectionRows: topBarSectionRows,
+	Title:           topBarTitle,
+	SectionRows:     topBarSectionRows,
+	MaxShortcutRows: topBarMaxShortcutRows,
 	Styles: kit.TopBarStyles{
 		Bar:                 titleStyle,
 		Title:               AccentStyle.Bold(true),
@@ -45,10 +45,19 @@ var topBar = kit.TopBar{
 // renderTopBar lays the context, the loaded environments and the shortcuts
 // out as headed sections divided by vertical rules.
 func (m Model) renderTopBar() string {
-	return topBar.Render(m.width, []kit.TopBarSection{
+	return topBar.Render(m.width, m.topBarSections(), m.contextualShortcuts())
+}
+
+// topBarHeight is the rendered height, which grows while the view's shortcuts don't fit side by side.
+func (m Model) topBarHeight() int {
+	return topBar.Height(m.width, m.topBarSections(), m.contextualShortcuts())
+}
+
+func (m Model) topBarSections() []kit.TopBarSection {
+	return []kit.TopBarSection{
 		{Heading: "CONTEXT", Lines: m.buildContextInfo()},
 		{Heading: "ENVIRONMENTS", Lines: m.buildEnvironmentsSection()},
-	}, m.contextualShortcuts())
+	}
 }
 
 func truncateName(name string) string {
