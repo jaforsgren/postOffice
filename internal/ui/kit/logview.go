@@ -17,9 +17,9 @@ const (
 	logViewEmpty       = "No logs yet"
 	logViewHelp        = "j/k: scroll | ctrl+u/ctrl+d: half page | pgup/pgdn: page | gg/G: top/bottom | esc/q: close"
 	logViewScrollFmt   = " | %d-%d of %d"
-	// logViewChromeRows is the box's border and padding, the padded title, the blank row under the
-	// lines and the help.
-	logViewChromeRows = 8
+	// logViewChromeRows is the box's border (2) and padding (2), the padded title with the blank row
+	// under it (4), the blank row under the lines (1) and the help (1).
+	logViewChromeRows = 10
 	logViewBoxInset   = 4
 	logViewPaddingRow = 1
 	logViewPaddingCol = 2
@@ -137,13 +137,15 @@ func (v *LogView) View() string {
 	if len(v.lines) == 0 {
 		b.WriteString(v.styles.Empty.Render(logViewEmpty))
 	}
+	textWidth := v.textWidth()
 	end := min(v.offset+v.visibleLines(), len(v.lines))
 	for _, line := range v.lines[v.offset:end] {
 		style := v.styles.Line
 		if line.Error {
 			style = v.styles.Error
 		}
-		b.WriteString(style.Render(fmt.Sprintf("[%s] %s", line.Timestamp.Format(logTimestampFormat), line.Message)))
+		row := fmt.Sprintf("[%s] %s", line.Timestamp.Format(logTimestampFormat), line.Message)
+		b.WriteString(style.Render(TruncateEnd(row, textWidth)))
 		b.WriteString("\n")
 	}
 	b.WriteString("\n")
@@ -152,11 +154,22 @@ func (v *LogView) View() string {
 	if len(v.lines) > v.visibleLines() {
 		help += fmt.Sprintf(logViewScrollFmt, v.offset+1, end, len(v.lines))
 	}
-	b.WriteString(v.styles.Help.Render(help))
+	b.WriteString(v.styles.Help.Render(TruncateEnd(help, textWidth)))
 
 	return v.styles.Box.
 		Border(lipgloss.RoundedBorder()).
 		Padding(logViewPaddingRow, logViewPaddingCol).
-		Width(max(v.width-logViewBoxInset, MinPaneSize)).
+		Width(v.boxWidth()).
 		Render(b.String())
+}
+
+// boxWidth is the box's width inside its border; lipgloss counts the padding in it.
+func (v *LogView) boxWidth() int {
+	return max(v.width-logViewBoxInset, MinPaneSize)
+}
+
+// textWidth is what a row may take inside the padding. Rows are cut to it, because the box would
+// otherwise wrap them onto extra rows and grow past its height.
+func (v *LogView) textWidth() int {
+	return max(v.boxWidth()-2*logViewPaddingCol, MinPaneSize)
 }

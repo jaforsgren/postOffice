@@ -19,20 +19,14 @@ func newLogView() *kit.LogView {
 	})
 }
 
-// logLineChromeCols is what the kit's log view adds around a message on each row: its box inset
-// and padding (8) and the "[15:04:05.000] " timestamp (15). The view wraps longer lines, which
-// would push it past the content area.
-const logLineChromeCols = 23
-
-// sessionLogLines are the session log's entries as the log view shows them, errors marked and
-// messages cut to fit a view width columns wide.
-func sessionLogLines(width int) []kit.LogLine {
+// sessionLogLines are the session log's entries as the log view shows them, errors marked.
+func sessionLogLines() []kit.LogLine {
 	entries := logger.GetLogs()
 	lines := make([]kit.LogLine, len(entries))
 	for i, entry := range entries {
 		lines[i] = kit.LogLine{
 			Timestamp: entry.Timestamp,
-			Message:   kit.TruncateEnd(entry.Message, width-logLineChromeCols),
+			Message:   entry.Message,
 			Error:     entry.Level == logger.LevelError,
 		}
 	}
@@ -49,12 +43,8 @@ func (m Model) handleLogViewKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, m.logView.Update(msg)
 }
 
-// renderLogsView fits the log view to the content area exactly, as LGTMFaster frames its
-// overlays: the view is only as tall as its lines, and can come out taller than its size.
+// renderLogsView pads the log view to the content area: the view is only as tall as its lines
+// when there are few of them.
 func (m Model) renderLogsView() string {
-	return lipgloss.NewStyle().
-		MaxWidth(m.width).
-		MaxHeight(m.contentHeight()).
-		Height(m.contentHeight()).
-		Render(m.logView.View())
+	return lipgloss.NewStyle().Height(m.contentHeight()).Render(m.logView.View())
 }

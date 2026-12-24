@@ -7,6 +7,7 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -81,5 +82,24 @@ func TestLogView_EmptyAndInactive(t *testing.T) {
 	v.Deactivate()
 	if v.IsActive() {
 		t.Error("still active")
+	}
+}
+
+func TestLogView_FitsItsSizeWithLongLines(t *testing.T) {
+	const width, height = 60, 20
+	v := NewLogView(LogViewStyles{})
+	v.SetSize(width, height)
+	lines := testLogLines(50)
+	lines[len(lines)-1].Message = strings.Repeat("long message ", 20)
+	v.Activate(lines)
+
+	view := v.View()
+	if got := lipgloss.Height(view); got != height {
+		t.Errorf("view is %d rows tall, want %d:\n%s", got, height, ansi.Strip(view))
+	}
+	for _, row := range strings.Split(view, "\n") {
+		if ansi.StringWidth(row) > width {
+			t.Errorf("row is %d columns wide, want at most %d: %q", ansi.StringWidth(row), width, ansi.Strip(row))
+		}
 	}
 }

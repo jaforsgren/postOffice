@@ -1346,7 +1346,7 @@ func handleLogsCommand(m Model, args []string) (Model, tea.Cmd) {
 	m.previousMode = m.mode
 	m.mode = ViewLog
 	m.logView.SetSize(m.width, m.contentHeight())
-	m.logView.Activate(sessionLogLines(m.width))
+	m.logView.Activate(sessionLogLines())
 	m.setStatus("Showing session logs")
 	return m, nil
 }

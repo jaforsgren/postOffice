@@ -17,7 +17,7 @@ func TestLogsView_ShowsTheSessionLogWithErrorsMarked(t *testing.T) {
 	logger.Log("read %s", "a.json")
 	logger.LogError("Save", "a.json", errors.New("disk full"))
 
-	lines := sessionLogLines(testTerminalWidth)
+	lines := sessionLogLines()
 	if len(lines) != 2 || lines[0].Error || !lines[1].Error {
 		t.Fatalf("log lines = %+v, want an info line then an error line", lines)
 	}
