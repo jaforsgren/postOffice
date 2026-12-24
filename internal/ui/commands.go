@@ -690,7 +690,7 @@ func (cr *CommandRegistry) registerKeyBindings() {
 		},
 		{
 			Keys:        []string{keyFavoritesOnly},
-			Description: "Favorites",
+			Description: "Favorites only",
 			ShortHelp:   keyFavoritesOnly,
 			Handler:     handleFavoritesKey,
 			AvailableIn: []ViewState{ViewRequests},
