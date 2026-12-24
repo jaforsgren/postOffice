@@ -33,6 +33,7 @@ Press `:` to enter command mode. `esc` leaves it, `enter` runs the command.
 | `:wf new <id>` | Create a workflow |
 | `:wf run <id>` | Run a workflow |
 | `:ro` | [Run options](workflows.md#run-options) |
+| `:repeat <n>` / `:rep <n>` | Run the selected request (Requests) or workflow (Workflows) `n` times in a row, 1-1000 |
 | `:changes` | Unsaved changes |
 | `:session` | Restore the last session |
 | `:hist` | History of all requests |
@@ -92,6 +93,7 @@ Paths support `~/` expansion, e.g. `:load ~/postman/api.json`. Loaded collection
 | `V` | Edit used variables (on a folder: the folder's own variables) |
 | `ctrl+e` | Execute request / run folder |
 | `P` | Run stale prerequisites, then the request |
+| `#` | Repeat run: asks for a count (`:repeat `) and sends the request that many times in a row. The row shows `▶ 3/10`; `ctrl+x` cancels the iteration in flight and ends the run. Each send is recorded in history; the summary (passed/failed, min/avg/max duration) shows in the status bar and heads the last response |
 | `L` | Edit request dependencies |
 | `M` | Dependency graph |
 | `ctrl+x` | Cancel the request being sent; in the workflow views, stop the running workflow |
@@ -181,6 +183,7 @@ The gRPC editor adds `enter` to toggle TLS and `ctrl+f` to browse server reflect
 | `<` / `>` | Run up to / from the step |
 | `x` | Run the step |
 | `R`, `ctrl+e` | Run all |
+| `#` | Repeat run: asks for a count (`:repeat `) and runs the workflow that many times, as one run of that many iterations (overrides `:ro iterations` for that run). `ctrl+x` cancels; the summary (iterations passed/failed, min/avg/max duration) shows in the status bar, the run report and the side pane |
 | `.` | Repeat the last partial run |
 | `r` | Reload workflows from disk |
 | `enter` | Step response |

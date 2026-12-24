@@ -28,9 +28,10 @@ func (m Model) renderResponseView() string {
 }
 
 // buildResponseLines is the exchange with what came back first: the
-// response, its test results, then the request as it was sent.
+// response, its test results, then the request as it was sent. The last
+// response of a repeat run is headed by the run's summary.
 func (m Model) buildResponseLines() []string {
-	lines := m.buildResponseSection()
+	lines := append(m.requestRepeatSection(), m.buildResponseSection()...)
 
 	if m.lastTestResult != nil &&
 		(len(m.lastTestResult.Tests) > 0 || len(m.lastTestResult.Errors) > 0 || len(m.lastTestResult.ConsoleLogs) > 0) {

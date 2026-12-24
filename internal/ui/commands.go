@@ -275,6 +275,14 @@ func (cr *CommandRegistry) registerCommands() {
 			AvailableIn: []ViewState{ViewResponse},
 		},
 		{
+			Name:        repeatCommandName,
+			Aliases:     []string{repeatCommandAlias},
+			Description: fmt.Sprintf("Run the selected request or workflow <n> times in a row (%d-%d)", minRepeatRunCount, maxRepeatRunCount),
+			ShortHelp:   ":" + repeatCommandAlias,
+			Handler:     handleRepeatCommand,
+			AvailableIn: repeatRunModes,
+		},
+		{
 			Name:        "wf",
 			Aliases:     []string{"workflow", "workflows"},
 			Description: "Manage and run workflows (:wf [run|new] <name>)",
@@ -464,6 +472,13 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Handler:     handleExecuteKey,
 			AvailableIn: []ViewState{ViewRequests},
 			Repeatable:  true,
+		},
+		{
+			Keys:        []string{repeatRunKey},
+			Description: "Repeat run: request or workflow N times (asks for N)",
+			ShortHelp:   repeatRunKey,
+			Handler:     handleRepeatRunKey,
+			AvailableIn: repeatRunModes,
 		},
 		{
 			Keys:        []string{runWithPrerequisitesKey},

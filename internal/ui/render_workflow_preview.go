@@ -107,6 +107,9 @@ func (m Model) workflowHeaderLines(wf *workflow.Workflow) []string {
 	lines = append(lines, workflowMetaStyle.Render(meta))
 	if run, ok := m.latestWorkflowRun(wf); ok && isRunFinished(run.Status) {
 		lines = append(lines, workflowMetaStyle.Render(runSummaryLine(run)))
+		if iterations := iterationSummaryLine(run); iterations != "" {
+			lines = append(lines, workflowMetaStyle.Render(iterations))
+		}
 	}
 	return lines
 }

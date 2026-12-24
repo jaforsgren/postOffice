@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jaforsgren/postOffice/internal/workflow"
+
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -127,6 +129,9 @@ func (m Model) formatItemLine(index int, nameWidth int) string {
 			}
 			if active, watching := m.listeners[itemID]; watching {
 				executionInfo += "  " + watchingStyle.Render(fmt.Sprintf("%s (%d)", watchingIndicator, active.received))
+			}
+			if run := m.requestRepeat; run != nil && run.itemID == itemID {
+				executionInfo += "  " + workflowStatusStyle(workflow.StatusRunning).Render(run.progressLabel())
 			}
 		}
 	}

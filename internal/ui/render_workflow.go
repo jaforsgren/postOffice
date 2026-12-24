@@ -121,6 +121,9 @@ func runReportLines(state workflow.ExecutionState, style runStyler) []string {
 	lines = append(lines, style.title(state.WorkflowName)+" "+style.status(state.Status, "["+state.Status+iterationLabel(state)+"]"))
 	if isRunFinished(state.Status) {
 		lines = append(lines, style.subtle(runSummaryLine(state)))
+		if iterations := iterationSummaryLine(state); iterations != "" {
+			lines = append(lines, style.subtle(iterations))
+		}
 	}
 	lines = append(lines, "")
 

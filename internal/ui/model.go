@@ -330,6 +330,11 @@ type Model struct {
 
 	prerequisiteRun *prerequisiteRun
 	dependencyGraph dependencyGraphView
+
+	// requestRepeat is the request repeat run in progress (repeatRunKey, :repeat);
+	// requestRepeatResult the last one to finish, shown with its last response.
+	requestRepeat       *requestRepeatRun
+	requestRepeatResult *requestRepeatResult
 }
 
 // grpcReflectFinishedMsg carries the result of an async gRPC server reflection call.

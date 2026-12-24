@@ -466,6 +466,8 @@ Data files can be CSV or JSON. Data values override environment and collection v
 
 Run summaries show passed, failed, and skipped steps and tests.
 
+A run of several iterations also sums up its iterations: how many completed, passed (no failed step) and failed, and their min/avg/max duration (first step start to last step finish). `#` or `:repeat <n>` in the Workflows view runs the selected workflow `n` times this way, without changing `:ro iterations`.
+
 ---
 
 ## Workflow Discovery

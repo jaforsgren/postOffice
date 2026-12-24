@@ -50,7 +50,7 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case requestFinishedMsg:
 		if msg.Cancelled {
-			return m.completeCancelledRequest(msg).continuePrerequisiteRun(msg)
+			return m.completeCancelledRequest(msg).continueRequestRuns(msg)
 		}
 		m = m.forgetInFlightRequest(msg.ItemID)
 		sending := m.requestExecutions[msg.ItemID]
@@ -114,7 +114,7 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.configureViewport(&m.responseViewport, strings.Join(m.responseViewLines(), "\n"))
 		}
 
-		return m.continuePrerequisiteRun(msg)
+		return m.continueRequestRuns(msg)
 
 	case listenerPolledMsg:
 		return m.handleListenerMsg(msg)
@@ -133,14 +133,18 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m = m.refreshWorkflowRunViewport()
 		if msg.Done {
 			runLabel := fmt.Sprintf("Workflow %q", msg.State.WorkflowName)
+			summary := msg.State.Summary.String()
+			if iterations := iterationSummaryLine(msg.State); iterations != "" {
+				summary += iterationSummarySep + iterations
+			}
 			if msg.State.Status == workflow.StatusSuccess {
-				m.setStatus(fmt.Sprintf("%s completed — %s", runLabel, msg.State.Summary))
+				m.setStatus(fmt.Sprintf("%s completed — %s", runLabel, summary))
 			} else {
 				errMsg := msg.State.Error
 				if errMsg == "" {
 					errMsg = msg.State.Status
 				}
-				m.setStatus(fmt.Sprintf("%s %s: %s — %s", runLabel, msg.State.Status, errMsg, msg.State.Summary))
+				m.setStatus(fmt.Sprintf("%s %s: %s — %s", runLabel, msg.State.Status, errMsg, summary))
 			}
 			m.workflowChan = nil
 			m.partialRunBase = nil
