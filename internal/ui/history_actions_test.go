@@ -146,7 +146,7 @@ func TestHistoryRow_MarksReplayedEntries(t *testing.T) {
 	entry := historyEntryFor("https://example.com")
 	entry.Replayed = true
 
-	if row := ansi.Strip(formatHistoryEntry(entry)); !strings.Contains(row, historyReplayedMarker) {
+	if row := ansi.Strip(sizedTestModel().historyEntryFlags(entry)); !strings.Contains(row, historyReplayedMarker) {
 		t.Errorf("row = %q, want the replayed marker", row)
 	}
 }

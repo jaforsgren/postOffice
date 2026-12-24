@@ -373,7 +373,7 @@ func TestRenderHistoryView(t *testing.T) {
 
 	_ = m.requestHistory.Add(historyEntryFor("https://example.com/orders"))
 	view := m.renderHistoryView()
-	for _, want := range []string{"POST Request", "https://example.com/orders", "Test Environment", "200 OK", "2026-01-02 03:04:05"} {
+	for _, want := range []string{"POST Request", "https://example.com/orders", "Test Environment", "200 OK"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("view missing %q", want)
 		}

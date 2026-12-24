@@ -97,28 +97,47 @@ func historyEntryResponse(entry history.Entry) *internalhttp.Response {
 }
 
 // recordHistory adds the completed execution and keeps the history cursor on the
-// entry it pointed at, since new entries are inserted at the top.
+// row it pointed at, since new entries are inserted at the top.
 func (m Model) recordHistory(msg requestFinishedMsg) Model {
+	selected, hadSelection := m.selectedHistoryRow()
 	if err := m.requestHistory.Add(newHistoryEntry(msg, time.Now())); err != nil {
 		m.setStatus(fmt.Sprintf("Warning: failed to save request history: %v", err))
 	}
-	if m.requestHistoryScope.includes(msg.ItemID) {
-		m.requestHistoryCursor++
+	if hadSelection {
+		m = m.selectHistoryRow(selected.key())
 	}
 	return m.clampHistoryCursor()
 }
 
 func (m Model) clampHistoryCursor() Model {
-	m.requestHistoryCursor = max(0, min(m.requestHistoryCursor, len(m.visibleHistoryEntries())-1))
+	m.requestHistoryCursor = clampCursor(m.requestHistoryCursor, m.historySelectableCount())
 	return m
 }
 
-// visibleHistoryEntries are the entries the history view lists, newest first.
-func (m Model) visibleHistoryEntries() []history.Entry {
+// scopedHistoryEntries are the entries of the request the history is scoped
+// to (every request when unscoped), newest first.
+func (m Model) scopedHistoryEntries() []history.Entry {
 	if m.requestHistoryScope.isAll() {
 		return m.requestHistory.Entries()
 	}
 	return m.requestHistory.EntriesForItem(m.requestHistoryScope.itemID)
+}
+
+// visibleHistoryEntries are the entries the history view lists, newest
+// first: the scoped ones the filter admits that match the search.
+func (m Model) visibleHistoryEntries() []history.Entry {
+	var visible []history.Entry
+	for _, entry := range m.scopedHistoryEntries() {
+		if m.historyFilter.admits(entry) && (m.historyQuery == "" || strings.Contains(historySearchText(entry), m.historyQuery)) {
+			visible = append(visible, entry)
+		}
+	}
+	return visible
+}
+
+// historySearchText is what a search of the history matches, in lower case.
+func historySearchText(entry history.Entry) string {
+	return strings.ToLower(strings.Join([]string{entry.ItemName, entry.Snapshot.RequestURL, entry.EnvironmentName}, "\n"))
 }
 
 func (m Model) historyCountStatus() string {
@@ -153,26 +172,27 @@ func (m Model) openScopedRequestHistory(scope requestHistoryScope) (Model, tea.C
 	}
 	m.mode = ViewHistory
 	m.requestHistoryScope = scope
+	m.historyFilter = historyFilter{}
+	m.historyQuery = ""
 	m.requestHistoryCursor = 0
 	m.setStatus(m.historyCountStatus())
 	return m, nil
 }
 
+// closeRequestHistory clears a search first, then returns to where the
+// history was opened from.
 func (m Model) closeRequestHistory() (Model, tea.Cmd) {
+	if m.historyQuery != "" {
+		m = m.clearSearch()
+		m.setStatus("Search cleared")
+		return m, nil
+	}
 	m.mode = m.historyReturnMode
 	if m.mode == viewUnset {
 		m.mode = ViewRequests
 	}
 	m.setStatus("Closed request history")
 	return m, nil
-}
-
-func (m Model) selectedHistoryEntry() (history.Entry, bool) {
-	entries := m.visibleHistoryEntries()
-	if m.requestHistoryCursor >= len(entries) {
-		return history.Entry{}, false
-	}
-	return entries[m.requestHistoryCursor], true
 }
 
 func handleDeleteHistoryEntryKey(m Model) (Model, tea.Cmd) {

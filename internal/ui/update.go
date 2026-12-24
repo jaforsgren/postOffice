@@ -1221,6 +1221,11 @@ func (m Model) filterItems() Model {
 		m.listenerQuery = strings.ToLower(searchQuery)
 		return m.followLatestListenedMessage()
 	}
+	if m.mode == ViewHistory {
+		m.historyQuery = strings.ToLower(searchQuery)
+		m.requestHistoryCursor = 0
+		return m
+	}
 	if searchQuery == "" {
 		m.items = m.allItems
 		m.currentItems = m.allCurrentItems

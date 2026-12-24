@@ -290,6 +290,10 @@ type Model struct {
 	// historyDetailScroll scrolls them.
 	historySplitActive  bool
 	historyDetailScroll int
+	// historyFilter hides entries by outcome, protocol or environment;
+	// historyQuery is the history's search, in lower case.
+	historyFilter historyFilter
+	historyQuery  string
 	// listeners are the background watches of PEEK requests, by item ID.
 	listeners map[string]*listener
 	// listenedMessages are every listener's messages, oldest first.

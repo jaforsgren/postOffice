@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jaforsgren/postOffice/internal/history"
 
@@ -14,14 +15,49 @@ const (
 	bytesPerKiB = 1024
 	bytesPerMiB = bytesPerKiB * 1024
 
+	millisecondsPerSecond = 1000
+
 	// historyHeaderLines is the title line plus the blank line below it.
 	historyHeaderLines = 2
 
+	historyCursorMarker   = "▶ "
+	historyNoCursor       = "  "
 	historyReplayedMarker = "↻"
+	historyNoFlag         = " "
+	historySeparatorRule  = "──"
+	historyNoEnvironment  = "-"
+	historyErrorStatus    = "Error"
+	historyTruncation     = "…"
 
 	historyHelp = "enter: open | " + runKey + ": replay | " + keyToggleSidePane + ": details | " +
+		keyFilter + ": search | " + historyFilterKey + ": filter | " +
 		jumpToHistoryRequestKey + ": jump | " + saveHistoryEntryKey + ": save response | " +
 		historyDiffKey + ": diff vs current | " + deleteHistoryEntryKey + ": delete"
+)
+
+// History list column widths, in cells. The name column takes what the
+// others leave, between its minimum and maximum; the URL column only shows
+// when at least its minimum is left after that.
+const (
+	historyColumnGap        = 2
+	historyFlagsWidth       = 2
+	historyTimeWidth        = 15
+	historyStatusWidth      = 12
+	historyProtocolWidth    = 8
+	historyDurationWidth    = 7
+	historySizeWidth        = 7
+	historyEnvironmentWidth = 16
+	historyMinNameWidth     = 12
+	historyMaxNameWidth     = 32
+	historyMinURLWidth      = 16
+)
+
+// A duration this many times its request's median is slow, or very slow;
+// medians need historyMinMedianSamples runs of the request to count.
+const (
+	historySlowDurationFactor     = 1.5
+	historyVerySlowDurationFactor = 3.0
+	historyMinMedianSamples       = 3
 )
 
 var (
@@ -29,6 +65,8 @@ var (
 	historyDimStyle      = lipgloss.NewStyle().Foreground(ColorDim)
 	historySelectedStyle = InfoStyle.Bold(true)
 	historyErrorStyle    = lipgloss.NewStyle().Foreground(ColorErrorDim)
+	historySlowStyle     = AccentStyle
+	historyVerySlowStyle = lipgloss.NewStyle().Foreground(ColorError)
 )
 
 func (m Model) renderHistoryView() string {
@@ -39,70 +77,170 @@ func (m Model) renderHistoryView() string {
 	return m.renderInMainWindow(strings.Join(m.buildHistoryListLines(paneInnerWidth(width), m.mainWindowRows()), "\n"))
 }
 
-// buildHistoryListLines lays out the history's heading and the entries that
+// buildHistoryListLines lays out the history's heading and the rows that
 // fit in height rows, each cut to width so it takes exactly one row.
 func (m Model) buildHistoryListLines(width, height int) []string {
-	entries := m.visibleHistoryEntries()
-	scope := m.requestHistoryScope
-	heading := fmt.Sprintf("Request History (%d/%d)", len(entries), history.MaxEntries)
-	emptyMessage := "No requests executed yet."
-	helpKeys := historyHelp
-	if !scope.isAll() {
-		heading = fmt.Sprintf("Request History: %s (%d)", scope.itemName, len(entries))
-		emptyMessage = fmt.Sprintf("No history for %s.", scope.itemName)
-		helpKeys += " | " + allHistoryCommand + ": all requests"
-	}
-	lines := []string{historyTitleStyle.Render(heading) + " " + historyDimStyle.Render("("+helpKeys+" | esc: back)"), ""}
+	now := time.Now()
+	lines := []string{m.historyHeading() + " " + historyDimStyle.Render("("+m.historyHelpKeys()+" | esc: back)"), ""}
 
-	if len(entries) == 0 {
-		lines = append(lines, historyDimStyle.Render(emptyMessage))
+	rows := m.historyRows(now)
+	if len(rows) == 0 {
+		lines = append(lines, historyDimStyle.Render(m.historyEmptyMessage()))
 	} else {
-		startIdx, endIdx := calculateVisibleWindow(m.requestHistoryCursor, len(entries), height-historyHeaderLines)
+		cursorRow := 0
+		if selectable := selectableHistoryRows(rows); m.requestHistoryCursor < len(selectable) {
+			cursorRow = selectable[m.requestHistoryCursor]
+		}
+		columns := historyColumnsFor(width)
+		medians := historyDurationMedians(m.requestHistory.Entries())
+		startIdx, endIdx := calculateVisibleWindow(cursorRow, len(rows), height-historyHeaderLines)
 		for i := startIdx; i < endIdx; i++ {
-			marker := "  "
-			if i == m.requestHistoryCursor {
-				marker = historySelectedStyle.Render("▶ ")
+			marker := historyNoCursor
+			if i == cursorRow {
+				marker = historySelectedStyle.Render(historyCursorMarker)
 			}
-			lines = append(lines, marker+formatHistoryEntry(entries[i]))
+			lines = append(lines, marker+m.formatHistoryRow(rows[i], columns, medians, now))
 		}
 	}
 
 	for i := range lines {
-		lines[i] = ansi.Truncate(lines[i], width, "…")
+		lines[i] = ansi.Truncate(lines[i], width, historyTruncation)
 	}
 	return lines
 }
 
-func formatHistoryEntry(entry history.Entry) string {
-	snapshot := entry.Snapshot
-	status := SuccessStyle.Render(snapshot.Status)
+// historyHeading names what the history lists: its scope, count, filter and search.
+func (m Model) historyHeading() string {
+	count := len(m.visibleHistoryEntries())
+	heading := fmt.Sprintf("Request History (%d/%d)", count, history.MaxEntries)
+	if scope := m.requestHistoryScope; !scope.isAll() {
+		heading = fmt.Sprintf("Request History: %s (%d)", scope.itemName, count)
+	}
+	if m.historyFilter.kind != historyFilterAll {
+		heading += " · filter: " + m.historyFilter.String()
+	}
+	if m.historyQuery != "" {
+		heading += fmt.Sprintf(" · search %q", m.historyQuery)
+	}
+	return historyTitleStyle.Render(heading)
+}
+
+func (m Model) historyHelpKeys() string {
+	if m.requestHistoryScope.isAll() {
+		return historyHelp
+	}
+	return historyHelp + " | " + allHistoryCommand + ": all requests"
+}
+
+func (m Model) historyEmptyMessage() string {
 	switch {
-	case entry.Error != "":
-		status = historyErrorStyle.Render("Error")
-	case snapshot.StatusCode < 200 || snapshot.StatusCode >= 300:
-		status = historyErrorStyle.Render(snapshot.Status)
+	case len(m.scopedHistoryEntries()) > 0:
+		return "No entries match the filter or search."
+	case !m.requestHistoryScope.isAll():
+		return fmt.Sprintf("No history for %s.", m.requestHistoryScope.itemName)
+	default:
+		return "No requests executed yet."
 	}
+}
 
-	environment := "-"
-	if entry.EnvironmentName != "" {
-		environment = entry.EnvironmentName
+func (m Model) formatHistoryRow(row historyRow, columns historyColumns, medians map[string]historyMedian, now time.Time) string {
+	if row.kind == historyRowSeparator {
+		return MutedStyle.Render(historySeparatorRule + " " + row.label + " " + historySeparatorRule)
 	}
+	return m.historyEntryFlags(row.entry) + " " + formatHistoryEntry(row.entry, columns, medians, now)
+}
 
-	replayed := " "
+// historyEntryFlags marks a replayed entry.
+func (m Model) historyEntryFlags(entry history.Entry) string {
+	replayed := historyNoFlag
 	if entry.Replayed {
 		replayed = historyReplayedMarker
 	}
+	return fitColumn(replayed, historyFlagsWidth)
+}
 
-	return fmt.Sprintf("%s %s  %-4s  %s  %s  %s  %s %s",
-		replayed,
-		snapshot.SavedAt.Format(timestampLayout),
-		entry.Protocol,
-		status,
-		historyDimStyle.Render(fmt.Sprintf("(%dms, %s)", snapshot.DurationMS, formatByteSize(entry.ResponseSize()))),
-		historyDimStyle.Render("["+environment+"]"),
-		requestStyle.Render(entry.ItemName),
-		historyDimStyle.Render(snapshot.RequestMethod+" "+snapshot.RequestURL),
-	)
+// historyColumns are the optional columns that fit and the widths of the
+// name and URL columns (0 hides the URL).
+type historyColumns struct {
+	protocol, duration, size, environment bool
+	nameWidth, urlWidth                   int
+}
+
+// historyColumnsFor picks the columns that fit width: time, status and name
+// always show; duration, protocol, size and environment join in that order
+// while the name keeps its minimum width; the URL takes what is left over.
+func historyColumnsFor(width int) historyColumns {
+	used := len(historyCursorMarker) + historyFlagsWidth + 1 +
+		historyTimeWidth + historyColumnGap + historyStatusWidth + historyColumnGap
+	fits := func(columnWidth int) bool {
+		if used+columnWidth+historyColumnGap+historyMinNameWidth > width {
+			return false
+		}
+		used += columnWidth + historyColumnGap
+		return true
+	}
+
+	var columns historyColumns
+	columns.duration = fits(historyDurationWidth)
+	columns.protocol = fits(historyProtocolWidth)
+	columns.size = fits(historySizeWidth)
+	columns.environment = fits(historyEnvironmentWidth)
+	columns.nameWidth = min(max(width-used, historyMinNameWidth), historyMaxNameWidth)
+	if left := width - used - columns.nameWidth - historyColumnGap; left >= historyMinURLWidth {
+		columns.urlWidth = left
+	}
+	return columns
+}
+
+func formatHistoryEntry(entry history.Entry, columns historyColumns, medians map[string]historyMedian, now time.Time) string {
+	snapshot := entry.Snapshot
+	statusText, statusStyle := snapshot.Status, SuccessStyle
+	if !entry.Succeeded() {
+		statusStyle = historyErrorStyle
+	}
+	if entry.Error != "" {
+		statusText = historyErrorStatus
+	}
+	environment := entry.EnvironmentName
+	if environment == "" {
+		environment = historyNoEnvironment
+	}
+
+	cells := []string{
+		fitColumn(formatRelativeTime(snapshot.SavedAt, now), historyTimeWidth),
+		statusStyle.Render(fitColumn(statusText, historyStatusWidth)),
+	}
+	if columns.protocol {
+		cells = append(cells, historyDimStyle.Render(fitColumn(string(entry.Protocol), historyProtocolWidth)))
+	}
+	cells = append(cells, requestStyle.Render(fitColumn(entry.ItemName, columns.nameWidth)))
+	if columns.duration {
+		durationStyle := medians[entry.ItemID].durationStyle(snapshot.DurationMS)
+		cells = append(cells, durationStyle.Render(fitColumn(formatHistoryDuration(snapshot.DurationMS), historyDurationWidth)))
+	}
+	if columns.size {
+		cells = append(cells, historyDimStyle.Render(fitColumn(formatByteSize(entry.ResponseSize()), historySizeWidth)))
+	}
+	if columns.environment {
+		cells = append(cells, historyDimStyle.Render(fitColumn(environment, historyEnvironmentWidth)))
+	}
+	if columns.urlWidth > 0 {
+		cells = append(cells, historyDimStyle.Render(ansi.Truncate(snapshot.RequestMethod+" "+snapshot.RequestURL, columns.urlWidth, historyTruncation)))
+	}
+	return strings.Join(cells, strings.Repeat(" ", historyColumnGap))
+}
+
+// fitColumn cuts text to width and pads it to exactly width cells.
+func fitColumn(text string, width int) string {
+	text = ansi.Truncate(text, width, historyTruncation)
+	return text + strings.Repeat(" ", max(width-lipgloss.Width(text), 0))
+}
+
+func formatHistoryDuration(milliseconds int64) string {
+	if milliseconds < millisecondsPerSecond {
+		return fmt.Sprintf("%dms", milliseconds)
+	}
+	return fmt.Sprintf("%.1fs", float64(milliseconds)/millisecondsPerSecond)
 }
 
 // buildHistoryDetailLines is the split view's side pane: the selected

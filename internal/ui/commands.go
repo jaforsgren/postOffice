@@ -388,6 +388,13 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			Available:   Model.isHistorySplitActive,
 		},
 		{
+			Keys:        []string{historyFilterKey},
+			Description: "Show entries: all / failed / success / per protocol / per environment",
+			ShortHelp:   historyFilterKey,
+			Handler:     handleHistoryFilterKey,
+			AvailableIn: []ViewState{ViewHistory},
+		},
+		{
 			Keys:        []string{jumpToHistoryRequestKey},
 			Description: "Jump to request",
 			ShortHelp:   jumpToHistoryRequestKey,

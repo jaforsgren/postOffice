@@ -11,6 +11,16 @@ func (e Entry) Same(other Entry) bool {
 	return e.ItemID == other.ItemID && e.Snapshot.SavedAt.Equal(other.Snapshot.SavedAt)
 }
 
+const (
+	successStatusMin = 200
+	successStatusMax = 299
+)
+
+// Succeeded reports whether the execution got a 2xx response without an error.
+func (e Entry) Succeeded() bool {
+	return e.Error == "" && e.Snapshot.StatusCode >= successStatusMin && e.Snapshot.StatusCode <= successStatusMax
+}
+
 // ResponseSize returns the response body size in bytes.
 func (e Entry) ResponseSize() int {
 	return len(e.Snapshot.Body)
