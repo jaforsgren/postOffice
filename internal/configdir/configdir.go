@@ -144,16 +144,21 @@ func linkTarget(path string) (string, error) {
 // owner-only, and when path is a symlink the file it points at is replaced, so the link stays a
 // link. The config directory is created when missing; any other directory must exist.
 func WriteFile(path string, data []byte) error {
-	if err := ensureConfigDir(filepath.Dir(path)); err != nil {
-		return err
+	configDir, err := Dir()
+	if err == nil && filepath.Clean(filepath.Dir(path)) == filepath.Clean(configDir) {
+		if err := EnsureDir(); err != nil {
+			return err
+		}
 	}
 	return fsutil.WriteFilePrivate(path, data)
 }
 
-func ensureConfigDir(dir string) error {
-	configDir, err := Dir()
-	if err != nil || filepath.Clean(dir) != filepath.Clean(configDir) {
-		return nil
+// EnsureDir creates the config directory when it is missing. MkdirAll follows a symlinked
+// directory, so a linked ~/.postoffice is used as it is.
+func EnsureDir() error {
+	dir, err := Dir()
+	if err != nil {
+		return err
 	}
 	return os.MkdirAll(dir, dirMode)
 }

@@ -206,6 +206,10 @@ type Model struct {
 
 	splitViewActive bool
 	topBarHidden    bool
+	// savedSession is the session as last written, so only a changed one is saved again.
+	savedSession postman.Session
+	// sessionSavedAt is when the session was last written, which throttles saving it.
+	sessionSavedAt time.Time
 	// splitFocus is the split view pane j/k scroll instead of the list.
 	splitFocus      splitPane
 	splitPaneScroll [splitPaneCount]int
@@ -431,6 +435,7 @@ func NewModel(parser *postman.Parser, requestHistory *history.Store) Model {
 	}
 	// Init waits for the listeners the session resumes.
 	m, _ = m.restoreSession()
+	m.savedSession = m.captureSession()
 	return m
 }
 

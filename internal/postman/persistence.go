@@ -6,6 +6,7 @@ import (
 
 	"github.com/jaforsgren/postOffice/internal/configdir"
 	"github.com/jaforsgren/postOffice/internal/logger"
+	"github.com/jaforsgren/postOffice/internal/session"
 )
 
 type PersistenceConfig struct {
@@ -37,17 +38,21 @@ func mergeUniqueStrings(a, b []string) []string {
 	return result
 }
 
+// Session is the TUI's session: the shared view, selections and top bar state, and the
+// collection, environment and folder it had open.
 type Session struct {
+	session.Common
 	CollectionName  string `json:"collection_name"`
 	EnvironmentName string `json:"environment_name"`
 	// CombinedView reopens the combined view of the active collections
 	// instead of CollectionName.
 	CombinedView bool     `json:"combined_view,omitempty"`
-	Mode         int      `json:"mode"`
 	Breadcrumb   []string `json:"breadcrumb"`
-	Cursor       int      `json:"cursor"`
-	// TopBarHidden keeps the top bar hidden (toggled with T) across sessions.
-	TopBarHidden bool `json:"top_bar_hidden,omitempty"`
+	// LegacyMode and LegacyCursor are the view number and cursor row older
+	// versions saved instead of View and Selections. The TUI reads them once
+	// when View is empty; the next save drops them.
+	LegacyMode   *int `json:"mode,omitempty"`
+	LegacyCursor *int `json:"cursor,omitempty"`
 	// Watches are the PEEK requests the TUI was watching, resumed on startup.
 	Watches []WatchedRequest `json:"watches,omitempty"`
 	// CLI is the headless commands' own selection, kept apart from the TUI's
@@ -169,71 +174,67 @@ func (p *Parser) LoadState() error {
 }
 
 // SaveSession saves the TUI's session, keeping the stored CLI selection.
-func (p *Parser) SaveSession(session *Session) error {
-	var toSave Session
-	if session != nil {
-		toSave = *session
+func (p *Parser) SaveSession(tui Session) error {
+	tui.CLI = nil
+	if stored, err := p.LoadSession(); err == nil {
+		tui.CLI = stored.CLI
 	}
-	toSave.CLI = nil
-	if stored, err := p.LoadSession(); err == nil && stored != nil {
-		toSave.CLI = stored.CLI
-	}
-	return saveSessionFile(&toSave, "SaveSession")
+	return saveSessionFile(tui, "SaveSession")
 }
 
 // LoadCLISelection returns the stored CLI selection, empty when none is
 // stored or the session file can't be read.
 func (p *Parser) LoadCLISelection() *CLISelection {
-	session, err := p.LoadSession()
-	if err != nil || session == nil || session.CLI == nil {
+	stored, err := p.LoadSession()
+	if err != nil || stored.CLI == nil {
 		return &CLISelection{}
 	}
-	return session.CLI
+	return stored.CLI
 }
 
 // SaveCLISelection saves the CLI selection, keeping the stored TUI session.
 func (p *Parser) SaveCLISelection(selection *CLISelection) error {
-	session, err := p.LoadSession()
-	if err != nil || session == nil {
-		session = &Session{}
+	stored, err := p.LoadSession()
+	if err != nil {
+		stored = Session{}
 	}
-	session.CLI = selection
-	return saveSessionFile(session, "SaveCLISelection")
+	stored.CLI = selection
+	return saveSessionFile(stored, "SaveCLISelection")
 }
 
-func saveSessionFile(session *Session, logLabel string) error {
+func saveSessionFile(toSave Session, logLabel string) error {
 	sessionPath, err := configdir.Path(configdir.Session)
 	if err != nil {
 		logger.LogError(logLabel, configdir.Session, err)
 		return err
 	}
-	return saveToFile(session, sessionPath, logLabel)
+	if err := configdir.EnsureDir(); err != nil {
+		logger.LogError(logLabel, sessionPath, err)
+		return err
+	}
+	logger.Log("wrote %s", sessionPath)
+	if err := session.Save(sessionPath, toSave); err != nil {
+		logger.LogError(logLabel, sessionPath, err)
+		return err
+	}
+	return nil
 }
 
-func (p *Parser) LoadSession() (*Session, error) {
+// LoadSession reads the session file; without one it is the zero Session.
+func (p *Parser) LoadSession() (Session, error) {
 	sessionPath, err := configdir.Path(configdir.Session)
 	if err != nil {
 		logger.LogError("LoadSession", configdir.Session, err)
-		return nil, err
+		return Session{}, err
 	}
 
 	logger.Log("read %s", sessionPath)
-	data, err := os.ReadFile(sessionPath)
+	loaded, err := session.Load[Session](sessionPath)
 	if err != nil {
-		if os.IsNotExist(err) {
-			return nil, nil
-		}
 		logger.LogError("LoadSession", sessionPath, err)
-		return nil, err
+		return Session{}, err
 	}
-
-	var session Session
-	if err := json.Unmarshal(data, &session); err != nil {
-		logger.LogError("LoadSession", sessionPath, err)
-		return nil, err
-	}
-
-	return &session, nil
+	return loaded, nil
 }
 
 // FavoritesConfig persists the set of favorited requests, identified by the

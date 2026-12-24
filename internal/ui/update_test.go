@@ -1,8 +1,10 @@
 package ui
 
 import (
+	"os"
 	"testing"
 
+	"github.com/jaforsgren/postOffice/internal/configdir"
 	"github.com/jaforsgren/postOffice/internal/history"
 	"github.com/jaforsgren/postOffice/internal/postman"
 
@@ -77,7 +79,12 @@ func createMockEnvironment() *postman.Environment {
 	}
 }
 
+// createTestModel starts without a session: key presses save one to the test binary's shared HOME,
+// which would otherwise carry one test's view and top bar into the next.
 func createTestModel() Model {
+	if path, err := configdir.Path(configdir.Session); err == nil {
+		os.Remove(path)
+	}
 	parser := createMockParser()
 	collection := createMockCollection()
 	parser.LoadCollection("test_collection.json")
