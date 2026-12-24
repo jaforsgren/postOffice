@@ -128,3 +128,15 @@ func TestViewFillsTerminalInEveryState(t *testing.T) {
 		}
 	}
 }
+
+func TestContentHeight_IsWhatTheBarsLeave(t *testing.T) {
+	m := newTestModel(t)
+	if got, want := m.contentHeight(), m.height-topBarHeight-commandBarHeight-statusBarHeight; got != want {
+		t.Errorf("contentHeight() = %d, want %d", got, want)
+	}
+
+	m.height = topBarHeight
+	if got := m.contentHeight(); got != minContentHeight {
+		t.Errorf("contentHeight() on a tiny terminal = %d, want %d", got, minContentHeight)
+	}
+}
