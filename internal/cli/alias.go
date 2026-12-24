@@ -18,7 +18,7 @@ var aliasCommand = &cliCommand{
   postOffice alias list
   postOffice alias run <name>
 
-Aliases are stored in ~/.postoffice_aliases.json. Any command marked as
+Aliases are stored in ~/.postoffice/aliases.json. Any command marked as
 aliasable (run, workflow, ls, merge) can be saved.`,
 	run: runAlias,
 }

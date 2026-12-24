@@ -47,7 +47,7 @@ postOffice use -e ""                  # unselect the environment
 postOffice use --clear                # unselect everything
 ```
 
-An explicit `-e` or collection argument still wins. The selection is stored under `cli` in `~/.postoffice_session.json`, and `ls` marks it with `*`.
+An explicit `-e` or collection argument still wins. The selection is stored under `cli` in `~/.postoffice/session.json`, and `ls` marks it with `*`.
 
 ## CI and reports
 

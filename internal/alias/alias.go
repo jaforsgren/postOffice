@@ -6,10 +6,9 @@ package alias
 import (
 	"encoding/json"
 	"os"
-	"path/filepath"
-)
 
-const configFileName = ".postoffice_aliases.json"
+	"github.com/jaforsgren/postOffice/internal/configdir"
+)
 
 // Alias is a saved invocation of a headless command: the command name (as
 // registered in main's headlessCommands map) plus the args to replay.
@@ -23,11 +22,7 @@ type Config struct {
 }
 
 func configPath() (string, error) {
-	homeDir, err := os.UserHomeDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(homeDir, configFileName), nil
+	return configdir.Path(configdir.Aliases)
 }
 
 // Load reads the alias config file, returning an empty config if it doesn't exist yet.
@@ -66,7 +61,7 @@ func (c *Config) Save() error {
 		return err
 	}
 
-	return os.WriteFile(path, data, 0644)
+	return configdir.WriteFile(path, data, configdir.FileMode)
 }
 
 func (c *Config) Set(name string, a Alias) {

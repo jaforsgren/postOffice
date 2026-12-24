@@ -4,13 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"time"
 
+	"github.com/jaforsgren/postOffice/internal/configdir"
 	"github.com/jaforsgren/postOffice/internal/logger"
 )
-
-const savedResponsesFileName = ".postoffice_saved_responses.json"
 
 type SavedResponse struct {
 	SavedAt         time.Time           `json:"saved_at"`
@@ -64,11 +62,10 @@ func (p *Parser) DeleteSavedResponse(itemID string, index int) error {
 }
 
 func (p *Parser) loadSavedResponseStore() (map[string][]SavedResponse, error) {
-	homeDir, err := os.UserHomeDir()
+	path, err := configdir.Path(configdir.SavedResponses)
 	if err != nil {
 		return nil, err
 	}
-	path := filepath.Join(homeDir, savedResponsesFileName)
 	logger.Log("read %s", path)
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -85,15 +82,14 @@ func (p *Parser) loadSavedResponseStore() (map[string][]SavedResponse, error) {
 }
 
 func (p *Parser) writeSavedResponseStore(store map[string][]SavedResponse) error {
-	homeDir, err := os.UserHomeDir()
+	path, err := configdir.Path(configdir.SavedResponses)
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(homeDir, savedResponsesFileName)
 	data, err := json.MarshalIndent(store, "", "  ")
 	if err != nil {
 		return err
 	}
 	logger.Log("wrote %s", path)
-	return os.WriteFile(path, data, 0644)
+	return configdir.WriteFile(path, data, configdir.FileMode)
 }

@@ -3,14 +3,10 @@ package postman
 import (
 	"encoding/json"
 	"os"
-	"path/filepath"
 
+	"github.com/jaforsgren/postOffice/internal/configdir"
 	"github.com/jaforsgren/postOffice/internal/logger"
 )
-
-const configFileName = ".postoffice_collections.json"
-const sessionFileName = ".postoffice_session.json"
-const favoritesFileName = ".postoffice_favorites.json"
 
 type PersistenceConfig struct {
 	CollectionPaths        []string `json:"collection_paths"`
@@ -78,17 +74,13 @@ type CLISelection struct {
 // StateFilePath is the file listing the loaded collections and environments, postOffice's main
 // config.
 func StateFilePath() (string, error) {
-	homeDir, err := os.UserHomeDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(homeDir, configFileName), nil
+	return configdir.Path(configdir.Collections)
 }
 
 func (p *Parser) SaveState() error {
 	configPath, err := StateFilePath()
 	if err != nil {
-		logger.LogError("SaveState", "UserHomeDir", err)
+		logger.LogError("SaveState", configdir.Collections, err)
 		return err
 	}
 
@@ -131,7 +123,7 @@ func (p *Parser) SaveState() error {
 func (p *Parser) LoadState() error {
 	configPath, err := StateFilePath()
 	if err != nil {
-		logger.LogError("LoadState", "UserHomeDir", err)
+		logger.LogError("LoadState", configdir.Collections, err)
 		return err
 	}
 
@@ -210,22 +202,20 @@ func (p *Parser) SaveCLISelection(selection *CLISelection) error {
 }
 
 func saveSessionFile(session *Session, logLabel string) error {
-	homeDir, err := os.UserHomeDir()
+	sessionPath, err := configdir.Path(configdir.Session)
 	if err != nil {
-		logger.LogError(logLabel, "UserHomeDir", err)
+		logger.LogError(logLabel, configdir.Session, err)
 		return err
 	}
-	return saveToFile(session, filepath.Join(homeDir, sessionFileName), logLabel)
+	return saveToFile(session, sessionPath, logLabel)
 }
 
 func (p *Parser) LoadSession() (*Session, error) {
-	homeDir, err := os.UserHomeDir()
+	sessionPath, err := configdir.Path(configdir.Session)
 	if err != nil {
-		logger.LogError("LoadSession", "UserHomeDir", err)
+		logger.LogError("LoadSession", configdir.Session, err)
 		return nil, err
 	}
-
-	sessionPath := filepath.Join(homeDir, sessionFileName)
 
 	logger.Log("read %s", sessionPath)
 	data, err := os.ReadFile(sessionPath)
@@ -256,26 +246,22 @@ type FavoritesConfig struct {
 // whatever was there before — the TUI always calls this with its complete
 // in-memory set, so there's nothing to merge.
 func SaveFavorites(itemIDs []string) error {
-	homeDir, err := os.UserHomeDir()
+	favoritesPath, err := configdir.Path(configdir.Favorites)
 	if err != nil {
-		logger.LogError("SaveFavorites", "UserHomeDir", err)
+		logger.LogError("SaveFavorites", configdir.Favorites, err)
 		return err
 	}
-
-	favoritesPath := filepath.Join(homeDir, favoritesFileName)
 	return saveToFile(FavoritesConfig{ItemIDs: itemIDs}, favoritesPath, "SaveFavorites")
 }
 
 // LoadFavorites reads the favorited item IDs from disk. A missing file is not
 // an error — it just means nothing has been favorited yet.
 func LoadFavorites() ([]string, error) {
-	homeDir, err := os.UserHomeDir()
+	favoritesPath, err := configdir.Path(configdir.Favorites)
 	if err != nil {
-		logger.LogError("LoadFavorites", "UserHomeDir", err)
+		logger.LogError("LoadFavorites", configdir.Favorites, err)
 		return nil, err
 	}
-
-	favoritesPath := filepath.Join(homeDir, favoritesFileName)
 
 	logger.Log("read %s", favoritesPath)
 	data, err := os.ReadFile(favoritesPath)

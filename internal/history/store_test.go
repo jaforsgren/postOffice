@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jaforsgren/postOffice/internal/configdir"
+
 	"github.com/jaforsgren/postOffice/internal/postman"
 )
 
@@ -75,8 +77,8 @@ func TestStore_PersistsAndReloads(t *testing.T) {
 	if err != nil {
 		t.Fatalf("history file not written: %v", err)
 	}
-	if info.Mode().Perm() != fileMode {
-		t.Errorf("file mode = %v, want %v", info.Mode().Perm(), fileMode)
+	if info.Mode().Perm() != configdir.FileMode {
+		t.Errorf("file mode = %v, want %v", info.Mode().Perm(), configdir.FileMode)
 	}
 
 	reloaded := NewStore(path)
@@ -100,7 +102,7 @@ func TestStore_LoadMissingFileIsEmpty(t *testing.T) {
 
 func TestStore_LoadInvalidJSON(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "history.json")
-	if err := os.WriteFile(path, []byte("{not json"), fileMode); err != nil {
+	if err := os.WriteFile(path, []byte("{not json"), configdir.FileMode); err != nil {
 		t.Fatal(err)
 	}
 	if err := NewStore(path).Load(); err == nil {

@@ -10,7 +10,7 @@ Every execution started from the TUI (HTTP, gRPC, Service Bus and AMQP, includin
 - `=` shows a line diff (`-` history entry, `+` current response) of status, sorted headers and pretty-printed body.
 - `d` deletes the selected entry after a `y`/`n` confirmation.
 
-History is persisted to `~/.postoffice_history.json` (capped at the 200 most recent entries). Because entries contain resolved secrets such as auth headers and connection strings, the file is written with owner-only permissions (`0600`).
+History is persisted to `~/.postoffice/history.json` (capped at the 200 most recent entries). Because entries contain resolved secrets such as auth headers and connection strings, the file is written with owner-only permissions (`0600`).
 
 ## Timing breakdown
 

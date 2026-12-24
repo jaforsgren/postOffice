@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/jaforsgren/postOffice/internal/configdir"
 	"github.com/jaforsgren/postOffice/internal/history"
 	"github.com/jaforsgren/postOffice/internal/logger"
 	"github.com/jaforsgren/postOffice/internal/postman"
@@ -18,6 +19,7 @@ import (
 // name) and returns the process exit code: the TUI, or a headless command.
 func Main(args []string, stdout, stderr io.Writer) int {
 	if !isTUIInvocation(args) {
+		migrateConfig(stderr)
 		return runCLI(args, stdout, stderr)
 	}
 	if err := runTUI(args, stderr); err != nil {
@@ -38,6 +40,7 @@ func runTUI(args []string, stderr io.Writer) error {
 	if err := logger.Init(*logPath); err != nil {
 		return fmt.Errorf("failed to initialize logger: %w", err)
 	}
+	migrateConfig(stderr)
 
 	parser := postman.NewParser()
 	if err := parser.LoadState(); err != nil {
@@ -52,6 +55,14 @@ func runTUI(args []string, stderr io.Writer) error {
 	}
 
 	return nil
+}
+
+// migrateConfig moves the old ~/.postoffice_*.json files into the config directory. A file that
+// cannot move stays where it is, so postOffice still starts.
+func migrateConfig(stderr io.Writer) {
+	if err := configdir.Migrate(); err != nil {
+		fmt.Fprintf(stderr, "Warning: not every config file moved to the config directory: %v\n", err)
+	}
 }
 
 // loadRequestHistory falls back to an in-memory history when the history file

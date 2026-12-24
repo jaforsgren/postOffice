@@ -2,6 +2,8 @@ package ui
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -20,6 +22,9 @@ func TestApplyConfigEdit_ReloadsTheEditedState(t *testing.T) {
 	collectionPath := writeJSONFile(t, "a.json", postman.Collection{Info: postman.Info{Name: combinedA}})
 	statePath, err := postman.StateFilePath()
 	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(statePath), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	writeJSONFileAt(t, statePath, postman.PersistenceConfig{

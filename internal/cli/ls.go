@@ -47,7 +47,7 @@ var lsCommand = &cliCommand{
   postOffice ls var [-c <collection>] [-e <env>]
   postOffice ls request [-c <collection>]
 
-"ls" lists what the TUI has loaded (~/.postoffice_collections.json) and the
+"ls" lists what the TUI has loaded (~/.postoffice/collections.json) and the
 workflows saved next to each collection.
 "ls var" (vars, variables) lists collection and environment variables with
 their source; -c and -e list one collection or environment (a file or a

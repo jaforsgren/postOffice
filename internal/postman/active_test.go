@@ -3,9 +3,10 @@ package postman
 import (
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/jaforsgren/postOffice/internal/configdir"
 )
 
 func TestToggleActiveCollection(t *testing.T) {
@@ -215,7 +216,7 @@ func TestActiveSets_LoadStateDropsNamesThatFailedToLoad(t *testing.T) {
 		EnvironmentPaths:      []string{},
 		ActiveCollectionNames: []string{"Ghost Collection"},
 	}
-	configPath := filepath.Join(tmpHome, configFileName)
+	configPath := configPathIn(t, tmpHome, configdir.Collections)
 	data, _ := json.MarshalIndent(config, "", "  ")
 	os.WriteFile(configPath, data, 0644)
 

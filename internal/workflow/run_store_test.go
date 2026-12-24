@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jaforsgren/postOffice/internal/configdir"
+
 	internalhttp "github.com/jaforsgren/postOffice/internal/http"
 	"github.com/jaforsgren/postOffice/internal/script"
 )
@@ -36,7 +38,7 @@ func finishedRunState() ExecutionState {
 }
 
 func TestRunStore_RecordedRunSurvivesReload(t *testing.T) {
-	path := filepath.Join(t.TempDir(), runStoreFileName)
+	path := filepath.Join(t.TempDir(), configdir.WorkflowRuns)
 	key := RunKey{Collection: "Collection", WorkflowID: "auth"}
 
 	if err := NewRunStore(path).Record(key, finishedRunState()); err != nil {
@@ -85,7 +87,7 @@ func TestRunStore_KeepsWorkflowsOfOtherCollectionsApart(t *testing.T) {
 }
 
 func TestRunStore_RecordKeepsRunsOfAnotherSession(t *testing.T) {
-	path := filepath.Join(t.TempDir(), runStoreFileName)
+	path := filepath.Join(t.TempDir(), configdir.WorkflowRuns)
 	first, second := NewRunStore(path), NewRunStore(path)
 
 	_ = first.Record(RunKey{Collection: "C", WorkflowID: "one"}, finishedRunState())
@@ -101,20 +103,20 @@ func TestRunStore_RecordKeepsRunsOfAnotherSession(t *testing.T) {
 }
 
 func TestRunStore_FileIsOwnerOnly(t *testing.T) {
-	path := filepath.Join(t.TempDir(), runStoreFileName)
+	path := filepath.Join(t.TempDir(), configdir.WorkflowRuns)
 	_ = NewRunStore(path).Record(RunKey{Collection: "C", WorkflowID: "auth"}, finishedRunState())
 
 	info, err := os.Stat(path)
 	if err != nil {
 		t.Fatalf("stat failed: %v", err)
 	}
-	if info.Mode().Perm() != runStoreFileMode {
-		t.Errorf("file mode = %v, want %v", info.Mode().Perm(), runStoreFileMode)
+	if info.Mode().Perm() != configdir.FileMode {
+		t.Errorf("file mode = %v, want %v", info.Mode().Perm(), configdir.FileMode)
 	}
 }
 
 func TestRunStore_LoadWithoutFileIsEmpty(t *testing.T) {
-	store := NewRunStore(filepath.Join(t.TempDir(), runStoreFileName))
+	store := NewRunStore(filepath.Join(t.TempDir(), configdir.WorkflowRuns))
 	if err := store.Load(); err != nil {
 		t.Fatalf("Load failed: %v", err)
 	}

@@ -95,7 +95,7 @@ See the [headless CLI](docs/cli.md) for selection, listing, merging and aliases.
 
 ## Configuration
 
-State is stored in `~/.postoffice_*.json` files: loaded collections, session, history, saved responses, favorites and aliases. Dependencies and workflows live next to each collection.
+State is stored in `~/.postoffice/` (see [configuration](docs/configuration.md)): loaded collections, session, history, saved responses, favorites and aliases. Dependencies and workflows live next to each collection.
 
 See [configuration](docs/configuration.md) for the files and environment variables.
 

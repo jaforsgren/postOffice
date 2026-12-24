@@ -36,7 +36,7 @@ selected collection and "workflow run" the selected workflow, both with the
 selected environment unless -e is passed. Each is a file or a loaded name, as
 in "postOffice run". An empty value ("") unselects one, --clear all of them.
 Without options it shows the selection, which "postOffice ls" also marks with *.
-The selection is stored in ~/.postoffice_session.json.`,
+The selection is stored in ~/.postoffice/session.json.`,
 	run: runUse,
 }
 

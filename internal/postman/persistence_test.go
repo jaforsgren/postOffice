@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/jaforsgren/postOffice/internal/configdir"
 )
 
 func TestSaveState_Success(t *testing.T) {
@@ -33,7 +35,7 @@ func TestSaveState_Success(t *testing.T) {
 		t.Fatalf("Expected no error, got %v", err)
 	}
 
-	configPath := filepath.Join(tmpHome, configFileName)
+	configPath := configPathIn(t, tmpHome, configdir.Collections)
 	if _, err := os.Stat(configPath); os.IsNotExist(err) {
 		t.Error("Expected config file to be created")
 	}
@@ -68,7 +70,7 @@ func TestSaveState_EmptyParser(t *testing.T) {
 		t.Fatalf("Expected no error for empty parser, got %v", err)
 	}
 
-	configPath := filepath.Join(tmpHome, configFileName)
+	configPath := configPathIn(t, tmpHome, configdir.Collections)
 	data, err := os.ReadFile(configPath)
 	if err != nil {
 		t.Fatalf("Failed to read config file: %v", err)
@@ -118,7 +120,7 @@ func TestLoadState_Success(t *testing.T) {
 		EnvironmentPaths: []string{envPath1},
 	}
 
-	configPath := filepath.Join(tmpHome, configFileName)
+	configPath := configPathIn(t, tmpHome, configdir.Collections)
 	data, _ := json.MarshalIndent(config, "", "  ")
 	os.WriteFile(configPath, data, 0644)
 
@@ -159,7 +161,7 @@ func TestLoadState_InvalidJSON(t *testing.T) {
 	tmpHome := t.TempDir()
 	t.Setenv("HOME", tmpHome)
 
-	configPath := filepath.Join(tmpHome, configFileName)
+	configPath := configPathIn(t, tmpHome, configdir.Collections)
 	invalidJSON := `{invalid json}`
 	os.WriteFile(configPath, []byte(invalidJSON), 0644)
 
@@ -185,7 +187,7 @@ func TestLoadState_NonexistentPaths(t *testing.T) {
 		},
 	}
 
-	configPath := filepath.Join(tmpHome, configFileName)
+	configPath := configPathIn(t, tmpHome, configdir.Collections)
 	data, _ := json.MarshalIndent(config, "", "  ")
 	os.WriteFile(configPath, data, 0644)
 
@@ -222,7 +224,7 @@ func TestSaveSession_Success(t *testing.T) {
 		t.Fatalf("Expected no error, got %v", err)
 	}
 
-	sessionPath := filepath.Join(tmpHome, sessionFileName)
+	sessionPath := configPathIn(t, tmpHome, configdir.Session)
 	if _, err := os.Stat(sessionPath); os.IsNotExist(err) {
 		t.Error("Expected session file to be created")
 	}
@@ -268,7 +270,7 @@ func TestSaveSession_EmptySession(t *testing.T) {
 		t.Fatalf("Expected no error for empty session, got %v", err)
 	}
 
-	sessionPath := filepath.Join(tmpHome, sessionFileName)
+	sessionPath := configPathIn(t, tmpHome, configdir.Session)
 	data, err := os.ReadFile(sessionPath)
 	if err != nil {
 		t.Fatalf("Failed to read session file: %v", err)
@@ -315,7 +317,7 @@ func TestLoadSession_Success(t *testing.T) {
 		Cursor:          10,
 	}
 
-	sessionPath := filepath.Join(tmpHome, sessionFileName)
+	sessionPath := configPathIn(t, tmpHome, configdir.Session)
 	data, _ := json.MarshalIndent(originalSession, "", "  ")
 	os.WriteFile(sessionPath, data, 0644)
 
@@ -353,7 +355,7 @@ func TestLoadSession_InvalidJSON(t *testing.T) {
 	tmpHome := t.TempDir()
 	t.Setenv("HOME", tmpHome)
 
-	sessionPath := filepath.Join(tmpHome, sessionFileName)
+	sessionPath := configPathIn(t, tmpHome, configdir.Session)
 	invalidJSON := `{not valid json}`
 	os.WriteFile(sessionPath, []byte(invalidJSON), 0644)
 
@@ -506,16 +508,14 @@ func TestSaveAndLoadSession_RoundTrip(t *testing.T) {
 	}
 }
 
-func TestConfigFileName(t *testing.T) {
-	if configFileName != ".postoffice_collections.json" {
-		t.Errorf("Expected configFileName '.postoffice_collections.json', got %s", configFileName)
+// configPathIn is where the config file name lives with HOME at home; its directory exists.
+func configPathIn(t *testing.T, home, name string) string {
+	t.Helper()
+	dir := filepath.Join(home, ".postoffice")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
 	}
-}
-
-func TestSessionFileName(t *testing.T) {
-	if sessionFileName != ".postoffice_session.json" {
-		t.Errorf("Expected sessionFileName '.postoffice_session.json', got %s", sessionFileName)
-	}
+	return filepath.Join(dir, name)
 }
 
 func TestLoadState_PartialFailure(t *testing.T) {
@@ -533,7 +533,7 @@ func TestLoadState_PartialFailure(t *testing.T) {
 		EnvironmentPaths: []string{},
 	}
 
-	configPath := filepath.Join(tmpHome, configFileName)
+	configPath := configPathIn(t, tmpHome, configdir.Collections)
 	data, _ := json.MarshalIndent(config, "", "  ")
 	os.WriteFile(configPath, data, 0644)
 
@@ -595,7 +595,7 @@ func TestSaveState_NoLeftoverTempFile(t *testing.T) {
 		}
 	}
 
-	configPath := filepath.Join(tmpHome, configFileName)
+	configPath := configPathIn(t, tmpHome, configdir.Collections)
 	if _, err := os.Stat(configPath); err != nil {
 		t.Errorf("expected final config file to exist at %q: %v", configPath, err)
 	}
@@ -608,11 +608,11 @@ func TestSaveState_PreservesSymlinkedConfig(t *testing.T) {
 	tmpHome := t.TempDir()
 	t.Setenv("HOME", tmpHome)
 
-	targetPath := filepath.Join(t.TempDir(), configFileName)
+	targetPath := filepath.Join(t.TempDir(), configdir.Collections)
 	if err := os.WriteFile(targetPath, []byte(`{"collection_paths":[]}`), 0600); err != nil {
 		t.Fatalf("failed to write symlink target: %v", err)
 	}
-	linkPath := filepath.Join(tmpHome, configFileName)
+	linkPath := configPathIn(t, tmpHome, configdir.Collections)
 	if err := os.Symlink(targetPath, linkPath); err != nil {
 		t.Fatalf("failed to create symlink: %v", err)
 	}

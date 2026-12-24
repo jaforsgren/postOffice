@@ -5,20 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 
+	"github.com/jaforsgren/postOffice/internal/configdir"
 	"github.com/jaforsgren/postOffice/internal/logger"
 
 	internalhttp "github.com/jaforsgren/postOffice/internal/http"
 	"github.com/jaforsgren/postOffice/internal/script"
-)
-
-const (
-	runStoreFileName = ".postoffice_workflow_runs.json"
-
-	// Runs hold resolved requests and responses (auth headers, tokens), so like
-	// the request history the file is readable by the owner only.
-	runStoreFileMode os.FileMode = 0o600
 )
 
 // RunKey names a workflow across collections: workflow IDs are only unique within one.
@@ -38,14 +30,14 @@ func NewRunStore(path string) *RunStore {
 	return &RunStore{path: path, runs: make(map[RunKey]ExecutionState)}
 }
 
-// DefaultRunStorePath returns the run store location in the user's home directory.
+// DefaultRunStorePath returns the run store location in the config directory.
 func DefaultRunStorePath() (string, error) {
-	homeDir, err := os.UserHomeDir()
+	path, err := configdir.Path(configdir.WorkflowRuns)
 	if err != nil {
-		logger.LogError("WorkflowRunsDefaultPath", "UserHomeDir", err)
-		return "", fmt.Errorf("resolve home directory for workflow runs: %w", err)
+		logger.LogError("WorkflowRunsDefaultPath", configdir.WorkflowRuns, err)
+		return "", fmt.Errorf("locate the workflow runs: %w", err)
 	}
-	return filepath.Join(homeDir, runStoreFileName), nil
+	return path, nil
 }
 
 // Load replaces the in-memory runs with the persisted ones. A missing file is not an error.
@@ -120,7 +112,8 @@ func (s *RunStore) write(runs map[RunKey]ExecutionState) error {
 	}
 
 	logger.Log("wrote %s", s.path)
-	if err := os.WriteFile(s.path, data, runStoreFileMode); err != nil {
+	// Runs hold resolved requests and responses (auth headers, tokens), hence owner-only.
+	if err := configdir.WriteFile(s.path, data, configdir.FileMode); err != nil {
 		logger.LogError("SaveWorkflowRuns", s.path, err)
 		return fmt.Errorf("write workflow runs %s: %w", s.path, err)
 	}

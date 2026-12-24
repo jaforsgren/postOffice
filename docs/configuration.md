@@ -1,16 +1,18 @@
 # Configuration
 
-PostOffice has no config file to edit. It keeps its state in JSON files in your home directory:
+PostOffice keeps its state in JSON files in `~/.postoffice/` (or `$POSTOFFICE_CONFIG_DIR`). `:config` opens `collections.json` in `$EDITOR` and reloads it when the editor exits. Every file is owner-only (`0600`): history, workflow runs and saved responses hold resolved secrets.
 
 | File | Contents |
 |---|---|
-| `~/.postoffice_collections.json` | Paths of loaded collections and environments, reloaded on startup |
-| `~/.postoffice_session.json` | The last view (`:session`) and the CLI selection (`postOffice use`) |
-| `~/.postoffice_history.json` | [Request history](history.md), the 200 most recent entries, owner-only (`0600`) |
-| `~/.postoffice_workflow_runs.json` | The latest finished run of each workflow (steps, logs, responses, timing), shown again when the workflow is opened; owner-only (`0600`) |
-| `~/.postoffice_saved_responses.json` | Responses saved with `s` |
-| `~/.postoffice_favorites.json` | Favorite requests (`f`) |
-| `~/.postoffice_aliases.json` | [CLI aliases](cli.md#aliases) |
+| `collections.json` | Paths of loaded collections and environments, reloaded on startup |
+| `session.json` | The last view (`:session`), the hidden top bar (`top_bar_hidden`) and the CLI selection (`postOffice use`) |
+| `history.json` | [Request history](history.md), the 200 most recent entries |
+| `workflow_runs.json` | The latest finished run of each workflow (steps, logs, responses, timing), shown again when the workflow is opened |
+| `saved_responses.json` | Responses saved with `s` |
+| `favorites.json` | Favorite requests (`f`) |
+| `aliases.json` | [CLI aliases](cli.md#aliases) |
+
+Older versions kept these files directly in your home directory as `~/.postoffice_<name>.json`. On startup they are moved into `~/.postoffice/` once (logged in `:logs`); a file whose new path already exists is left alone. Any of the files, or the directory itself, may be a symlink (for example into a dotfiles repository): a symlink is moved as a link, and saving writes through it to the file it points at, so it stays a link.
 
 Next to each collection:
 

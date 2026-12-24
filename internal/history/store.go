@@ -4,21 +4,15 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"slices"
 
+	"github.com/jaforsgren/postOffice/internal/configdir"
 	"github.com/jaforsgren/postOffice/internal/logger"
 )
 
 const (
-	fileName = ".postoffice_history.json"
-
 	// MaxEntries caps the history; the oldest entries are dropped first.
 	MaxEntries = 200
-
-	// Entries contain resolved secrets (auth headers, connection strings), so unlike
-	// the other ~/.postoffice_* files the history is readable by the owner only.
-	fileMode os.FileMode = 0o600
 )
 
 // Store keeps a chronological, size-capped request history.
@@ -32,14 +26,14 @@ func NewStore(path string) *Store {
 	return &Store{path: path}
 }
 
-// DefaultPath returns the history file location in the user's home directory.
+// DefaultPath returns the history file location in the config directory.
 func DefaultPath() (string, error) {
-	homeDir, err := os.UserHomeDir()
+	path, err := configdir.Path(configdir.History)
 	if err != nil {
-		logger.LogError("HistoryDefaultPath", "UserHomeDir", err)
-		return "", fmt.Errorf("resolve home directory for request history: %w", err)
+		logger.LogError("HistoryDefaultPath", configdir.History, err)
+		return "", fmt.Errorf("locate the request history: %w", err)
 	}
-	return filepath.Join(homeDir, fileName), nil
+	return path, nil
 }
 
 // Load replaces the in-memory history with the persisted one. A missing file is not an error.
@@ -131,7 +125,8 @@ func (s *Store) save() error {
 	}
 
 	logger.Log("wrote %s", s.path)
-	if err := os.WriteFile(s.path, data, fileMode); err != nil {
+	// Entries contain resolved secrets (auth headers, connection strings), hence owner-only.
+	if err := configdir.WriteFile(s.path, data, configdir.FileMode); err != nil {
 		logger.LogError("SaveHistory", s.path, err)
 		return fmt.Errorf("write request history %s: %w", s.path, err)
 	}

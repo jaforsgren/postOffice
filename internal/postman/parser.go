@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/jaforsgren/postOffice/internal/configdir"
 	"github.com/jaforsgren/postOffice/internal/logger"
 )
 
@@ -412,18 +413,9 @@ func (p *Parser) SaveEnvironment(name string) error {
 	return saveToFile(environment, path, "SaveEnvironment")
 }
 
-// saveToFile writes data to path atomically: marshal to a uniquely-named
-// temp file in the same directory, then rename over path. The unique name
-// (rather than a fixed path+".tmp") matters because postOffice can have
-// multiple sessions running concurrently against the same shared config
-// files (e.g. ~/.postoffice_collections.json) — a fixed temp name would let
-// two sessions saving at once collide mid-write and produce a corrupt or
-// unexpectedly-swapped file. Rename itself is atomic, so a reader never sees
-// a partially-written file.
-//
-// If path is a symlink (e.g. config kept in a dotfiles repo), the write goes
-// to the link target — renaming over the link itself would replace it with a
-// regular file and silently detach it from the dotfiles copy.
+// saveToFile writes data to path as indented JSON through configdir.WriteFile: atomically, with
+// a uniquely named temp file so concurrent sessions saving the same file never collide, and to
+// a symlink's target so a link into a dotfiles repo stays a link.
 func saveToFile(data any, path string, logLabel string) error {
 	bytes, err := json.MarshalIndent(data, "", "  ")
 	if err != nil {
@@ -431,36 +423,10 @@ func saveToFile(data any, path string, logLabel string) error {
 		return fmt.Errorf("failed to marshal %s: %w", logLabel, err)
 	}
 
-	if resolved, err := filepath.EvalSymlinks(path); err == nil {
-		path = resolved
-	}
-
-	dir := filepath.Dir(path)
-	tmp, err := os.CreateTemp(dir, filepath.Base(path)+".*.tmp")
-	if err != nil {
-		logger.LogError(logLabel, dir, err)
-		return fmt.Errorf("failed to create temp file: %w", err)
-	}
-	tempPath := tmp.Name()
-
-	if _, err := tmp.Write(bytes); err != nil {
-		tmp.Close()
-		os.Remove(tempPath)
-		logger.LogError(logLabel, tempPath, err)
-		return fmt.Errorf("failed to write temp file: %w", err)
-	}
-	if err := tmp.Close(); err != nil {
-		os.Remove(tempPath)
-		logger.LogError(logLabel, tempPath, err)
-		return fmt.Errorf("failed to close temp file: %w", err)
-	}
-
-	logger.Log("wrote %s", tempPath)
 	logger.Log("wrote %s", path)
-	if err := os.Rename(tempPath, path); err != nil {
-		os.Remove(tempPath)
+	if err := configdir.WriteFile(path, bytes, configdir.FileMode); err != nil {
 		logger.LogError(logLabel, path, err)
-		return fmt.Errorf("failed to rename temp file: %w", err)
+		return fmt.Errorf("failed to write %s: %w", path, err)
 	}
 
 	return nil

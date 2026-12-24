@@ -8,18 +8,18 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jaforsgren/postOffice/internal/configdir"
+
 	"github.com/jaforsgren/postOffice/internal/postman"
 	"github.com/jaforsgren/postOffice/internal/workflow"
 )
 
-const configFileName = ".postoffice_collections.json"
-
 // writeLoadedConfig makes collectionPaths and envPaths the "loaded" files in a fresh HOME.
 func writeLoadedConfig(t *testing.T, collectionPaths, envPaths []string) {
 	t.Helper()
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	writeJSONFile(t, home, configFileName, postman.PersistenceConfig{CollectionPaths: collectionPaths, EnvironmentPaths: envPaths})
+	configDir := t.TempDir()
+	t.Setenv(configdir.EnvVar, configDir)
+	writeJSONFile(t, configDir, configdir.Collections, postman.PersistenceConfig{CollectionPaths: collectionPaths, EnvironmentPaths: envPaths})
 }
 
 // saveWorkflowFor saves wf in the collection's own workflows folder.
