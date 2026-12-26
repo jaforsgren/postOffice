@@ -6,7 +6,7 @@ steps:
   - id: send-claim
     request: Claim Documentation/claim-created
     post_script: |
-      var claimId = pm.collectionVariables.get("claim_id");
+      var claimId = pm.collectionVariables.get("created_claim_id");
       pm.collectionVariables.set("cosmos_query_id", claimId + ":1");
       console.log("Claim sent: " + claimId + " — expecting event id: " + claimId + ":1");
 
@@ -16,7 +16,7 @@ steps:
 script: |
   export default async function(wf, pm) {
     // Step 1: send the claim.created event.
-    // The request pre-script generates a fresh claim_id; the step post_script
+    // The request pre-script generates a fresh created_claim_id; the step post_script
     // derives cosmos_query_id = claimId + ":1".
     await wf.run("send-claim");
 

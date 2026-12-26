@@ -1,0 +1,4 @@
+requests:
+  claimdocumentation:
+    requires: []
+    produces: []

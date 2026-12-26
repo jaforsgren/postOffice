@@ -28,7 +28,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"schema-version\": \"{{schemaVersion}}\",\n  \"id\": \"LF-26-NWGXJJ\",\n  \"subject\": \"LF-26-NWGXJJ\",\n  \"event-name\": \"se.develophub.claim-documentation.claim.created.v1\",\n  \"source\": \"claim-documentation-service\",\n  \"data\": \"{\\\"persona-id\\\": \\\"zytmasoPQq6TnMn_oRQoU\\\", \\\"subject\\\": \\\"LF-26-NWGXJJ\\\", \\\"version\\\": 1}\",\n  \"data-type\": \"application/json\"\n}"
+              "raw": "{\n  \"schema-version\": \"{{schemaVersion}}\",\n  \"id\": \"{{created_claim_id}}\",\n  \"subject\": \"{{created_claim_id}}\",\n  \"event-name\": \"se.develophub.claim-documentation.claim.created.v1\",\n  \"source\": \"claim-documentation-service\",\n  \"data\": \"{\\\"persona-id\\\": \\\"{{created_persona_id}}\\\", \\\"subject\\\": \\\"{{created_claim_id}}\\\", \\\"version\\\": 1}\",\n  \"data-type\": \"application/json\"\n}"
             },
             "url": {
               "raw": "asb://{{sb_topic_claim}}"
@@ -43,8 +43,8 @@
                 "exec": [
                   "var claimId = 'claim-' + Math.random().toString(36).substring(2, 10);",
                   "var personaId = 'persona-' + Math.random().toString(36).substring(2, 10);",
-                  "pm.collectionVariables.set('claim_id', claimId);",
-                  "pm.collectionVariables.set('persona_id', personaId);"
+                  "pm.collectionVariables.set('created_claim_id', claimId);",
+                  "pm.collectionVariables.set('created_persona_id', personaId);"
                 ]
               }
             }
@@ -819,7 +819,7 @@
     },
     {
       "key": "claim_id",
-      "value": "claim-9zuhy9rr"
+      "value": "claim-j34o4w1v"
     },
     {
       "key": "cosmos_query_id",
@@ -835,7 +835,27 @@
     },
     {
       "key": "persona_id",
-      "value": "persona-xfsu1cjy"
+      "value": "persona-182ln44w"
+    },
+    {
+      "key": "failed_claim_id",
+      "value": "claim-4njdrre5"
+    },
+    {
+      "key": "failed_payment_id",
+      "value": "pay-z4qfwuc9"
+    },
+    {
+      "key": "failed_at",
+      "value": "2026-11-14T15:01:59.332Z"
+    },
+    {
+      "key": "conv_claim_id",
+      "value": "claim-5k9jlf3m"
+    },
+    {
+      "key": "conversation_id",
+      "value": "conv-suy6xrtb"
     }
   ]
 }
