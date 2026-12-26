@@ -252,7 +252,7 @@ func (m Model) getModeString() string {
 	case ViewFileBrowser:
 		return "File Browser"
 	case ViewSavedResponses:
-		return "Saved Responses"
+		return requestRecordsTitle
 	case ViewHelp:
 		return "Help"
 	case ViewGRPCReflect:
@@ -264,6 +264,9 @@ func (m Model) getModeString() string {
 	case ViewWorkflowRun:
 		return "Workflow Run"
 	case ViewHistory:
+		if m.requestRecordsOpen {
+			return requestRecordsTitle
+		}
 		return "Request History"
 	case ViewHistoryDiff:
 		return "History Diff"

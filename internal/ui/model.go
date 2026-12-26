@@ -274,11 +274,12 @@ type Model struct {
 	// in the combined view (see workflowCollectionName).
 	combinedWorkflowCollection string
 
-	savedResponses        []postman.SavedResponse
-	savedResponseCursor   int
-	savedResponseItemID   string
-	savedResponseViewport viewport.Model
-	viewingSavedResponse  bool
+	savedResponses       []postman.SavedResponse
+	savedResponseCursor  int
+	savedResponseItemID  string
+	viewingSavedResponse bool
+	// requestRecordsOpen stacks the saved responses under the history (see request_records.go).
+	requestRecordsOpen bool
 
 	helpViewport   viewport.Model
 	helpShowAll    bool
@@ -431,7 +432,6 @@ func NewModel(parser *postman.Parser, requestHistory *history.Store) Model {
 		jsonViewport:            viewport.New(0, 0),
 		logView:                 newLogView(),
 		workflowViewport:        viewport.New(0, 0),
-		savedResponseViewport:   viewport.New(0, 0),
 		helpViewport:            viewport.New(0, 0),
 		requestHistory:          requestHistory,
 		undoHistory:             newUndoHistory(),

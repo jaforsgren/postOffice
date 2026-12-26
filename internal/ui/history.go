@@ -189,6 +189,7 @@ func (m Model) openScopedRequestHistory(scope requestHistoryScope) (Model, tea.C
 		m.historyReturnMode = m.mode
 	}
 	m.mode = ViewHistory
+	m.requestRecordsOpen = false
 	m.requestHistoryScope = scope
 	m.historyFilter = historyFilter{}
 	m.historyQuery = ""
@@ -205,10 +206,7 @@ func (m Model) closeRequestHistory() (Model, tea.Cmd) {
 		m.setStatus("Search cleared")
 		return m, nil
 	}
-	m.mode = m.historyReturnMode
-	if m.mode == viewUnset {
-		m.mode = ViewRequests
-	}
+	m = m.closeRequestRecords()
 	m.setStatus("Closed request history")
 	return m, nil
 }

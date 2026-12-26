@@ -34,7 +34,7 @@ const (
 	historyErrorStatus   = "Error"
 	historyTruncation    = "…"
 
-	historyHelp = "enter: open | " + runKey + ": replay | " + keyToggleSidePane + ": details | " +
+	historyHelp = "enter: open | " + runKey + ": replay | " +
 		keyFilter + ": search | " + historyFilterKey + ": filter | " +
 		jumpToHistoryRequestKey + ": jump | " + saveHistoryEntryKey + ": save response | " +
 		spaceShortHelp + ": mark | " + historyDiffKey + ": diff (marked or current) | " + pinHistoryEntryKey + ": pin | " +
@@ -134,10 +134,15 @@ func (m Model) historyHeading() string {
 }
 
 func (m Model) historyHelpKeys() string {
-	if m.requestHistoryScope.isAll() {
-		return historyHelp
+	help := historyHelp + " | " + historyDetailsHelp
+	if m.requestRecordsOpen {
+		// first, so the narrower box doesn't cut it off
+		help = historySwitchHelp + " | " + historyHelp
 	}
-	return historyHelp + " | " + allHistoryCommand + ": all requests"
+	if m.requestHistoryScope.isAll() {
+		return help
+	}
+	return help + " | " + allHistoryCommand + ": all requests"
 }
 
 func (m Model) historyEmptyMessage() string {

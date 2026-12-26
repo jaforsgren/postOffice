@@ -412,6 +412,7 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			ShortHelp:   keyToggleSidePane,
 			Handler:     handleToggleHistorySplitKey,
 			AvailableIn: []ViewState{ViewHistory},
+			Available:   Model.isHistorySidePaneAvailable,
 		},
 		{
 			Keys:        []string{keySidePaneDown},
@@ -932,9 +933,9 @@ func (cr *CommandRegistry) registerKeyBindings() {
 		},
 		{
 			Keys:        []string{keySavedResponse},
-			Description: "Saved response history",
+			Description: "Request history and saved responses",
 			ShortHelp:   keySavedResponse,
-			Handler:     handleSavedResponsesKey,
+			Handler:     handleRequestRecordsKey,
 			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
@@ -1706,7 +1707,7 @@ func handleBackKey(m Model) (Model, tea.Cmd) {
 		m.setStatus("Closed message")
 		return m, nil
 	case ViewSavedResponses:
-		m.mode = ViewRequests
+		m = m.closeRequestRecords()
 		m.savedResponseCursor = 0
 		m.setStatus("Closed saved responses")
 		return m, nil
@@ -2105,32 +2106,6 @@ func handleDeleteRequestKey(m Model) (Model, tea.Cmd) {
 	}), nil
 }
 
-func handleSavedResponsesKey(m Model) (Model, tea.Cmd) {
-	if m.mode != ViewRequests || m.cursor >= len(m.currentItems) {
-		return m, nil
-	}
-	item := m.currentItems[m.cursor]
-	if !item.IsRequest() {
-		m.setStatus("Select a request to view saved responses")
-		return m, nil
-	}
-	itemID := m.requestItemID(m.folderPathForCursor(), item.Name)
-	responses, err := m.parser.GetSavedResponses(itemID)
-	if err != nil {
-		m.setStatus(fmt.Sprintf("Failed to load saved responses: %v", err))
-		return m, nil
-	}
-	m.savedResponses = responses
-	m.savedResponseItemID = itemID
-	m.savedResponseCursor = 0
-	m.savedResponseViewport.Width = m.width - viewportPadding
-	m.savedResponseViewport.Height = m.mainWindowRows()
-	m.previousMode = m.mode
-	m.mode = ViewSavedResponses
-	m.setStatus(fmt.Sprintf("%d saved response(s)", len(responses)))
-	return m, nil
-}
-
 func handleSaveResponseKey(m Model) (Model, tea.Cmd) {
 	if m.lastResponse == nil || m.lastExecutedItemID == "" {
 		m.setStatus("No response to save")
@@ -2144,6 +2119,9 @@ func (m Model) saveResponse(itemID string, saved postman.SavedResponse) Model {
 	if err := m.parser.SaveResponse(itemID, saved); err != nil {
 		m.setStatus(fmt.Sprintf("Failed to save response: %v", err))
 		return m
+	}
+	if itemID == m.savedResponseItemID {
+		m.savedResponses = append(m.savedResponses, saved)
 	}
 	m.setStatus(fmt.Sprintf("Response saved (%s)", saved.Status))
 	return m

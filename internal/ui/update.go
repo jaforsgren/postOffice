@@ -251,6 +251,9 @@ func (m Model) handleKeyMsg(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.pendingPrefix != "" {
 		return m.handlePrefixKey(msg)
 	}
+	if m.isRequestRecordsBoxFocused() && msg.String() == requestRecordsSwitchKey {
+		return m.switchRequestRecordsBox(), nil
+	}
 	if m.mode == ViewRequests && m.splitViewActive && m.splitFocus != splitPaneNone {
 		focused, cmd, handled := m.handleSplitFocusKeys(msg)
 		if handled {
@@ -560,7 +563,7 @@ func (m Model) viewportWidth() int {
 // resizeViewports fits the main-window viewports to the layout, which
 // changes with the terminal size and when the top bar is toggled.
 func (m Model) resizeViewports() Model {
-	for _, vp := range []*viewport.Model{&m.responseViewport, &m.infoViewport, &m.jsonViewport, &m.savedResponseViewport, &m.helpViewport, &m.historyDiffViewport, &m.listenerMessageViewport, &m.workflowViewport} {
+	for _, vp := range []*viewport.Model{&m.responseViewport, &m.infoViewport, &m.jsonViewport, &m.helpViewport, &m.historyDiffViewport, &m.listenerMessageViewport, &m.workflowViewport} {
 		vp.Height = m.mainWindowRows()
 	}
 	m.logView.SetSize(m.width, m.contentHeight())

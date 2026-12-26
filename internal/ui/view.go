@@ -56,7 +56,7 @@ func (m Model) renderContent() []string {
 		return []string{m.renderWorkflowRunView()}
 
 	case ViewSavedResponses:
-		return []string{m.renderSavedResponsesView()}
+		return []string{m.renderRequestRecordsView()}
 
 	case ViewHelp:
 		return []string{m.renderHelpView()}
@@ -68,6 +68,9 @@ func (m Model) renderContent() []string {
 		return []string{m.renderMainWindow()}
 
 	case ViewHistory:
+		if m.requestRecordsOpen {
+			return []string{m.renderRequestRecordsView()}
+		}
 		return []string{m.renderHistoryView()}
 
 	case ViewHistoryDiff:
