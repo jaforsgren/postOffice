@@ -2,6 +2,7 @@ package postman
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"time"
@@ -21,7 +22,12 @@ type SavedResponse struct {
 	ResponseHeaders map[string][]string `json:"response_headers,omitempty"`
 	Body            string              `json:"body"`
 	DurationMS      int64               `json:"duration_ms"`
+	// Comment explains what the saved response shows, like a variable choice's note.
+	Comment string `json:"comment,omitempty"`
 }
+
+// ErrSavedResponseIndex is returned for an index past a request's saved responses.
+var ErrSavedResponseIndex = errors.New("no saved response at index")
 
 func (p *Parser) SaveResponse(itemID string, resp SavedResponse) error {
 	store, err := p.loadSavedResponseStore()
@@ -51,14 +57,35 @@ func (p *Parser) DeleteSavedResponse(itemID string, index int) error {
 		return err
 	}
 	responses := store[itemID]
-	if index < 0 || index >= len(responses) {
-		return fmt.Errorf("index out of range: %d", index)
+	if err := checkSavedResponseIndex(responses, index); err != nil {
+		return err
 	}
 	store[itemID] = append(responses[:index], responses[index+1:]...)
 	if len(store[itemID]) == 0 {
 		delete(store, itemID)
 	}
 	return p.writeSavedResponseStore(store)
+}
+
+// SetSavedResponseComment replaces the comment of the request's saved response at index; an
+// empty comment removes it.
+func (p *Parser) SetSavedResponseComment(itemID string, index int, comment string) error {
+	store, err := p.loadSavedResponseStore()
+	if err != nil {
+		return err
+	}
+	if err := checkSavedResponseIndex(store[itemID], index); err != nil {
+		return err
+	}
+	store[itemID][index].Comment = comment
+	return p.writeSavedResponseStore(store)
+}
+
+func checkSavedResponseIndex(responses []SavedResponse, index int) error {
+	if index < 0 || index >= len(responses) {
+		return fmt.Errorf("%w %d", ErrSavedResponseIndex, index)
+	}
+	return nil
 }
 
 func (p *Parser) loadSavedResponseStore() (map[string][]SavedResponse, error) {

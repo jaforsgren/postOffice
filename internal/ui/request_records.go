@@ -1,9 +1,12 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
 	nethttp "net/http"
 	"strings"
+
+	"github.com/jaforsgren/postOffice/internal/postman"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -21,7 +24,13 @@ const (
 	// savedResponsesHeaderLines is the title line plus the blank line below it.
 	savedResponsesHeaderLines = 2
 
-	savedResponsesHelp = keyEnter + ": view | " + keyDelete + ": delete | " + requestRecordsSwitchKey + ": history | esc: back"
+	// commentSavedResponseKey notes a saved response like choiceNoteKey notes a variable choice.
+	commentSavedResponseKey = choiceNoteKey
+	commentCommandName      = "comment"
+	commentCommandAlias     = "cm"
+
+	savedResponsesHelp = keyEnter + ": view | " + commentSavedResponseKey + ": comment | " + keyDelete + ": delete | " +
+		requestRecordsSwitchKey + ": history | esc: back"
 	historySwitchHelp  = requestRecordsSwitchKey + ": saved responses"
 	historyDetailsHelp = keyToggleSidePane + ": details"
 )
@@ -127,8 +136,11 @@ func (m Model) buildSavedResponseLines(width, height int) []string {
 			saved.SavedAt.Format(timestampLayout),
 			statusStyle.Render(fitColumn(saved.Status, historyStatusWidth)),
 			historyDimStyle.Render(fitColumn(formatHistoryDuration(saved.DurationMS), historyDurationWidth)),
-			historyDimStyle.Render(saved.RequestMethod + " " + saved.RequestURL),
 		}
+		if saved.Comment != "" {
+			cells = append(cells, historyDimStyle.Render(notePrefix+saved.Comment))
+		}
+		cells = append(cells, historyDimStyle.Render(saved.RequestMethod+" "+saved.RequestURL))
 		lines = append(lines, marker+strings.Join(cells, strings.Repeat(" ", historyColumnGap)))
 	}
 
@@ -136,4 +148,48 @@ func (m Model) buildSavedResponseLines(width, height int) []string {
 		lines[i] = ansi.Truncate(lines[i], width, historyTruncation)
 	}
 	return lines
+}
+
+var errNoSavedResponse = errors.New("no saved response selected")
+
+func (m Model) selectedSavedResponse() (postman.SavedResponse, bool) {
+	if m.mode != ViewSavedResponses || m.savedResponseCursor >= len(m.savedResponses) {
+		return postman.SavedResponse{}, false
+	}
+	return m.savedResponses[m.savedResponseCursor], true
+}
+
+// savedResponseCommentSuffix is the comment of saved as it follows a status message.
+func savedResponseCommentSuffix(saved postman.SavedResponse) string {
+	if saved.Comment == "" {
+		return ""
+	}
+	return "  " + notePrefix + saved.Comment
+}
+
+// handleCommentSavedResponseKey opens the command bar on :comment with the current comment to edit.
+func handleCommentSavedResponseKey(m Model) (Model, tea.Cmd) {
+	saved, ok := m.selectedSavedResponse()
+	if !ok {
+		return m, m.setStatus(errNoSavedResponse.Error())
+	}
+	m.commandMode = true
+	m.commandInput.SetValue(commentCommandName + " " + saved.Comment)
+	m.commandInput.CursorEnd()
+	return m, m.commandInput.Focus()
+}
+
+func handleCommentCommand(m Model, args []string) (Model, tea.Cmd) {
+	if _, ok := m.selectedSavedResponse(); !ok {
+		return m, m.setStatus(errNoSavedResponse.Error())
+	}
+	comment := strings.TrimSpace(strings.Join(args, " "))
+	if err := m.parser.SetSavedResponseComment(m.savedResponseItemID, m.savedResponseCursor, comment); err != nil {
+		return m, m.setError("Comment saved response", err)
+	}
+	m.savedResponses[m.savedResponseCursor].Comment = comment
+	if comment == "" {
+		return m, m.setStatus("Comment removed")
+	}
+	return m, m.setStatus("Commented: " + comment)
 }

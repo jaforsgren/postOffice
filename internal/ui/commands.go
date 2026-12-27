@@ -275,6 +275,14 @@ func (cr *CommandRegistry) registerCommands() {
 			AvailableIn: []ViewState{ViewResponse},
 		},
 		{
+			Name:        commentCommandName,
+			Aliases:     []string{commentCommandAlias},
+			Description: "Comment the selected saved response (empty removes it)",
+			ShortHelp:   ":" + commentCommandAlias,
+			Handler:     handleCommentCommand,
+			AvailableIn: []ViewState{ViewSavedResponses},
+		},
+		{
 			Name:        repeatCommandName,
 			Aliases:     []string{repeatCommandAlias},
 			Description: fmt.Sprintf("Run the selected request or workflow <n> times in a row (%d-%d)", minRepeatRunCount, maxRepeatRunCount),
@@ -1026,6 +1034,13 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			AvailableIn: []ViewState{ViewSavedResponses},
 		},
 		{
+			Keys:        []string{commentSavedResponseKey},
+			Description: "Comment saved response",
+			ShortHelp:   commentSavedResponseKey,
+			Handler:     handleCommentSavedResponseKey,
+			AvailableIn: []ViewState{ViewSavedResponses},
+		},
+		{
 			Keys:        []string{keyOpenEditor},
 			Description: "Open in editor (request) / bulk edit folder (folder)",
 			ShortHelp:   keyOpenEditor,
@@ -1496,15 +1511,14 @@ func handleBackOutKey(m Model) (Model, tea.Cmd) {
 
 func handleEnterKey(m Model) (Model, tea.Cmd) {
 	if m.mode == ViewSavedResponses {
-		if m.savedResponseCursor < len(m.savedResponses) {
-			sr := m.savedResponses[m.savedResponseCursor]
+		if sr, ok := m.selectedSavedResponse(); ok {
 			m.lastResponse = savedResponseToHTTPResponse(sr)
 			m.lastTestResult = nil
 			m.viewingSavedResponse = true
 			m.responsePanelItem = nil
 			m.configureViewport(&m.responseViewport, strings.Join(m.responseViewLines(), "\n"))
 			m.mode = ViewResponse
-			m.setStatus(fmt.Sprintf("Viewing saved: %s  %s", sr.SavedAt.Format(timestampLayout), sr.Status))
+			m.setStatus(fmt.Sprintf("Viewing saved: %s  %s%s", sr.SavedAt.Format(timestampLayout), sr.Status, savedResponseCommentSuffix(sr)))
 		}
 		return m, nil
 	}
@@ -2150,10 +2164,10 @@ func handleVimEditCollectionKey(m Model) (Model, tea.Cmd) {
 }
 
 func handleDeleteSavedResponseKey(m Model) (Model, tea.Cmd) {
-	if m.mode != ViewSavedResponses || m.savedResponseCursor >= len(m.savedResponses) {
+	saved, ok := m.selectedSavedResponse()
+	if !ok {
 		return m, nil
 	}
-	saved := m.savedResponses[m.savedResponseCursor]
 	return m.confirmDeletion(fmt.Sprintf("saved response from %s (%s)", saved.SavedAt.Format(timestampLayout), saved.Status), Model.deleteSavedResponse), nil
 }
 

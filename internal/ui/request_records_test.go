@@ -167,3 +167,57 @@ func TestRequestRecords_FillsTerminalWithEitherBoxFocused(t *testing.T) {
 		}
 	}
 }
+
+func typeCommandInput(t *testing.T, m Model, text string) Model {
+	t.Helper()
+	m.commandInput.SetValue(text)
+	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyEnter})
+	return m
+}
+
+func TestSavedResponseComment_KeyPrefillsCommandBarWithCurrentComment(t *testing.T) {
+	m, _ := openRequestRecordsModel(t)
+	m, _ = pressKey(m, requestRecordsTabKey)
+	m.savedResponses[0].Comment = "happy path"
+
+	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(commentSavedResponseKey)})
+
+	if !m.commandMode || m.commandInput.Value() != commentCommandName+" happy path" {
+		t.Errorf("command mode = %v, input = %q; want :%s with the comment", m.commandMode, m.commandInput.Value(), commentCommandName)
+	}
+}
+
+func TestSavedResponseComment_SavesShowsAndRemovesComment(t *testing.T) {
+	m, itemID := openRequestRecordsModel(t)
+	m, _ = pressKey(m, requestRecordsTabKey)
+	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(commentSavedResponseKey)})
+
+	m = typeCommandInput(t, m, commentCommandName+" created with  defaults")
+
+	stored, _ := m.parser.GetSavedResponses(itemID)
+	if stored[0].Comment != "created with  defaults" || m.savedResponses[0].Comment != stored[0].Comment {
+		t.Fatalf("stored = %q, listed = %q; want the typed comment", stored[0].Comment, m.savedResponses[0].Comment)
+	}
+	if view := m.View(); !strings.Contains(view, notePrefix+"created with  defaults") {
+		t.Errorf("saved box missing the comment:\n%s", view)
+	}
+
+	m, _ = pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(commentSavedResponseKey)})
+	m = typeCommandInput(t, m, commentCommandName+" ")
+
+	stored, _ = m.parser.GetSavedResponses(itemID)
+	if stored[0].Comment != "" || m.savedResponses[0].Comment != "" {
+		t.Errorf("stored = %q, listed = %q; want the comment removed", stored[0].Comment, m.savedResponses[0].Comment)
+	}
+}
+
+func TestSavedResponseComment_OutsideSavedBoxChangesNothing(t *testing.T) {
+	m, itemID := openRequestRecordsModel(t)
+
+	m, _ = m.commandRegistry.ExecuteCommand(m, commentCommandName, []string{"stray"})
+
+	stored, _ := m.parser.GetSavedResponses(itemID)
+	if stored[0].Comment != "" || m.statusMessage != errNoSavedResponse.Error() {
+		t.Errorf("stored = %q, status = %q; want no comment and %q", stored[0].Comment, m.statusMessage, errNoSavedResponse)
+	}
+}
