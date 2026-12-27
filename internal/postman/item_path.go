@@ -49,3 +49,9 @@ func SplitItemPath(path string) []string {
 	}
 	return append(names, current.String())
 }
+
+// ItemPathName is the name of the item path names: its last raw name.
+func ItemPathName(path string) string {
+	names := SplitItemPath(path)
+	return names[len(names)-1]
+}

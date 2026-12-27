@@ -35,6 +35,8 @@ type Entry struct {
 	Timing []timing.Phase `json:"timing,omitempty"`
 	// Pinned entries are never dropped to keep the history within MaxEntries.
 	Pinned bool `json:"pinned,omitempty"`
+	// Workflow names the workflow whose step sent the request; empty when sent directly.
+	Workflow string `json:"workflow,omitempty"`
 }
 
 // TestSummary counts an execution's passed and failed script tests.

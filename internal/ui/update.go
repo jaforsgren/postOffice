@@ -133,6 +133,9 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.handleTerminalReleased()
 
 	case workflowProgressMsg:
+		if msg.Sent != nil {
+			return m.recordWorkflowRequest(*msg.Sent), waitForWorkflow(m.workflowChan)
+		}
 		m.workflowState = msg.State
 		if m.partialRunBase != nil {
 			m.workflowState = workflow.MergePartialRun(*m.partialRunBase, msg.State)
@@ -2829,7 +2832,9 @@ func (m Model) launchRun(environment *postman.Environment, run workflowRun) (Mod
 	progressChan := make(chan workflowProgressMsg, workflowProgressBuffer)
 	m.workflowChan = progressChan
 
-	runner := workflow.NewRunner(m.workflowCollection(), environment, m.runEngine).WithFolderWorkflows(m.folderWorkflowSource(m.workflowCollectionName()))
+	runner := workflow.NewRunner(m.workflowCollection(), environment, m.runEngine).
+		WithFolderWorkflows(m.folderWorkflowSource(m.workflowCollectionName())).
+		WithSentRequests(func(sent workflow.SentRequest) { progressChan <- workflowProgressMsg{Sent: &sent} })
 	ctx, cancel := context.WithCancel(context.Background())
 	m.cancelWorkflowRun = cancel
 	m.abortWorkflowStep = runner.Abort

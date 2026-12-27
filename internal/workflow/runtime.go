@@ -57,6 +57,9 @@ type Runner struct {
 	// folderWorkflows caches folderSource per folder path for the run.
 	folderWorkflows map[string]*Workflow
 
+	// onRequestSent, when set, is told about every request a step sends.
+	onRequestSent func(SentRequest)
+
 	// abortMu guards abortable, which Abort reads from another goroutine.
 	abortMu sync.Mutex
 	// abortable cancels a running request step or folder step, by run state ID.
@@ -129,6 +132,21 @@ func NewRunner(
 // WithFolderWorkflows sets where folder steps get the workflow they run.
 func (r *Runner) WithFolderWorkflows(source FolderWorkflowSource) *Runner {
 	r.folderSource = source
+	return r
+}
+
+// SentRequest is one request a step sent, as WithSentRequests reports it.
+type SentRequest struct {
+	// RequestPath is the request's path in the collection, as steps name it.
+	RequestPath string
+	ItemName    string
+	Result      engine.Result
+}
+
+// WithSentRequests calls onSent, on the run's goroutine, after every request a step sends,
+// repeats and retries included.
+func (r *Runner) WithSentRequests(onSent func(SentRequest)) *Runner {
+	r.onRequestSent = onSent
 	return r
 }
 
@@ -1026,7 +1044,7 @@ func (r *Runner) executeItemWithSelfRetries(ctx context.Context, item *postman.I
 // order. A folder step matches when a step of its sub-workflow, at any depth,
 // does. It reports false when no step in this workflow matches.
 func (r *Runner) nextStepFor(target string) (string, bool) {
-	byName := func(requestPath string) bool { return requestNameOf(requestPath) == target }
+	byName := func(requestPath string) bool { return postman.ItemPathName(requestPath) == target }
 	byPathOrID := func(requestPath string) bool {
 		if requestPath == target {
 			return true
@@ -1119,12 +1137,6 @@ func folderPathOf(requestPath string) []string {
 	return parts[:len(parts)-1]
 }
 
-// requestNameOf returns the request name of a "folder/sub/request" path.
-func requestNameOf(requestPath string) string {
-	parts := postman.SplitItemPath(requestPath)
-	return parts[len(parts)-1]
-}
-
 func (r *Runner) findStep(stepID string) *Step {
 	for i := range r.frame.steps {
 		if r.frame.steps[i].ID == stepID {
@@ -1208,6 +1220,9 @@ func (r *Runner) executeItem(ctx context.Context, item *postman.Item, requestPat
 
 	result := execution.Run(ctx)
 	resp, scriptResult := result.Response, result.TestResult
+	if r.onRequestSent != nil {
+		r.onRequestSent(SentRequest{RequestPath: requestPath, ItemName: item.Name, Result: result})
+	}
 
 	// Pick up variable changes from pre/post-request scripts.
 	r.syncFromCollection()

@@ -47,3 +47,16 @@ func TestSplitItemPath_KeepsUnknownEscapesLiteral(t *testing.T) {
 		}
 	}
 }
+
+func TestItemPathName_IsTheLastRawName(t *testing.T) {
+	for path, want := range map[string]string{
+		"Request":                   "Request",
+		"Folder/Sub/Request":        "Request",
+		`Folder/Request \/ variant`: "Request / variant",
+		"":                          "",
+	} {
+		if got := ItemPathName(path); got != want {
+			t.Errorf("ItemPathName(%q) = %q, want %q", path, got, want)
+		}
+	}
+}

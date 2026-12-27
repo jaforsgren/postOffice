@@ -11,6 +11,7 @@ import (
 	internalhttp "github.com/jaforsgren/postOffice/internal/http"
 	"github.com/jaforsgren/postOffice/internal/postman"
 	"github.com/jaforsgren/postOffice/internal/script"
+	"github.com/jaforsgren/postOffice/internal/workflow"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -114,11 +115,31 @@ func historyEntryResponse(entry history.Entry) *internalhttp.Response {
 	return resp
 }
 
-// recordHistory adds the completed execution and keeps the history cursor on the
-// row it pointed at, since new entries are inserted at the top.
+// recordHistory adds the completed execution.
 func (m Model) recordHistory(msg requestFinishedMsg) Model {
+	return m.recordHistoryEntry(newHistoryEntry(msg, time.Now()))
+}
+
+// recordWorkflowRequest adds a request a workflow step sent, under the running workflow's name.
+func (m Model) recordWorkflowRequest(sent workflow.SentRequest) Model {
+	entry := newHistoryEntry(requestFinishedMsg{
+		ItemID:          m.workflowStepItemID(sent.RequestPath),
+		ItemName:        sent.ItemName,
+		Response:        sent.Result.Response,
+		TestResult:      sent.Result.TestResult,
+		Protocol:        sent.Result.Protocol,
+		EnvironmentName: m.environmentName(),
+		CollectionName:  m.workflowCollectionName(),
+	}, time.Now())
+	entry.Workflow = m.workflowState.WorkflowName
+	return m.recordHistoryEntry(entry)
+}
+
+// recordHistoryEntry adds entry and keeps the history cursor on the row it pointed at, since
+// new entries are inserted at the top.
+func (m Model) recordHistoryEntry(entry history.Entry) Model {
 	selected, hadSelection := m.selectedHistoryRow()
-	if err := m.requestHistory.Add(newHistoryEntry(msg, time.Now())); err != nil {
+	if err := m.requestHistory.Add(entry); err != nil {
 		m.setStatus(fmt.Sprintf("Warning: failed to save request history: %v", err))
 	}
 	if hadSelection {

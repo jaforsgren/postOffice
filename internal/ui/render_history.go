@@ -23,6 +23,7 @@ const (
 	historyCursorMarker   = "▶ "
 	historyNoCursor       = "  "
 	historyReplayedMarker = "↻"
+	historyWorkflowMarker = "»"
 	historyPinnedMarker   = "⚑"
 	historyExpandedGroup  = "▾"
 	historyFoldedGroup    = "▸"
@@ -170,7 +171,7 @@ func (m Model) formatHistoryRow(row historyRow, columns historyColumns, medians 
 	return indent + m.historyEntryFlags(row.entry) + " " + formatHistoryEntry(row.entry, columns, medians, now)
 }
 
-// historyEntryFlags marks pinned entries, the marked entry and replayed entries.
+// historyEntryFlags marks pinned entries, the marked entry and replayed or workflow entries.
 func (m Model) historyEntryFlags(entry history.Entry) string {
 	flags := []string{historyNoFlag, historyNoFlag, historyNoFlag}
 	if entry.Pinned {
@@ -179,8 +180,12 @@ func (m Model) historyEntryFlags(entry history.Entry) string {
 	if m.isHistoryMarked(entry) {
 		flags[1] = historyMarkStyle.Render(historyMarkMarker)
 	}
-	if entry.Replayed {
+	// a replay re-sends an entry outside any workflow, so the two never share the slot
+	switch {
+	case entry.Replayed:
 		flags[2] = historyReplayedMarker
+	case entry.Workflow != "":
+		flags[2] = historyWorkflowMarker
 	}
 	return strings.Join(flags, "")
 }
@@ -336,6 +341,9 @@ func historyEntryHeaderLines(entry history.Entry) []string {
 	}
 	if entry.Replayed {
 		lines = append(lines, MutedStyle.Render(historyReplayedMarker+" replayed"))
+	}
+	if entry.Workflow != "" {
+		lines = append(lines, MutedStyle.Render(historyWorkflowMarker+" workflow "+entry.Workflow))
 	}
 	if entry.Pinned {
 		lines = append(lines, historyPinStyle.Render(historyPinnedMarker+" pinned"))

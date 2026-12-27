@@ -370,6 +370,8 @@ type grpcReflectFinishedMsg struct {
 type workflowProgressMsg struct {
 	State workflow.ExecutionState
 	Done  bool
+	// Sent, when set, reports a request a step sent instead of a state snapshot; State is empty.
+	Sent *workflow.SentRequest
 }
 
 // workflowRun runs a workflow with runner until it finishes or ctx is cancelled.

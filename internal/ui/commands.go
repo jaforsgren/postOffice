@@ -947,6 +947,13 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			AvailableIn: []ViewState{ViewRequests},
 		},
 		{
+			Keys:        []string{keySavedResponse},
+			Description: "Step request's history and saved responses",
+			ShortHelp:   keySavedResponse,
+			Handler:     handleStepRequestRecordsKey,
+			AvailableIn: []ViewState{ViewWorkflows},
+		},
+		{
 			Keys:        []string{expandFolderKey},
 			Description: "Expand/collapse folder tree",
 			ShortHelp:   expandFolderKey,
@@ -1018,6 +1025,13 @@ func (cr *CommandRegistry) registerKeyBindings() {
 			ShortHelp:   saveResponseKey,
 			Handler:     handleSaveResponseKey,
 			AvailableIn: []ViewState{ViewResponse},
+		},
+		{
+			Keys:        []string{saveResponseKey},
+			Description: "Save step response",
+			ShortHelp:   saveResponseKey,
+			Handler:     handleSaveStepResponseKey,
+			AvailableIn: []ViewState{ViewWorkflows},
 		},
 		{
 			Keys:        []string{timingKey},

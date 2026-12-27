@@ -5,6 +5,7 @@ import (
 	"fmt"
 	nethttp "net/http"
 	"strings"
+	"time"
 
 	"github.com/jaforsgren/postOffice/internal/postman"
 
@@ -35,6 +36,8 @@ const (
 	historyDetailsHelp = keyToggleSidePane + ": details"
 )
 
+var errNoStepRequest = errors.New("select a request step: a folder step sends no request of its own")
+
 // handleRequestRecordsKey opens the selected request's history and saved responses.
 func handleRequestRecordsKey(m Model) (Model, tea.Cmd) {
 	item, ok := m.selectedItem()
@@ -42,21 +45,47 @@ func handleRequestRecordsKey(m Model) (Model, tea.Cmd) {
 		m.setStatus("Select a request to view its history and saved responses")
 		return m, nil
 	}
-	itemID := m.requestItemID(m.folderPathForCursor(), item.Name)
+	return m.openRequestRecords(m.requestItemID(m.folderPathForCursor(), item.Name), item.Name), nil
+}
+
+// handleStepRequestRecordsKey opens the history and saved responses of the selected step's request.
+func handleStepRequestRecordsKey(m Model) (Model, tea.Cmd) {
+	step, ok := m.selectedWorkflowStep()
+	if !ok || step.IsFolder() {
+		return m, m.setStatus(errNoStepRequest.Error())
+	}
+	return m.openRequestRecords(m.workflowStepItemID(step.Request), postman.ItemPathName(step.Request)), nil
+}
+
+// handleSaveStepResponseKey saves the selected step's latest response as a saved response of its request.
+func handleSaveStepResponseKey(m Model) (Model, tea.Cmd) {
+	step, ok := m.selectedWorkflowStep()
+	if !ok || step.IsFolder() {
+		return m, m.setStatus(errNoStepRequest.Error())
+	}
+	response, _ := m.selectedStepResponse()
+	if response == nil {
+		return m, m.setStatus("No response to save: the step hasn't sent its request")
+	}
+	return m.saveResponse(m.workflowStepItemID(step.Request), newSavedResponse(response, time.Now())), nil
+}
+
+// openRequestRecords shows the history and saved responses of the request itemID names.
+func (m Model) openRequestRecords(itemID, itemName string) Model {
 	responses, err := m.parser.GetSavedResponses(itemID)
 	if err != nil {
 		m.setError("Load saved responses", err)
-		return m, nil
+		return m
 	}
 
-	m, _ = m.openScopedRequestHistory(requestHistoryScope{itemID: itemID, itemName: item.Name})
+	m, _ = m.openScopedRequestHistory(requestHistoryScope{itemID: itemID, itemName: itemName})
 	m.requestRecordsOpen = true
 	m.historySplitActive = false
 	m.savedResponses = responses
 	m.savedResponseItemID = itemID
 	m.savedResponseCursor = 0
 	m.setStatus(fmt.Sprintf("%s · %d saved response(s)", m.historyCountStatus(), len(responses)))
-	return m, nil
+	return m
 }
 
 func (m Model) isRequestRecordsBoxFocused() bool {
